@@ -78,11 +78,20 @@ static void display_build(struct page *p)
 	r = wl_bar(l, D_BRIGHT, T("Screen brightness"), ICON_SUN, 0, 100,
 		   BRIGHT_STEP, pct);
 	snprintf(r->value, sizeof(r->value), "%d%%", pct);
+#ifndef X7_ANDROID
+	/* Android dims by itself just before its screen timeout: there is no
+	 * dimming of the frontend's own to set */
 	wl_choice(l, D_DIM, T("Auto-dim"), dim_opts, N(dim_opts),
 		  nearest(dim_val, N(dim_val), display_dim_s()));
+#endif
 	r = wl_choice(l, D_SLEEP, T("Auto-sleep"), sleep_opts, N(sleep_opts),
 		      nearest(sleep_val, N(sleep_val), display_off_s()));
+#ifdef X7_ANDROID
+	/* Android's screen timeout (display_android.c) */
+	snprintf(r->sub, sizeof(r->sub), "%s", T("Turns the screen off"));
+#else
 	snprintf(r->sub, sizeof(r->sub), "%s", T("Turns the console off"));
+#endif
 #ifdef X7_SOON
 	/* hidden for now (the owner's call, docs/FRONTEND-HANDOFF.md "Hidden
 	 * for now"): build with -DX7_SOON to bring the three greyed rows back */

@@ -20,6 +20,9 @@
 #ifdef X7_HEADLESS
 #include "main.h"
 #endif
+#ifdef X7_ANDROID
+#include "plat.h"
+#endif
 
 #define RELEASE_FILE	"/etc/x7game-release"
 #define BOOT_KERNEL	"/boot/cubegm/advapi32.dll"
@@ -85,6 +88,15 @@ void sysinfo_kernel(char *dst, size_t n)
 
 void sysinfo_model(char *dst, size_t n)
 {
+#ifdef X7_ANDROID
+	{
+		char android[48];
+
+		plat_device(dst, n, android, sizeof(android));
+		return;
+	}
+#endif
+	{
 	/* One image serves the R36SX V2.6 and V2.7 and the hardware cannot
 	 * be told apart at run time. What can be told is the boot-file
 	 * variant of the image: plain legacy uImages, or the V2.7 wrapper
@@ -115,6 +127,7 @@ void sysinfo_model(char *dst, size_t n)
 		snprintf(dst, n, "%s", T("R36SX (plain boot files)"));
 	else
 		snprintf(dst, n, "%s", T("R36SX (V2.7 protected boot)"));
+	}
 }
 
 /* the value of KEY= in the release file, "unknown" when it has none */
@@ -142,11 +155,24 @@ static void release_value(const char *key, char *dst, size_t n)
 
 void sysinfo_version(char *dst, size_t n)
 {
+#ifdef X7_ANDROID
+	plat_app_version(dst, n);	/* the APK's versionName */
+	return;
+#endif
 	release_value("X7_VERSION", dst, n);
 }
 
 void sysinfo_build(char *dst, size_t n)
 {
+#ifdef X7_ANDROID
+	{
+		/* what the app runs on: "Android 14" */
+		char model[96];
+
+		plat_device(model, sizeof(model), dst, n);
+		return;
+	}
+#endif
 	release_value("X7_COMMIT", dst, n);
 }
 
@@ -181,10 +207,18 @@ int sysinfo_data(unsigned long long *total, unsigned long long *avail)
 	 * the system (the data partition is not mounted) its numbers are
 	 * the system's, not the card's data (as games_share_problem()
 	 * sees it) */
+#ifdef X7_ANDROID
+	/* Android: the shared storage the games are on, whole */
+	snprintf(p, sizeof(p), "%s", plat_storage_dir());
+	(void)root;
+	(void)a;
+	(void)b;
+#else
 	path_of(p, sizeof(p), "/share");
 	path_of(root, sizeof(root), "/");
 	if (stat(p, &a) || stat(root, &b) || a.st_dev == b.st_dev)
 		return -1;
+#endif
 	if (statvfs(p, &st) || !st.f_blocks)
 		return -1;
 	*total = (unsigned long long)st.f_blocks * st.f_frsize;

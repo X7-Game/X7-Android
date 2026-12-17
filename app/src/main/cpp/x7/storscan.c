@@ -63,7 +63,12 @@
 
 #include "storscan.h"
 
+#ifdef X7_ANDROID
+/* in the frontend's own folder: the card's root is the storage's */
+#define CACHE_NAME	"X7Game/system/x7-storage.cache"
+#else
 #define CACHE_NAME	"system/x7-storage.cache"
+#endif
 /* 2: a state's picture is no longer counted as a state; 3: the strict
  * state names, the child-mode saves; 4: every folder walked (a cache of
  * 3 can miss whole system folders), the unmatched, allocated and skipped
@@ -248,11 +253,22 @@ struct storscan {
 
 /* every folder the card owns, for telling Other from a category;
  * photos/ is a second Photos root but not a category of its own */
+#ifdef X7_ANDROID
+/* X7 Android: the card is the device's storage (plat.c's /share), its
+ * folders Android's own: the games, the emulators' saves (RetroArch's
+ * folder), the camera's and the screenshots, Music, Movies, Books, the
+ * BIOS files, and X7 Game's own folder as System */
+static const char *const known_dirs[] = {
+	"roms", "saves", "RetroArch", "screenshots", "DCIM", "Pictures",
+	"Music", "Movies", "Books", "bios", "X7Game", NULL
+};
+#else
 static const char *const known_dirs[] = {
 	"roms", "saves", "saves-child", "screenshots", "photos", "music",
 	"videos",
 	"books", "bios", "system", NULL
 };
+#endif
 
 /* the five categories that show a file list */
 static const int list_cats[] = {
@@ -1381,6 +1397,29 @@ static void scan_root_other(struct storscan *s)
  * Other. Returns with scanning still 1. */
 static void start_phase(struct storscan *s)
 {
+#ifdef X7_ANDROID
+	/* Android's folders (known_dirs above), the categories' roots */
+	static const struct { int cat; const char *dir; } roots[] = {
+		{ STORS_GAMES, "roms" }, { STORS_SAVES, "saves" },
+		{ STORS_SAVES, "RetroArch" }, { STORS_PHOTOS, "screenshots" },
+		{ STORS_PHOTOS, "DCIM" }, { STORS_PHOTOS, "Pictures" },
+		{ STORS_MUSIC, "Music" }, { STORS_VIDEO, "Movies" },
+		{ STORS_BOOKS, "Books" }, { STORS_BIOS, "bios" },
+		{ STORS_SYSTEM, "X7Game" },
+	};
+	size_t k;
+
+	if (s->phase == STORS_SAVES)
+		key_index_build(s);
+	if (s->phase == STORS_OTHER) {
+		scan_root_other(s);
+		return;
+	}
+	for (k = 0; k < sizeof(roots) / sizeof(roots[0]); k++)
+		if (roots[k].cat == s->phase)
+			push_child(s, roots[k].dir, 1, s->phase, LV_CAT, -1);
+	return;
+#endif
 	switch (s->phase) {
 	case STORS_GAMES:
 		push_child(s, "roms", 1, STORS_GAMES, LV_CAT, -1);

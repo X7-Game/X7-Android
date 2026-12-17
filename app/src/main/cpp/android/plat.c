@@ -16,6 +16,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -269,6 +270,9 @@ static void on_cmd(struct android_app *app, int32_t cmd)
 	}
 }
 
+/* display_android.c: x7-hwmon's display side, every turn of the pump */
+extern void display_android_tick(void);
+
 int plat_pump(int timeout_ms)
 {
 	int any = 0;
@@ -287,6 +291,10 @@ int plat_pump(int timeout_ms)
 		if (plat_app->destroyRequested)
 			quit_sig = 1;
 	}
+	/* what x7-hwmon would do meanwhile (each is cheap when nothing is
+	 * due) */
+	if (files_dir[0])
+		display_android_tick();
 	return any;
 }
 
@@ -310,10 +318,12 @@ void plat_path(char *dst, size_t n, const char *path)
 {
 	const char *r;
 
-	if (starts(path, "/share/roms", &r))
-		snprintf(dst, n, "%s/roms%s", storage_dir, r);
+	/* the card is the storage (the Storage page counts all of it); only
+	 * the frontend's own files go into a folder of their own */
+	if (starts(path, "/share/system", &r))
+		snprintf(dst, n, "%s/X7Game/system%s", storage_dir, r);
 	else if (starts(path, "/share", &r))
-		snprintf(dst, n, "%s/X7Game%s", storage_dir, r);
+		snprintf(dst, n, "%s%s", storage_dir, r);
 	else if (starts(path, "/usr/share/x7game", &r))
 		snprintf(dst, n, "%s/usr%s", files_dir, r);
 	else if (starts(path, "/run", &r))
@@ -341,6 +351,16 @@ static void mkdirs(const char *path)
 		*s = '/';
 	}
 	mkdir(p, 0755);
+}
+
+void plat_share_dirs(void)
+{
+	char p[600];
+
+	if (!plat_storage_ok())
+		return;
+	snprintf(p, sizeof(p), "%s/X7Game/system", storage_dir);
+	mkdirs(p);
 }
 
 /* the external storage's root (Environment.getExternalStorageDirectory) */
@@ -484,6 +504,76 @@ int plat_sdk(void)
 	return sdk_int;
 }
 
+static void package_name(JNIEnv *e, char *dst, size_t n);
+
+/* a static String field of a class */
+static void static_str(JNIEnv *e, const char *cls, const char *name,
+		       char *dst, size_t n)
+{
+	jclass c = jnu_class(e, cls);
+	jfieldID f = c ? (*e)->GetStaticFieldID(e, c, name,
+						"Ljava/lang/String;") : NULL;
+
+	dst[0] = 0;
+	if (jnu_fail(e, name) || !f)
+		return;
+	jnu_cstr(e, (*e)->GetStaticObjectField(e, c, f), dst, n);
+}
+
+void plat_device(char *model, size_t mn, char *android, size_t an)
+{
+	JNIEnv *e = jnu_env();
+	char maker[64], mod[96], rel[32];
+
+	snprintf(model, mn, "Android");
+	snprintf(android, an, "Android");
+	if (!e || jnu_frame(e, 16))
+		return;
+	static_str(e, "android/os/Build", "MANUFACTURER", maker, sizeof(maker));
+	static_str(e, "android/os/Build", "MODEL", mod, sizeof(mod));
+	static_str(e, "android/os/Build$VERSION", "RELEASE", rel, sizeof(rel));
+	jnu_unframe(e);
+	/* the maker once: "Retroid Pocket 5", not "Retroid Retroid ..." */
+	if (maker[0] && strncasecmp(mod, maker, strlen(maker)))
+		snprintf(model, mn, "%s %s", maker, mod);
+	else if (mod[0])
+		snprintf(model, mn, "%s", mod);
+	if (rel[0])
+		snprintf(android, an, "Android %s", rel);
+}
+
+void plat_app_version(char *dst, size_t n)
+{
+	JNIEnv *e = jnu_env();
+	jclass cc, pmc, pic;
+	jmethodID gpm, gpi;
+	jfieldID vn;
+	jobject pm, pi;
+	char pkg[128];
+
+	snprintf(dst, n, "?");
+	if (!e || jnu_frame(e, 16))
+		return;
+	cc = jnu_class(e, "android/content/Context");
+	pmc = jnu_class(e, "android/content/pm/PackageManager");
+	pic = jnu_class(e, "android/content/pm/PackageInfo");
+	gpm = jnu_method(e, cc, "getPackageManager",
+			 "()Landroid/content/pm/PackageManager;");
+	gpi = jnu_method(e, pmc, "getPackageInfo",
+		"(Ljava/lang/String;I)Landroid/content/pm/PackageInfo;");
+	vn = pic ? (*e)->GetFieldID(e, pic, "versionName",
+				    "Ljava/lang/String;") : NULL;
+	if (gpm && gpi && vn && !jnu_fail(e, "version")) {
+		package_name(e, pkg, sizeof(pkg));
+		pm = (*e)->CallObjectMethod(e, jnu_activity(), gpm);
+		pi = pm ? (*e)->CallObjectMethod(e, pm, gpi, jnu_str(e, pkg), 0)
+			: NULL;
+		if (!jnu_fail(e, "getPackageInfo") && pi)
+			jnu_cstr(e, (*e)->GetObjectField(e, pi, vn), dst, n);
+	}
+	jnu_unframe(e);
+}
+
 int plat_night(void)
 {
 	return plat_app && AConfiguration_getUiModeNight(plat_app->config) ==
@@ -535,6 +625,55 @@ int plat_open_settings(const char *action, int pkg_data)
 	}
 	jnu_unframe(e);
 	return rc;
+}
+
+int plat_is_home(void)
+{
+	JNIEnv *e = jnu_env();
+	jclass ic, cc, pmc, ric, aic;
+	jmethodID ctor, addc, gpm, resolve;
+	jfieldID ai, pn;
+	jobject in, pm, ri, info;
+	char pkg[128], mine[128];
+	int yes = 0;
+
+	if (!e || jnu_frame(e, 24))
+		return 0;
+	ic = jnu_class(e, "android/content/Intent");
+	cc = jnu_class(e, "android/content/Context");
+	pmc = jnu_class(e, "android/content/pm/PackageManager");
+	ric = jnu_class(e, "android/content/pm/ResolveInfo");
+	aic = jnu_class(e, "android/content/pm/PackageItemInfo");
+	ctor = jnu_method(e, ic, "<init>", "(Ljava/lang/String;)V");
+	addc = jnu_method(e, ic, "addCategory",
+			  "(Ljava/lang/String;)Landroid/content/Intent;");
+	gpm = jnu_method(e, cc, "getPackageManager",
+			 "()Landroid/content/pm/PackageManager;");
+	resolve = jnu_method(e, pmc, "resolveActivity",
+		"(Landroid/content/Intent;I)Landroid/content/pm/ResolveInfo;");
+	ai = ric ? (*e)->GetFieldID(e, ric, "activityInfo",
+				    "Landroid/content/pm/ActivityInfo;") : NULL;
+	pn = aic ? (*e)->GetFieldID(e, aic, "packageName",
+				    "Ljava/lang/String;") : NULL;
+	if (jnu_fail(e, "home") || !ctor || !addc || !gpm || !resolve ||
+	    !ai || !pn)
+		goto out;
+	in = (*e)->NewObject(e, ic, ctor,
+			     jnu_str(e, "android.intent.action.MAIN"));
+	(*e)->CallObjectMethod(e, in, addc,
+			       jnu_str(e, "android.intent.category.HOME"));
+	pm = (*e)->CallObjectMethod(e, jnu_activity(), gpm);
+	/* MATCH_DEFAULT_ONLY: the one Android starts, the default */
+	ri = pm ? (*e)->CallObjectMethod(e, pm, resolve, in, 0x10000) : NULL;
+	info = ri ? (*e)->GetObjectField(e, ri, ai) : NULL;
+	if (jnu_fail(e, "resolveActivity") || !info ||
+	    jnu_cstr(e, (*e)->GetObjectField(e, info, pn), pkg, sizeof(pkg)))
+		goto out;
+	package_name(e, mine, sizeof(mine));
+	yes = !strcmp(pkg, mine);
+out:
+	jnu_unframe(e);
+	return yes;
 }
 
 int plat_storage_ok(void)
@@ -655,6 +794,8 @@ void plat_set_volume_pct(int pct)
 	jnu_unframe(e);
 }
 
+static void ask_write_settings(void);
+
 /* Settings.System's screen_brightness (0..255) and its mode */
 static int settings_int(JNIEnv *e, const char *name, int def)
 {
@@ -715,8 +856,77 @@ int plat_set_brightness_pct(int pct)
 		rc = jnu_fail(e, "brightness") ? -1 : 0;
 	} else {
 		jnu_fail(e, "canWrite");
-		plat_open_settings("android.settings.action.MANAGE_WRITE_SETTINGS",
-				   1);
+		ask_write_settings();
+	}
+	jnu_unframe(e);
+	return rc;
+}
+
+/* Modify system settings' page, once in a while: a slider's steps must
+ * not open it again and again */
+static void ask_write_settings(void)
+{
+	static struct timespec at;
+	struct timespec now;
+
+	clock_gettime(CLOCK_MONOTONIC, &now);
+	if (at.tv_sec && now.tv_sec - at.tv_sec < 10)
+		return;
+	at = now;
+	plat_open_settings("android.settings.action.MANAGE_WRITE_SETTINGS", 1);
+}
+
+/* Settings.System may be written: Modify system settings is on; else its
+ * page is opened (the answer is seen when the user comes back) */
+static int can_write_settings(JNIEnv *e)
+{
+	jclass c = jnu_class(e, "android/provider/Settings$System");
+	jmethodID can = jnu_smethod(e, c, "canWrite",
+				    "(Landroid/content/Context;)Z");
+	int ok = can && (*e)->CallStaticBooleanMethod(e, c, can,
+						      jnu_activity());
+
+	if (jnu_fail(e, "canWrite"))
+		ok = 0;
+	if (!ok)
+		ask_write_settings();
+	return ok;
+}
+
+#define NEVER_MS	2147483647	/* what Android's "never" is, where it
+					   has one */
+
+int plat_screen_timeout_s(void)
+{
+	JNIEnv *e = jnu_env();
+	int ms;
+
+	if (!e || jnu_frame(e, 16))
+		return -1;
+	ms = settings_int(e, "screen_off_timeout", -1);
+	jnu_unframe(e);
+	if (ms < 0)
+		return -1;
+	return ms >= NEVER_MS / 2 ? 0 : (ms + 500) / 1000;
+}
+
+int plat_set_screen_timeout_s(int s)
+{
+	JNIEnv *e = jnu_env();
+	jclass c;
+	jmethodID put;
+	int rc = -1;
+
+	if (!e || jnu_frame(e, 16))
+		return -1;
+	c = jnu_class(e, "android/provider/Settings$System");
+	put = jnu_smethod(e, c, "putInt",
+		"(Landroid/content/ContentResolver;Ljava/lang/String;I)Z");
+	if (put && can_write_settings(e)) {
+		(*e)->CallStaticBooleanMethod(e, c, put, jnu_resolver(e),
+			jnu_str(e, "screen_off_timeout"),
+			s <= 0 ? NEVER_MS : s * 1000);
+		rc = jnu_fail(e, "screen timeout") ? -1 : 0;
 	}
 	jnu_unframe(e);
 	return rc;

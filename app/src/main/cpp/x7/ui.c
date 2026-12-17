@@ -134,7 +134,12 @@ void status_tick(void)
  * System > Time & date): there is no clock battery, so it is often wrong */
 int ui_clock_shown(void)
 {
+#ifdef X7_ANDROID
+	/* Android's clock is right, and its status bar is hidden: shown */
+	return sysconf_get_bool(SC_CLOCK_SHOW, 1);
+#else
 	return sysconf_get_bool(SC_CLOCK_SHOW, 0);
+#endif
 }
 
 /* The status text's two parts: the time "<h:mm><AM|PM>" (hm) and the

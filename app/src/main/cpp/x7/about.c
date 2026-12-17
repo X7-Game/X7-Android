@@ -167,12 +167,22 @@ static void about_build(struct page *p)
 		sysinfo_size(a, sizeof(a), total - avail);
 		sysinfo_size(b, sizeof(b), avail);
 		sysinfo_size(c, sizeof(c), total);
+#ifdef X7_ANDROID
+		/* the device's shared storage (sysinfo_data()) */
+		wl_info(l, A_DUSED, T("Storage used"), a);
+		wl_info(l, A_DFREE, T("Storage free"), b);
+		wl_info(l, A_DTOTAL, T("Storage total"), c);
+#else
 		wl_info(l, A_DUSED, T("X7DATA used"), a);
 		wl_info(l, A_DFREE, T("X7DATA free"), b);
 		wl_info(l, A_DTOTAL, T("X7DATA total"), c);
+#endif
 	} else {
 		wl_info(l, A_DUSED, "X7DATA", T("Not available"));
 	}
+#ifndef X7_ANDROID
+	/* (Android: the card's registers are the kernel's, out of an app's
+	 * reach: no rows) */
 	sysinfo_sd(&sd);
 	if (sd.bytes) {
 		sysinfo_size(a, sizeof(a), sd.bytes);
@@ -184,6 +194,9 @@ static void about_build(struct page *p)
 		wl_info(l, A_SDNAME, T("SD card name"), sd.name);
 	if (sd.maker[0])
 		wl_info(l, A_SDMAKER, T("SD card maker"), sd.maker);
+#else
+	(void)sd;
+#endif
 	if (!sysinfo_ram(&avail, &total)) {
 		sysinfo_size(a, sizeof(a), avail);
 		sysinfo_size(b, sizeof(b), total);

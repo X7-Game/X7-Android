@@ -29,11 +29,19 @@
 #ifdef X7_HEADLESS
 #include "widgetdemo.h"
 #endif
+#ifdef X7_ANDROID
+#include "plat.h"
+#endif
 
 /* ------------------------------------------------------------ System */
 
 enum { Y_LANG = 1, Y_BUTTONS, Y_PROFILES, Y_TIME, Y_SWITCH, Y_RESUME, Y_DEV,
-       Y_RESET, Y_DEMO = 100 };
+       Y_RESET, Y_HOME, Y_STORAGE, Y_SWAP, Y_ANDROID, Y_DEMO = 100 };
+
+#ifdef X7_ANDROID
+/* the controller's A and B the other way round (input_android.c) */
+#define SC_SWAP_AB	"android_swap_ab"
+#endif
 
 /* the Languages page: every language in its own name */
 static const char *lang_names[16];
@@ -78,6 +86,24 @@ static void system_build(struct page *p)
 	wl_disabled(l, Y_PROFILES, T("System profiles"));
 #endif
 	wl_row(l, Y_TIME, T("Time & date"), NULL, NULL, WF_CHEVRON);
+#ifdef X7_ANDROID
+	/* Android's side of the frontend: the home screen it can be, the
+	 * storage it reads the games from, a pad labelled the other way,
+	 * and Android's own settings */
+	wl_row(l, Y_HOME, T("Home screen"),
+	       plat_is_home() ? T("X7 Game is the home screen") :
+	       T("Use X7 Game as the home screen"), NULL, WF_CHEVRON);
+	wl_row(l, Y_STORAGE, T("Storage access"),
+	       T("To find the games on the storage"),
+	       plat_storage_ok() ? T("Allowed") : T("Not allowed"), WF_CHEVRON);
+	wl_toggle(l, Y_SWAP, T("Swap A and B"),
+		  T("For a controller labelled the other way"),
+		  sysconf_get_bool(SC_SWAP_AB, 0));
+	wl_toggle(l, Y_SWITCH, T("Game Switcher"), T("Hold the Home button"),
+		  sysconf_get_bool(SC_GAME_SWITCHER, 1));
+	wl_row(l, Y_ANDROID, T("Android settings"),
+	       T("Wi-Fi, Bluetooth, apps and the rest"), NULL, WF_CHEVRON);
+#else
 	/* Game Switcher and power resume (docs/GAME-SWITCHER.md): both on
 	 * by default, as the features are */
 	wl_toggle(l, Y_SWITCH, T("Game Switcher"),
@@ -86,6 +112,7 @@ static void system_build(struct page *p)
 	wl_toggle(l, Y_RESUME, T("Resume after power off"),
 		  T("POWER in a game saves your place; the next start goes back to it"),
 		  sysconf_get_bool(SC_POWER_RESUME, 1));
+#endif
 	/* unlocked by pressing A on Build number seven times (About) */
 	if (sysconf_get_bool(SC_DEV_OPTIONS, 0))
 		wl_row(l, Y_DEV, T("Developer options"), NULL, NULL,
@@ -124,6 +151,25 @@ static void system_act(struct page *p, int ev, int id)
 	case Y_RESET:
 		reset_open();
 		break;
+#ifdef X7_ANDROID
+	case Y_HOME:
+		/* Android's choice of the home app; the row says the answer
+		 * when the page comes back */
+		if (plat_open_settings("android.settings.HOME_SETTINGS", 0))
+			set_toast(T("Could not open Android's settings"));
+		break;
+	case Y_STORAGE:
+		plat_storage_ask();
+		break;
+	case Y_SWAP:
+		if (sysconf_set_int(SC_SWAP_AB, p->wl.rows[p->wl.focus].on))
+			set_toast(T("Could not save the setting"));
+		break;
+	case Y_ANDROID:
+		if (plat_open_settings("android.settings.SETTINGS", 0))
+			set_toast(T("Could not open Android's settings"));
+		break;
+#endif
 #ifdef X7_HEADLESS
 	case Y_DEMO:
 		nav_push(&pd_widgetdemo, NULL);
@@ -200,12 +246,21 @@ static int time_poll(struct page *p)
 static void time_act(struct page *p, int ev, int id)
 {
 	switch (id) {
+#ifdef X7_ANDROID
+	case T_DATE:
+	case T_TIME:
+		/* Android keeps the clock: its own page sets it */
+		if (plat_open_settings("android.settings.DATE_SETTINGS", 0))
+			set_toast(T("Could not open Android's settings"));
+		break;
+#else
 	case T_DATE:
 		pick_open(PICK_DATE);
 		break;
 	case T_TIME:
 		pick_open(PICK_TIME);
 		break;
+#endif
 	case T_24H:
 		/* the header clock follows: the toggle's own redraw is a full
 		 * one */
@@ -233,7 +288,7 @@ const struct page_def pd_time = {
 
 /* --------------------------------------------------- Developer options */
 
-enum { V_FRAMETIME = 1, V_USB, V_CONSOLE, V_REPORT, V_OFF };
+enum { V_FRAMETIME = 1, V_USB, V_CONSOLE, V_REPORT, V_OFF, V_ANDROID_DEV };
 
 /* Create bug report: 1 asked (the row says so in the next frame), 2 that
  * frame is up, the report is made at the next step */
@@ -247,6 +302,15 @@ static void dev_build(struct page *p)
 	wl_toggle(l, V_FRAMETIME, T("Show frame time"),
 		  T("A readout in the corner, in ms"),
 		  sysconf_get_bool(SC_DEV_FRAMETIME, 0));
+#ifdef X7_ANDROID
+	/* the console's shell, boot text and bug report are its own;
+	 * Android has developer options of its own */
+	wl_row(l, V_ANDROID_DEV, T("Android's developer options"), NULL, NULL,
+	       WF_CHEVRON);
+	wl_row(l, V_OFF, T("Turn off developer options"), NULL, NULL, 0);
+	wl_end(l);
+	return;
+#endif
 	/* the system's own, from /boot/x7game/devopts */
 	wl_toggle(l, V_USB, T("USB debug shell"),
 		  T("A root shell on the USB cable"),
@@ -356,6 +420,12 @@ static void dev_act(struct page *p, int ev, int id)
 			set_toast(T("Could not save the setting"));
 	} else if (id == V_REPORT) {
 		report_step = 1;
+#ifdef X7_ANDROID
+	} else if (id == V_ANDROID_DEV) {
+		if (plat_open_settings(
+			"android.settings.APPLICATION_DEVELOPMENT_SETTINGS", 0))
+			set_toast(T("Could not open Android's settings"));
+#endif
 	} else if (id == V_FRAMETIME) {
 		if (sysconf_set_int(SC_DEV_FRAMETIME,
 				    p->wl.rows[p->wl.focus].on))

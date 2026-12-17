@@ -40,8 +40,9 @@ void plat_window_size(int *w, int *h);
 /*
  * The frontend's absolute paths (games.h path_of()) are mapped onto
  * Android's directories:
- *   /share/...                   the game card: <storage>/X7Game/... (the
- *                                roms are <storage>/roms when that exists)
+ *   /share/...                   the game card: the storage itself
+ *                                (<storage>/roms the games)
+ *   /share/system/...            the frontend's files: <storage>/X7Game/system
  *   /usr/share/x7game/...        the app's assets, extracted (files/usr)
  *   /run/..., /tmp/...           the app's cache (cache/run, cache/tmp)
  *   /boot/x7game/...             the app's own settings (files/boot)
@@ -61,6 +62,9 @@ void plat_asset_munmap(const void *p, size_t len);
 /* the frontend may read and write the shared storage (All files access,
  * or the storage permission before Android 11) */
 int  plat_storage_ok(void);
+/* the frontend's folder on the storage (X7Game/system), made once the
+ * access is there */
+void plat_share_dirs(void);
 /* ask for it: All files access's page in Android's Settings (11+), the
  * permission dialog before; the answer is seen on the next resume */
 void plat_storage_ask(void);
@@ -68,6 +72,11 @@ void plat_storage_ask(void);
 /* --------------------------------------------------------- the services */
 
 int  plat_sdk(void);			/* Build.VERSION.SDK_INT */
+/* "<maker> <model>" (Build.MANUFACTURER, Build.MODEL), and
+ * "Android <release>" */
+void plat_device(char *model, size_t mn, char *android, size_t an);
+/* the app's versionName ("0.1.42") */
+void plat_app_version(char *dst, size_t n);
 /* the system's night mode (Settings > Display > Theme: System) */
 int  plat_night(void);
 /* the media volume, 0..100 */
@@ -77,6 +86,10 @@ void plat_set_volume_pct(int pct);
 int  plat_brightness_pct(void);
 /* 0 ok, -1 the app may not (Modify system settings is off: asked) */
 int  plat_set_brightness_pct(int pct);
+/* Android's screen timeout (Settings > Display), seconds; 0 never (as
+ * long as Android allows), -1 unknown; the set asks as brightness does */
+int  plat_screen_timeout_s(void);
+int  plat_set_screen_timeout_s(int s);
 
 /* The battery (the sticky ACTION_BATTERY_CHANGED): percent, charging,
  * plugged, temperature in 0.1 C, voltage in mV; -1 unknown. */
@@ -84,6 +97,9 @@ struct plat_battery {
 	int pct, charging, plugged, temp_dc, mv, health;
 };
 int  plat_battery(struct plat_battery *b);
+
+/* X7 Game is Android's home app now (the HOME intent resolves to it) */
+int  plat_is_home(void);
 
 /* open one of Android's own pages: an action of android.provider.Settings
  * ("android.settings.WIFI_SETTINGS"), with the app's package as data when

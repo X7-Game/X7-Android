@@ -251,6 +251,7 @@ static void load_games(void)
 	 * page for it comes up (android_resumed() reads them once given) */
 	if (!plat_storage_ok())
 		plat_storage_ask();
+	plat_share_dirs();
 #endif
 	/* the settings first: the Hide switches (Customization) decide
 	 * what the systems count */
@@ -375,9 +376,15 @@ void android_resumed(void)
 	int ok = plat_storage_ok();
 	unsigned pkgs = emu_android_stamp();
 
+	plat_share_dirs();
+
 	if (had_storage >= 0 && state == ST_HOME &&
 	    ((!had_storage && ok) || pkgs != had_pkgs))
 		games_reread();
+	/* a Settings page that shows Android's state (System: the home app,
+	 * the storage access) says it again */
+	if (state == ST_PAGE)
+		nav_refresh();
 	had_storage = ok;
 	had_pkgs = pkgs;
 }
