@@ -48,7 +48,8 @@ add_library(x7game SHARED
 	${PLAT}/fb_android.c
 	${PLAT}/input_android.c
 	${PLAT}/emu_android.c
-	${PLAT}/display_android.c)
+	${PLAT}/display_android.c
+	${PLAT}/hwmon_android.c)
 target_include_directories(x7game PRIVATE ${X7} ${PLAT} ${GEN})
 target_compile_definitions(x7game PRIVATE X7_ANDROID)
 # main.c's main() is the frontend's: the platform calls it

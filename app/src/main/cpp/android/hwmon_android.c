@@ -3,27 +3,19 @@
  * hwmon_android - x7-hwmon's battery side on Android. There is no daemon
  * here: the app itself writes the files the Battery page reads, in the
  * formats batlog.h contracts (display_android.c does the same for the
- * display):
- *
- *   /run/x7-battery.state  percent, charging, charger, minutes_left,
- *                          minutes_to_full, full_at (0: none), warn_seq;
- *                          cycles is unknown, so the key is left out.
- *                          The minutes come from the percent's pace over
- *                          the last half hour to hour, -1 before that.
- *   /run/x7-battery.log    a sample every 300 s of ON time, which here is
- *                          CLOCK_BOOTTIME (it runs while the device
- *                          suspends, the battery drains then too). One
- *                          seg= line per run of the app; the file is read
- *                          back at start and samples within the last 24 h
- *                          of ON time stay. A reboot restarts the clock,
- *                          so an older boot's samples sit past the new
- *                          now and prune() drops them.
- *   /run/x7-battery.apps   each interval's percent drop (thousandths) and
- *                          its seconds to whoever hwmon_android_front()
- *                          named when it ended, or to "standby standby"
- *                          when the screen was not interactive; charged
- *                          intervals add seconds only. Biggest drop
- *                          first, 24 h kept, like the log.
+ * display). The state file (every 10 s) holds percent, charging,
+ * charger, minutes_left, minutes_to_full (from the percent's pace over
+ * the last half hour to hour, -1 before that), full_at (0: none) and
+ * warn_seq; cycles is unknown, so the key is left out. The log holds a
+ * sample every 300 s of ON time, which is CLOCK_BOOTTIME (it runs while
+ * the device suspends, the battery drains then too), one seg= line per
+ * run of the app; the file is read back at start and samples within the
+ * last 24 h of ON time stay (a reboot restarts the clock, so an older
+ * boot's samples sit past the new now, where prune() drops them). The
+ * apps file gives each interval's percent drop (thousandths) and seconds
+ * to whoever hwmon_android_front() named when it ended, or to "standby
+ * standby" when the screen was not interactive; charged intervals add
+ * seconds only, the biggest drop first, 24 h kept like the log.
  *
  * warn_seq counts the percent's falls to 20 and then to 10 while
  * discharging; it has to climb back (with a margin, the percent is
@@ -88,8 +80,6 @@ static long long on_now(void)
 	return ts.tv_sec;
 }
 
-/* ------------------------------------------------- the screen's state */
-
 /* PowerManager.isInteractive(): 1, 0, -1 it cannot be asked */
 static int screen_interactive(void)
 {
@@ -124,8 +114,6 @@ static char screen_letter(void)
 	return on ? 'o' : 's';
 }
 
-/* --------------------------------------------------- the battery state */
-
 struct hist { long long on; short pct; char chg; };
 static struct hist hist[MAX_HIST];
 static int nhist;
@@ -138,44 +126,22 @@ static struct plat_battery last_b;
 static long last_left = -1, last_full = -1;
 static int have_b;
 
-static void hist_add(long long now, int pct, int chg)
-{
-	if (pct < 0)
-		return;
-	if (nhist >= MAX_HIST) {
-		memmove(hist, hist + 1,
-			(size_t)(nhist - 1) * sizeof(hist[0]));
-		nhist--;
-	}
-	hist[nhist].on = now;
-	hist[nhist].pct = (short)pct;
-	hist[nhist].chg = (char)chg;
-	nhist++;
-}
-
-/* the unbroken run of the mode's history: 1 when it covers EST_NEED and
- * the percent moved the right way over it; *dt seconds, *dp percent */
-static int pace(int chg, long long *dt, int *dp)
-{
-	int j;
-
-	if (nhist < 2 || hist[nhist - 1].chg != chg)
-		return 0;
-	for (j = nhist - 1; j > 0 && hist[j - 1].chg == chg; j--)
-		;
-	*dt = hist[nhist - 1].on - hist[j].on;
-	*dp = chg ? hist[nhist - 1].pct - hist[j].pct
-		  : hist[j].pct - hist[nhist - 1].pct;
-	return *dt >= EST_NEED && *dp > 0;
-}
-
-/* minutes until empty (chg 0) or full (1) from the percent's pace */
+/* minutes until empty (chg 0) or full (1) from the percent's pace over
+ * its unbroken run of history: -1 until that run covers EST_NEED and the
+ * percent moved the right way over it */
 static long est(int pct, int chg)
 {
+	int j, dp;
 	long long dt, min;
-	int dp;
 
-	if (!pace(chg, &dt, &dp))
+	if (nhist < 2 || hist[nhist - 1].chg != chg)
+		return -1;
+	for (j = nhist - 1; j > 0 && hist[j - 1].chg == chg; j--)
+		;
+	dt = hist[nhist - 1].on - hist[j].on;
+	dp = chg ? hist[nhist - 1].pct - hist[j].pct
+		 : hist[j].pct - hist[nhist - 1].pct;
+	if (dt < EST_NEED || dp <= 0)
 		return -1;
 	min = (chg ? 100 - pct : pct) * dt / ((long long)dp * 60);
 	return min > EST_CAP ? EST_CAP : (long)min;
@@ -232,22 +198,29 @@ static void state_tick(long long now)
 		return;		/* Android would not say: again in 10 s */
 	chg = b.charging > 0;
 	pct = b.pct >= 0 && b.pct <= 100 ? b.pct : -1;
-	hist_add(now, pct, chg);
-	warn_check(pct, chg);
+	/* the 10 s reading, what the minutes estimate looks back over */
 	if (pct >= 0) {
-		if (chg)
-			full = est(pct, 1);
-		else
-			left = est(pct, 0);
+		if (nhist >= MAX_HIST) {
+			memmove(hist, hist + 1,
+				sizeof(hist[0]) * (size_t)(nhist - 1));
+			nhist--;
+		}
+		hist[nhist].on = now;
+		hist[nhist].pct = (short)pct;
+		hist[nhist].chg = (char)chg;
+		nhist++;
 	}
+	warn_check(pct, chg);
+	if (pct >= 0)
+		full = chg ? est(pct, 1) : -1;
+	if (pct >= 0 && !chg)
+		left = est(pct, 0);
 	last_b = b;
 	last_left = left;
 	last_full = full;
 	have_b = 1;
 	state_write(&b, left, full);
 }
-
-/* -------------------------------------------------------- the samples */
 
 struct samp { long long on; short pct; char pl, sl; };
 static struct samp sm[MAX_SAMP];
@@ -299,31 +272,13 @@ static void prune(long long now)
 	}
 }
 
-/* "<0..100><power><screen>" ("87bo"); 1 when it is one */
-static int sample_of(const char *t, int *pct, char *pl, char *sl)
-{
-	char *end;
-	long v = strtol(t, &end, 10);
-
-	if (end == t || v < 0 || v > 100 || !end[0] || !end[1] || end[2])
-		return 0;
-	if (end[0] != 'b' && end[0] != 'c' && end[0] != 'f')
-		return 0;
-	if (end[1] != 'o' && end[1] != 'd' && end[1] != 's')
-		return 0;
-	*pct = (int)v;
-	*pl = end[0];
-	*sl = end[1];
-	return 1;
-}
-
 /* the log a previous run of the app wrote: its samples still within the
- * span stay, each at <seg on> + i * <the file's interval>; a sample of
- * an older boot sits past this boot's now, prune() takes it */
+ * span stay, each at <seg on> + i * <the file's interval>; an older
+ * boot's sample sits past this boot's now, prune() takes it */
 static void log_read(long long now)
 {
 	char path[600], line[8192];
-	long long interval = INTERVAL, on0;
+	long long interval = INTERVAL, on0, v;
 	struct seg *s = NULL;
 	FILE *f;
 	int i;
@@ -337,12 +292,10 @@ static void log_read(long long now)
 		char *tok, *save;
 
 		line[strcspn(line, "\r\n")] = 0;
-		if (!strncmp(line, "interval=", 9)) {
-			long long v = strtoll(line + 9, NULL, 10);
-
-			if (v > 0)
-				interval = v;
-		} else if (!strncmp(line, "seg=", 4) && nsg < MAX_SEG &&
+		if (!strncmp(line, "interval=", 9) &&
+		    (v = strtoll(line + 9, NULL, 10)) > 0)
+			interval = v;
+		else if (!strncmp(line, "seg=", 4) && nsg < MAX_SEG &&
 			   nsm < MAX_SAMP) {
 			tok = strtok_r(line + 4, " \t", &save);
 			if (!tok)
@@ -356,15 +309,19 @@ static void log_read(long long now)
 			s->wall = tok ? strtoll(tok, NULL, 10) : 0;
 			for (i = 0; nsm < MAX_SAMP &&
 			     (tok = strtok_r(NULL, " \t", &save)); i++) {
-				int pct;
-				char pl, sl;
+				char *end;
+				long v = strtol(tok, &end, 10);
 
-				if (!sample_of(tok, &pct, &pl, &sl))
+				/* "87bo": 0..100 and the two letters */
+				if (end == tok || v < 0 || v > 100 ||
+				    !end[0] || !end[1] || end[2] ||
+				    !strchr("bcf", end[0]) ||
+				    !strchr("ods", end[1]))
 					continue;
 				sm[nsm].on = on0 + (long long)i * interval;
-				sm[nsm].pct = (short)pct;
-				sm[nsm].pl = pl;
-				sm[nsm].sl = sl;
+				sm[nsm].pct = (short)v;
+				sm[nsm].pl = end[0];
+				sm[nsm].sl = end[1];
 				nsm++;
 				s->n++;
 			}
@@ -373,21 +330,6 @@ static void log_read(long long now)
 	}
 	fclose(f);
 	prune(now);
-}
-
-/* this run's segment: the ON time now, the wall clock only labels it */
-static void seg_start(long long now)
-{
-	struct seg *s;
-
-	prune(now);
-	if (nsg >= MAX_SEG)
-		prune(now);	/* cannot be: prune trims to MAX_SEG */
-	s = &sg[nsg++];
-	s->on0 = now;
-	s->wall = (long long)time(NULL);
-	s->first = nsm;
-	s->n = 0;
 }
 
 /* the log: the header, then one seg= line per run, oldest first */
@@ -417,8 +359,6 @@ static void log_write(void)
 	write_file(LOG_FILE, buf);
 }
 
-/* ---------------------------------------------------------- the apps */
-
 struct app { char kind[8], name[32]; long long act, drop, seen; };
 static struct app apps[MAX_APP];
 static int napp;
@@ -441,19 +381,18 @@ static int app_get(const char *kind, const char *name)
 		if (old == cur)
 			cur = -1;
 		i = old;
-	} else {
+	} else
 		i = napp++;
-		snprintf(apps[i].kind, sizeof(apps[i].kind), "%s", kind);
-		snprintf(apps[i].name, sizeof(apps[i].name), "%s", name);
-	}
+	snprintf(apps[i].kind, sizeof(apps[i].kind), "%s", kind);
+	snprintf(apps[i].name, sizeof(apps[i].name), "%s", name);
 	apps[i].act = apps[i].drop = apps[i].seen = 0;
 	return i;
 }
 
 /* the interval that ended at now, prev its sample before: the seconds to
  * whoever was in front (standby with the screen dark), the drop to the
- * same when the interval was on the battery; a gap longer than two
- * intervals (a restart said nothing about who was in front) says nothing */
+ * same when it was on the battery; a gap longer than two intervals (a
+ * restart says nothing about who was in front) says nothing */
 static void attribute(const struct samp *prev, long long now, int pct,
 		      char pl, char sl)
 {
@@ -470,10 +409,8 @@ static void attribute(const struct samp *prev, long long now, int pct,
 	}
 	if (sl == 's')
 		i = app_get("standby", "standby");
-	else if (cur >= 0)
-		i = cur;
 	else
-		i = app_get(cur_kind, cur_name);
+		i = cur >= 0 ? cur : app_get(cur_kind, cur_name);
 	apps[i].act += secs;
 	apps[i].drop += drop;
 	apps[i].seen = now;
@@ -489,66 +426,45 @@ static void apps_write(long long now, int screen_on)
 	long long total = 0;
 	int i, j, k, n = 0;
 
-	/* idle past the span goes; whoever is in front now stays */
-	for (i = 0; i < napp; ) {
-		int here = (i == cur && screen_on) ||
-			(!screen_on && !strcmp(apps[i].kind, "standby"));
-
-		if (!here && now - apps[i].seen > SPAN) {
-			int moved = --napp;
-
-			apps[i] = apps[moved];
-			if (cur == moved)
-				cur = i;
-			else if (cur == i)
-				cur = -1;
-			continue;	/* the moved one is looked at too */
+	/* idle past the span is not written (dead entries stay until
+	 * app_get needs their room); whoever is in front now stays too */
+	for (i = 0; i < napp; i++)
+		if ((i == cur && screen_on) ||
+		    (!screen_on && !strcmp(apps[i].kind, "standby")) ||
+		    now - apps[i].seen <= SPAN) {
+			ord[n++] = i;
+			total += apps[i].drop;
 		}
-		i++;
-	}
-	for (i = 0; i < napp; i++) {
-		ord[n++] = i;
-		total += apps[i].drop;
-	}
-	/* the order batlog.c reads the lines in */
+	/* the order batlog.c reads the lines in: biggest drop first, the
+	 * name breaks the ties */
 	for (i = 0; i < n - 1; i++)
-		for (j = i + 1; j < n; j++) {
-			struct app *x = &apps[ord[j]], *y = &apps[ord[i]];
-
-			if (x->drop > y->drop || (x->drop == y->drop &&
-			    strcmp(x->name, y->name) < 0)) {
+		for (j = i + 1; j < n; j++)
+			if (apps[ord[j]].drop > apps[ord[i]].drop ||
+			    (apps[ord[j]].drop == apps[ord[i]].drop &&
+			     strcmp(apps[ord[j]].name,
+				    apps[ord[i]].name) < 0)) {
 				k = ord[i];
 				ord[i] = ord[j];
 				ord[j] = k;
 			}
-		}
 	o += (size_t)snprintf(buf + o, sizeof(buf) - o,
 			"v=1\nspan=%d\ntotal_m=%lld\n", SPAN, total);
 	for (i = 0; i < n && o < sizeof(buf) - 80; i++) {
 		struct app *a = &apps[ord[i]];
-		long long drop = a->drop, ago;
-		long long share = total > 0 ? drop * 1000 / total : 0;
-		int act, dr, sh, ag;
+		long long ago = now - a->seen;
+		int act, dr, sh;
 
-		if (share > 1000)
-			share = 1000;
-		if ((i == cur && screen_on) ||
+		if ((ord[i] == cur && screen_on) ||
 		    (!screen_on && !strcmp(a->kind, "standby")))
 			ago = 0;	/* in front now */
-		else {
-			ago = now - a->seen;
-			if (ago < 0)
-				ago = 0;
-			if (ago > 0x7fffffff)
-				ago = 0x7fffffff;
-		}
+		else if (ago < 0)
+			ago = 0;
 		act = a->act > 0x7fffffff ? 0x7fffffff : (int)a->act;
-		dr = drop > 0x7fffffff ? 0x7fffffff : (int)drop;
-		sh = (int)share;
-		ag = (int)ago;
+		dr = a->drop > 0x7fffffff ? 0x7fffffff : (int)a->drop;
+		sh = total > 0 ? (int)(a->drop * 1000 / total) : 0;
 		o += (size_t)snprintf(buf + o, sizeof(buf) - o,
 				"%s %s %d %d %d %d\n", a->kind, a->name,
-				act, dr, sh, ag);
+				act, dr, sh > 1000 ? 1000 : sh, (int)ago);
 	}
 	write_file(APPS_FILE, buf);
 }
@@ -557,7 +473,7 @@ static void apps_write(long long now, int screen_on)
 static void log_tick(long long now)
 {
 	struct plat_battery b;
-	struct samp *prev = nsm ? &sm[nsm - 1] : NULL;
+	struct samp *prev;
 	char pl, sl;
 
 	if (plat_battery(&b) < 0 || b.pct < 0 || b.pct > 100)
@@ -567,6 +483,7 @@ static void log_tick(long long now)
 	prune(now);
 	if (nsm >= MAX_SAMP)
 		return;		/* cannot be after a prune, but stay sane */
+	prev = nsm ? &sm[nsm - 1] : NULL;	/* after the prune: it moves */
 	attribute(prev, now, b.pct, pl, sl);
 	sm[nsm].on = now;
 	sm[nsm].pct = (short)b.pct;
@@ -590,8 +507,15 @@ void hwmon_android_tick(void)
 	if (!started) {
 		started = 1;
 		next_state = next_log = now;
-		log_read(now);
-		seg_start(now);
+		log_read(now);		/* the run before keeps what it may */
+		/* this run's segment: the ON time now, the wall clock only
+		 * labels it */
+		prune(now);
+		sg[nsg].on0 = now;
+		sg[nsg].wall = (long long)time(NULL);
+		sg[nsg].first = nsm;
+		sg[nsg].n = 0;
+		nsg++;
 	}
 	if (now < next_state && now < next_log)
 		return;		/* nothing due: the cheap way out */

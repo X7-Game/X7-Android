@@ -50,6 +50,9 @@
 #include "toast.h"
 #include "ui.h"
 #include "wlist.h"
+#ifdef X7_ANDROID
+#include "emu_android.h"
+#endif
 
 #define MODEL_FILE	"/usr/share/x7game/frontend/models/settings/battery.x7m"
 #define APPS_DIR	"/usr/share/x7game/apps"	/* <id>.app, Name= */
@@ -881,6 +884,15 @@ static const char *app_name(const struct batapp *a)
 	case BA_STANDBY:
 		return T("Standby");
 	case BA_EMU:
+#ifdef X7_ANDROID
+		{
+			/* "RetroArch (fceumm)", "DuckStation" (the token) */
+			static char nm[64];
+
+			emu_android_name(a->name, nm, sizeof(nm));
+			return nm;
+		}
+#endif
 		/* i18n: no */
 		if (!strcmp(a->name, "retroarch"))
 			return "RetroArch";

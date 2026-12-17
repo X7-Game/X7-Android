@@ -21,6 +21,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "hwmon_android.h"
 #include "jnu.h"
 #include "plat.h"
 #include "theme.h"
@@ -253,6 +254,8 @@ static void on_cmd(struct android_app *app, int32_t cmd)
 		break;
 	case APP_CMD_PAUSE:
 		resumed = 0;
+		/* the battery's files whole: the process may be frozen next */
+		hwmon_android_flush();
 		input_android_reset();
 		break;
 	case APP_CMD_GAINED_FOCUS:
@@ -293,8 +296,10 @@ int plat_pump(int timeout_ms)
 	}
 	/* what x7-hwmon would do meanwhile (each is cheap when nothing is
 	 * due) */
-	if (files_dir[0])
+	if (files_dir[0]) {
 		display_android_tick();
+		hwmon_android_tick();
+	}
 	return any;
 }
 

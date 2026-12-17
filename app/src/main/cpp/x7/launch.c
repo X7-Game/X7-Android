@@ -64,6 +64,7 @@
 #include "views.h"
 #ifdef X7_ANDROID
 #include "emu_android.h"
+#include "hwmon_android.h"
 
 /* what went wrong with the last start, said on the way back */
 static char android_why[160];
@@ -2108,6 +2109,8 @@ void run_game(void)
 		android_why[0] = 0;
 		input_release_all();
 		sec_play_start(t0);
+		/* the Battery page's use per app: the game's */
+		hwmon_android_front("emu", emu_name);
 		if (emu_android_launch(emu_name, game_path, why, sizeof(why))) {
 			pid = -1;
 			fprintf(stderr, "x7fe: launch failed: %s\n", why);
@@ -2119,6 +2122,7 @@ void run_game(void)
 				   "from its icon, then try again."));
 		}
 		sec_play_stop(now_ms());
+		hwmon_android_front("menu", "menu");
 	}
 	if (!quitting_after_game())
 		fb_open();
