@@ -230,6 +230,21 @@ struct seg { long long on0, wall; int first, n; };
 static struct seg sg[MAX_SEG];
 static int nsg;
 
+/* the oldest segment goes, its samples with it */
+static void drop_oldest(void)
+{
+	int n = sg[0].n, i, k;
+
+	for (i = n, k = 0; i < nsm; i++)
+		sm[k++] = sm[i];
+	nsm = k;
+	for (i = 1, k = 0; i < nsg; i++) {
+		sg[i].first -= n;
+		sg[k++] = sg[i];
+	}
+	nsg = k;
+}
+
 /* samples older than the span go, and any past the now (an older boot's
  * clock ran further: the device was rebooted); the segments go with
  * their samples, and more boots than segments keep drop the oldest */
@@ -258,18 +273,8 @@ static void prune(long long now)
 		}
 		nsg = k;
 	}
-	while (nsg > MAX_SEG) {
-		int n = sg[0].n;
-
-		for (i = n, k = 0; i < nsm; i++)
-			sm[k++] = sm[i];
-		nsm = k;
-		for (i = 1, k = 0; i < nsg; i++) {
-			sg[i].first -= n;
-			sg[k++] = sg[i];
-		}
-		nsg = k;
-	}
+	while (nsg > MAX_SEG)
+		drop_oldest();
 }
 
 /* the log a previous run of the app wrote: its samples still within the
@@ -511,6 +516,10 @@ void hwmon_android_tick(void)
 		/* this run's segment: the ON time now, the wall clock only
 		 * labels it */
 		prune(now);
+		/* room for this run's segment: a full log loses its oldest
+		 * (sg[MAX_SEG] would land on nsg itself) */
+		while (nsg >= MAX_SEG)
+			drop_oldest();
 		sg[nsg].on0 = now;
 		sg[nsg].wall = (long long)time(NULL);
 		sg[nsg].first = nsm;

@@ -177,6 +177,30 @@ static const char *boot_state_path(void)
 	return test_path(buf, sizeof(buf), SEC_BOOT_STATE, "boot.state");
 }
 #define BOOT_STATE_PATH	boot_state_path()
+#elif defined(X7_ANDROID)
+/* Android: the files in the app's own storage (path_of: /boot is
+ * files/boot); there is no boot partition that can fail to mount, so
+ * no boot state either (boot_state_failed) */
+void path_of(char *dst, size_t n, const char *path);
+
+static const char *sec_path(void)
+{
+	static char buf[600];
+
+	path_of(buf, sizeof(buf), SEC_FILE);
+	return buf;
+}
+
+static const char *usage_path(void)
+{
+	static char buf[600];
+
+	path_of(buf, sizeof(buf), SEC_USAGE_FILE);
+	return buf;
+}
+#define SEC_PATH	sec_path()
+#define USAGE_PATH	usage_path()
+#define BOOT_STATE_PATH	SEC_BOOT_STATE
 #else
 #define SEC_PATH	SEC_FILE
 #define USAGE_PATH	SEC_USAGE_FILE
@@ -318,6 +342,11 @@ static int boot_state_failed(void)
 	char buf[17];
 	int len;
 
+#ifdef X7_ANDROID
+	(void)buf;
+	(void)len;
+	return 0;		/* the app's storage is always there */
+#endif
 	if (read_whole(BOOT_STATE_PATH, buf, sizeof(buf) - 1, &len) <= 0) {
 #ifdef X7_HEADLESS
 		return 0;

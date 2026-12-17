@@ -6,8 +6,10 @@
 
 Writes, under OUT_DIR (Gradle adds it to the APK's assets):
 
-  x7/models/...          the packed models (tools/frontend/mkmodels.py)
-  x7/sfx/*.wav           the UI sounds
+  x7/frontend/models/... the packed models (tools/frontend/mkmodels.py)
+  x7/frontend/sfx/*.wav  the UI sounds
+                         (x7/ is /usr/share/x7game: the console's layout,
+                         the paths the frontend's sources name)
   x7/licenses/*          the licences the Settings' third-party page reads
   x7/systems.txt         the systems (tools/android/systems.txt)
   x7/emulators.txt       the emulators' launch recipes
@@ -43,9 +45,9 @@ def main(out):
     subprocess.check_call([sys.executable, "-B",
                            os.path.join(ROOT, "tools", "frontend", "mkmodels.py"),
                            os.path.join(ROOT, "assets", "models"),
-                           os.path.join(x7, "models")],
+                           os.path.join(x7, "frontend", "models")],
                           stdout=subprocess.DEVNULL)
-    sfx = os.path.join(x7, "sfx")
+    sfx = os.path.join(x7, "frontend", "sfx")
     os.makedirs(sfx)
     for f in sorted(os.listdir(os.path.join(ROOT, "assets", "sfx"))):
         if f.endswith(".wav"):

@@ -9,6 +9,7 @@
 #include <android/log.h>
 #include <android/native_activity.h>
 #include <android_native_app_glue.h>
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
@@ -225,6 +226,12 @@ static void window_changed(void)
 
 static void on_cmd(struct android_app *app, int32_t cmd)
 {
+	/* the lifecycle in the log: what a black screen is waiting for */
+	if (cmd == APP_CMD_INIT_WINDOW || cmd == APP_CMD_TERM_WINDOW ||
+	    cmd == APP_CMD_RESUME || cmd == APP_CMD_PAUSE ||
+	    cmd == APP_CMD_START || cmd == APP_CMD_STOP)
+		plat_log("activity: cmd %d (window %d, resumed %d)", (int)cmd,
+			 app->window != NULL, resumed);
 	switch (cmd) {
 	case APP_CMD_INIT_WINDOW:
 		have_window = app->window != NULL;
@@ -386,6 +393,50 @@ static void find_storage(JNIEnv *e)
 		if (!jnu_fail(e, "storage path") && s)
 			jnu_cstr(e, s, storage_dir, sizeof(storage_dir));
 	}
+}
+
+/* a "roms" folder in dir, any case (the cards are FAT or exFAT) */
+static int has_roms(const char *dir)
+{
+	DIR *d = opendir(dir);
+	struct dirent *de;
+	int yes = 0;
+
+	if (!d)
+		return 0;
+	while (!yes && (de = readdir(d)))
+		yes = !strcasecmp(de->d_name, "roms");
+	closedir(d);
+	return yes;
+}
+
+/* The games decide the storage, as X7DATA does on the console: the
+ * internal storage when it has a roms folder, else the first removable
+ * volume that has one (/storage/<id>: an SD card, a USB drive), else the
+ * internal storage still (where the folders get made). The volumes can
+ * only be read with All files access: before it, the internal storage. */
+static void games_volume(void)
+{
+	DIR *d;
+	struct dirent *de;
+	char p[600];
+
+	if (has_roms(storage_dir))
+		return;
+	d = opendir("/storage");
+	if (!d)
+		return;
+	while ((de = readdir(d))) {
+		if (de->d_name[0] == '.' || !strcmp(de->d_name, "emulated") ||
+		    !strcmp(de->d_name, "self"))
+			continue;
+		snprintf(p, sizeof(p), "/storage/%s", de->d_name);
+		if (has_roms(p)) {
+			snprintf(storage_dir, sizeof(storage_dir), "%s", p);
+			break;
+		}
+	}
+	closedir(d);
 }
 
 /* ------------------------------------------------------------ the assets */
@@ -1036,6 +1087,7 @@ void android_main(struct android_app *app)
 		lax_vm_policy(e);
 		jnu_unframe(e);
 	}
+	games_volume();
 	mkdirs(files_dir);
 	snprintf(p, sizeof(p), "%s/run", cache_dir);
 	mkdirs(p);
