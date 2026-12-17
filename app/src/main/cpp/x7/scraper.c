@@ -761,6 +761,12 @@ void scraper_start(void)
 	scraper.total = 0;
 	scraper.current[0] = 0;
 	set_msg("Starting...");
+	/* a plain mark of the build (the key itself is never logged) */
+#if SS_KEY_PRESENT
+	scraper_log("%s", "x7-screenscraper-key-built-in");
+#else
+	scraper_log("%s", "x7-screenscraper-key-missing");
+#endif
 	scraper_log("run: priority %d,%d,%d,%d,%d only_missing=%d ss=%s user=%s",
 		scraper.priority[0], scraper.priority[1], scraper.priority[2], scraper.priority[3], scraper.priority[4],
 		scraper.only_missing, (SS_DEV_ID[0] && SS_DEV_PASSWORD[0]) ? "dev" : "off", scraper.user[0] ? "set" : "anonymous");
