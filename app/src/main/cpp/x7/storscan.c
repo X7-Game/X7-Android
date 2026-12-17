@@ -1727,6 +1727,12 @@ static void scan_one(struct storscan *s)
 		end_dir(s);
 		return;
 	}
+#ifdef X7_ANDROID
+	/* Android's hidden files (.thumbnails, .nomedia, .database_uuid,
+	 * .trashed-*): the media store's, not the owner's; their space is
+	 * the system's in the sums */
+	if (de->d_name[0] != '.')
+#endif
 	one_entry(s, de);
 	if (!(++s->entries & 31))
 		phase_progress(s);

@@ -77,4 +77,13 @@ const char *ports_note(const struct ggame *g);
 /* the port's id (its folder's name) from its file: 0 ok, -1 not a port */
 int ports_id(const struct ggame *g, char *dst, size_t n);
 
+#ifdef X7_ANDROID
+/* Android (ports_android.c): a port is a "<Name>.android" file naming an
+ * app's package; its art is images/<Name>.png beside it */
+#define PORTS_ANDROID_ART_DIR	"images"
+int ports_android_package(const char *file, char *pkg, size_t n);
+/* start the app of the port file: 0 Android started it, -1 why says why */
+int ports_android_launch(const char *file, char *why, size_t n);
+#endif
+
 #endif

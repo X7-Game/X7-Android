@@ -283,6 +283,11 @@ static int installed_comp(const struct recipe *r)
 	return -1;
 }
 
+int emu_android_has_package(const char *pkg)
+{
+	return pkg && *pkg && has_pkg(pkg);
+}
+
 void emu_android_refresh(void)
 {
 	pkgs_read = 0;

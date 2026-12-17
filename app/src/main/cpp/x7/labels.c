@@ -149,7 +149,7 @@ static int port_art_poll(int si, int g)
  * model: the card's label and colour */
 static int port_art_load(int i, int si, int g, struct ggame *gg)
 {
-	char tmp[300], root[600], rel[64], helper[600], id[40];
+	char tmp[300], root[600], rel[160], helper[600], id[128];
 	const struct x7_system *model;
 	uint16_t card;
 	int rgb;
@@ -158,9 +158,16 @@ static int port_art_load(int i, int si, int g, struct ggame *gg)
 		return 1;
 	if (pa.job || thumb_busy())
 		return 0;	/* ours for another port, or Storage's */
+#ifdef X7_ANDROID
+	/* images/<Name>.png beside the .android files (MainUI's) */
+	if (ports_id(gg, id, sizeof(id)) ||
+	    snprintf(rel, sizeof(rel), "%s/%s.png", PORTS_ANDROID_ART_DIR,
+		     id) >= (int)sizeof(rel))
+#else
 	if (ports_id(gg, id, sizeof(id)) ||
 	    snprintf(rel, sizeof(rel), "%s/%s", id, PORTS_ART) >=
 	    (int)sizeof(rel))
+#endif
 		goto none;
 	if (!pa_pic && !(pa_pic = malloc(sizeof(*pa_pic))))
 		return 0;

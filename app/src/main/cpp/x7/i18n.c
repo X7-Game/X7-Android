@@ -13,6 +13,7 @@
 #include "sysconf.h"
 #ifdef X7_ANDROID
 #include "sysinfo_android.h"
+#include "words_android.h"
 #endif
 
 /* how a language picks a plural form */
@@ -144,6 +145,21 @@ const char *i18n_tr(const char *key)
 {
 	const struct i18n_entry *e;
 
+#ifdef X7_ANDROID
+	{
+		/* the console's sentence said the Android way: its translation,
+		 * else the console sentence's (the right language first), else
+		 * Android's English */
+		const char *w = words_android(key, 0, 0);
+
+		if (w) {
+			if (cur && ((e = find(&i18n_langs[cur], w)) ||
+				    (e = find(&i18n_langs[cur], key))))
+				return e->val;
+			return w;
+		}
+	}
+#endif
 	if (!key || !cur)
 		return key;
 	e = find(&i18n_langs[cur], key);
@@ -196,9 +212,23 @@ static const char *pick(const struct i18n_plural *e, int f)
 const char *i18n_ntr(const char *key, long n)
 {
 	const struct i18n_lang *l = &i18n_langs[cur];
-	const struct i18n_plural *p = find_pl(l, key);
+	const struct i18n_plural *p;
 	const struct i18n_entry *e;
 
+#ifdef X7_ANDROID
+	{
+		const char *w = words_android(key, 1, n);
+
+		if (w) {
+			const char *w1 = words_android(key, 1, 1);
+
+			if (cur && ((p = find_pl(l, w1)) || (p = find_pl(l, key))))
+				return pick(p, form_of(l->rule, n));
+			return w;
+		}
+	}
+#endif
+	p = find_pl(l, key);
 	if (p)
 		return pick(p, form_of(l->rule, n));
 	/* a key that is no plural, translated: its one string */

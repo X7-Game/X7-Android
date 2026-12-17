@@ -17,8 +17,9 @@ string(FIND "${MK}" "OBJS = " S1)
 math(EXPR SLEN "${S1} - ${S0}")
 string(SUBSTRING "${MK}" ${S0} ${SLEN} SRC_TEXT)
 string(REGEX MATCHALL "[a-z0-9_]+\\.c" SRC_LIST "${SRC_TEXT}")
-# the console's framebuffer, evdev input and x7-thumb helper: Android has its own
-list(REMOVE_ITEM SRC_LIST fb.c input.c thumb.c)
+# the console's framebuffer, evdev input, x7-thumb helper and Linux ports:
+# Android has its own
+list(REMOVE_ITEM SRC_LIST fb.c input.c thumb.c ports.c)
 list(APPEND SRC_LIST arcadedb.c appsdroid.c)
 list(TRANSFORM SRC_LIST PREPEND ${X7}/)
 
@@ -92,6 +93,8 @@ add_library(x7game SHARED
 	${PLAT}/sysinfo_android.c
 	${PLAT}/perm_android.c
 	${PLAT}/thumb_android.c
+	${PLAT}/words_android.c
+	${PLAT}/ports_android.c
 	${X7}/setup.c)
 target_include_directories(x7game PRIVATE ${X7} ${PLAT} ${GEN})
 target_compile_definitions(x7game PRIVATE X7_ANDROID)

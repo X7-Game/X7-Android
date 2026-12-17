@@ -18,6 +18,8 @@
 
 /* the token's emulator is installed (RetroArch for ra:) */
 int  emu_android_installed(const char *token);
+/* the package is installed (the list read once, until a refresh) */
+int  emu_android_has_package(const char *pkg);
 /* the packages installed are looked at again (after a return from a
  * game or from Android's pages: one may have been installed) */
 void emu_android_refresh(void);

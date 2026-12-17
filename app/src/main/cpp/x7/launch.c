@@ -2054,8 +2054,13 @@ void run_game(void)
 	/* copy what the fork needs before the memory goes: a port's id
 	 * (its entry key), for --port */
 	snprintf(emu_name, sizeof(emu_name), "%s", emu);
+#ifdef X7_ANDROID
+	/* a port is its .android file there (the app it names) */
+	snprintf(game_path, sizeof(game_path), "%s", cur_games[sel_game].file);
+#else
 	snprintf(game_path, sizeof(game_path), "%s",
 		 port ? entry : cur_games[sel_game].file);
+#endif
 	arg1 = port ? "--port" : emu_name;
 	if (port)
 		have_entry = !native;	/* a libretro port's resume and
@@ -2111,7 +2116,8 @@ void run_game(void)
 		sec_play_start(t0);
 		/* the Battery page's use per app: the game's */
 		hwmon_android_front("emu", emu_name);
-		if (emu_android_launch(emu_name, game_path, why, sizeof(why))) {
+		if (port ? ports_android_launch(game_path, why, sizeof(why)) :
+		    emu_android_launch(emu_name, game_path, why, sizeof(why))) {
 			pid = -1;
 			fprintf(stderr, "x7fe: launch failed: %s\n", why);
 			snprintf(android_why, sizeof(android_why), "%s", why);
@@ -2180,6 +2186,14 @@ void run_game(void)
 
 	overlay_resync();	/* the game showed its own volume steps */
 	msg[0] = 0;
+#ifdef X7_ANDROID
+	if (port) {
+		/* the app: started or not, its own business after */
+		if (pid < 0)
+			snprintf(msg, sizeof(msg), "%s", android_why[0] ?
+				 android_why : T("Could not start the port."));
+	} else
+#endif
 	if (port) {
 		char path[600];
 		int refused;

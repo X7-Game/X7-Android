@@ -42,6 +42,9 @@
 #include "settings.h"
 #include "shelf.h"
 #include "storage.h"
+#ifdef X7_ANDROID
+#include "plat.h"
+#endif
 #include "storscan.h"
 #include "sysinfo.h"
 #include "theme.h"
@@ -553,10 +556,20 @@ static void folder_of(char *dst, size_t n, const char *path)
 {
 	const char *b = strrchr(path, '/');
 
+#ifdef X7_ANDROID
+	/* the storage the games are on, by the name Android's own pages give
+	 * it: the internal storage or an SD card */
+	const char *root = !strncmp(plat_storage_dir(), "/storage/emulated", 17) ?
+			   T("Internal storage") : T("SD card");
+#else
+	const char *root = "X7DATA";
+#endif
+
 	/* a file directly on the card is in X7DATA itself */
-	snprintf(dst, n, "X7DATA/%.*s", b ? (int)(b - path) : 0, path);
-	if (!b && n > 6)
-		dst[6] = 0;
+	if (b)
+		snprintf(dst, n, "%s/%.*s", root, (int)(b - path), path);
+	else
+		snprintf(dst, n, "%s", root);
 }
 
 /* a file's time as the lists show it */
