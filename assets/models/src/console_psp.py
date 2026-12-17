@@ -42,7 +42,7 @@ BACK = (33, 33, 33)          # back face
 BACK_B = (49, 49, 49)        # back bevel
 GLASS = (16, 16, 16)         # screen glass, wells, slots
 SCREEN = (82, 82, 82)        # LCD, off
-KEY = (49, 49, 49)           # arrow keys, buttons, nub
+KEY = (41, 41, 41)           # arrow keys, buttons: glossy black, a shade off the face
 KEY_L = (90, 90, 90)         # their rims
 PILL = (165, 165, 165)       # Home, volume, Select, Start
 DOOR = (74, 74, 74)          # the UMD door
@@ -71,14 +71,17 @@ def corner(cx, cy, r, a0, n):
              cy + r * math.sin(math.radians(a0 + 90.0 * k / (n - 1)))) for k in range(n)]
 
 
-# The front outline, traced from a straight photo of a PSP-1000 (the
-# owner's): each end is one wide arc over the whole height, about 2.3 cm
-# deep, not a rounded rectangle. (distance from the end, top y, bottom y),
-# cm, the two ends averaged; between the ends the top and bottom are
-# straight. The convex hull smooths the shoulders' small step.
-END = [(0.00, 4.05, 3.10), (0.46, 5.74, 1.45), (0.92, 6.48, 0.71),
-       (1.38, 6.86, 0.30), (1.84, 7.19, 0.07), (2.30, 7.33, 0.00),
-       (2.76, 7.40, 0.00)]
+# Measured on a straight photo of a PSP-1000 (the owner's), on a 20 px grid
+# (742 px = 17.04 cm), the right half (the left mirrors it), (x, y) cm:
+#
+# The whole outline, trims included, runs (5.60, 7.40) (6.58, 7.33) (7.03, 7.00)
+# (7.90, 6.31) (8.36, 5.32) (8.52, 4.16) and the same down to (5.60, 0).
+# The black face is NOT that outline: it is the tall screen block plus a
+# lower grip lobe at each end, stepping in at the four corners; over the
+# steps arch the silver trims (L and R on top, the chrome pieces below).
+LOBE_R = [(6.10, 6.78), (7.44, 6.78), (7.90, 6.31), (8.36, 5.32), (8.52, 4.16),
+          (8.36, 2.47), (7.90, 1.09), (7.44, 0.69), (6.25, 0.69)]
+X = 8.52
 
 
 def hull(pts):
@@ -99,11 +102,9 @@ def hull(pts):
     return lo[:-1] + up[:-1]
 
 
-_pts = []
-for d, yt, yb in END:
-    for sx in (-1, 1):
-        _pts += [(sx * (X - d), yt), (sx * (X - d), yb)]
-OUT = hull(_pts)
+# the body is the black face's shape (the block and the lobes; the hull's
+# straight line across each step); the trims are bars standing off it
+OUT = hull([(sx * x, y) for x, y in LOBE_R + [(5.6, 0.0), (5.6, H)] for sx in (-1, 1)])
 N = len(OUT)
 
 
@@ -156,16 +157,15 @@ def disc(cx, cy, r, n=12, a0=0.0):
             for i in range(n)]
 
 
-# ---- shell: a loft. The real PSP is a pebble: its edge rolls round from the
-# glossy front face to the widest point and on round to the back, so the
-# outline is repeated at several depths, inset where the edge curves away
-# (z, inset). Between two rings, one band of quads; the bands' colours: the
-# front roll black, a thin chrome rim at the widest point (black along the
-# top edge, as on the real one), the sides, the back roll.
-PROF = [(ZF, 0.40), (ZF - 0.15, 0.12), (0.60, 0.0), (0.30, 0.0), (-0.70, 0.0),
-        (ZB, 0.30)]
+# ---- shell: a loft. The outline repeated at several depths, inset where
+# the edge curves away (z, inset): a short chamfer off the flat front, the
+# chrome rim at the widest point, the sides, the back's roll. Silver where
+# the trims are (the four corners outside the black face: L and R on top,
+# the chrome pieces below), the rim black along the flat top, as on the
+# real one.
+PROF = [(ZF, 0.10), (ZF - 0.25, 0.0), (0.45, 0.0), (-0.70, 0.0), (ZB, 0.30)]
 RINGS = [(z, offset(OUT, d) if d else list(OUT)) for z, d in PROF]
-BAND_COL = [BODY_L, BODY, SILVER_L, SIDE, BACK_B]
+BAND_COL = [BODY, SILVER_L, SIDE, BACK_B]
 CEN = (0.0, H / 2, 0.0)
 
 
@@ -187,16 +187,44 @@ for k in range(len(RINGS) - 1):
         j = (i + 1) % N
         mx, my = (OUT[i][0] + OUT[j][0]) / 2, (OUT[i][1] + OUT[j][1]) / 2
         col = BAND_COL[k]
-        top_edge = my > H - 0.3 and abs(mx) < X - 2.7
-        # L and R on the top corners, the chrome strips on the bottom ones
-        shoulder = (my > 5.0 and abs(mx) > X - 2.9) or (my < 1.5 and abs(mx) > X - 2.6)
-        if col is SILVER_L and top_edge:
-            col = BODY
-        if shoulder and k in (2, 3):       # L and R: silver on the top corners
-            col = SILVER
+        if col is SILVER_L and my > H - 0.3:
+            col = BODY                     # the flat top: black
         quad([(ra[i][0], ra[i][1], za), (ra[j][0], ra[j][1], za),
               (rb[j][0], rb[j][1], zb), (rb[i][0], rb[i][1], zb)], col)
+
+# ---- the front: the black face, flat
 m.polygon([(x, y, ZF) for x, y in RINGS[0][1]], BODY, normal=(0, 0, 1))
+
+# ---- the trims: a thin silver bar arching over each corner's step, off the
+# body, so the background shows between bar and body (L and R on top, the
+# chrome pieces below). Seen from the front its face, from the side its
+# outer face; it runs from the front's chamfer to near the back.
+TRIM_TOP = [(5.50, 7.42), (6.55, 7.38), (7.05, 7.05), (7.60, 6.52)]
+TRIM_BOT = [(5.50, 0.00), (6.95, 0.03), (7.35, 0.40), (7.80, 0.90)]
+TW = 0.15                            # the bar's width, seen from the front
+TZ0, TZ1 = -0.75, ZF - 0.12
+
+
+def trim(path, sx, up):
+    pts = [(sx * x, y) for x, y in path]
+    inner = []
+    for i, (x, y) in enumerate(pts):
+        a, b = pts[max(0, i - 1)], pts[min(len(pts) - 1, i + 1)]
+        tx, ty = b[0] - a[0], b[1] - a[1]
+        ln = math.hypot(tx, ty)
+        nx, ny = -ty / ln, tx / ln             # a normal; turned to the body
+        if (nx * (0 - x) + ny * (H / 2 - y)) < 0:
+            nx, ny = -nx, -ny
+        inner.append((x + nx * TW, y + ny * TW))
+    for i in range(len(pts) - 1):
+        o0, o1, i0, i1 = pts[i], pts[i + 1], inner[i], inner[i + 1]
+        quad([(o0[0], o0[1], TZ1), (o1[0], o1[1], TZ1), (i1[0], i1[1], TZ1), (i0[0], i0[1], TZ1)], SILVER_L)
+        quad([(o0[0], o0[1], TZ0), (o1[0], o1[1], TZ0), (o1[0], o1[1], TZ1), (o0[0], o0[1], TZ1)], SILVER)
+
+
+for sx in (1, -1):
+    trim(TRIM_TOP, sx, True)
+    trim(TRIM_BOT, sx, False)
 INN_B = RINGS[-1][1]
 for rect in ((-99, BX0, -99, 99), (BX1, 99, -99, 99), (BX0, BX1, BY1, 99), (BX0, BX1, -99, BY0)):
     piece = clip(INN_B, *rect)
@@ -229,37 +257,39 @@ m.polygon([(3.2, 0.9, ZB - 0.02), (7.7, 0.9, ZB - 0.02), (7.7, 6.5, ZB - 0.02), 
 m.polygon([(3.35, 1.05, ZB - 0.04), (7.55, 1.05, ZB - 0.04), (7.55, 6.35, ZB - 0.04), (3.35, 6.35, ZB - 0.04)],
           BACK, normal=(0, 0, -1))
 
-# ---- front: the screen glass and the LCD
-# (measured on the photo: the lit screen 9.7 x 5.4 cm, 1.2 cm up)
-m.decal_xy(Model.rounded_rect(-5.1, 0.95, 5.1, 6.9, 0.25, 1), ZF, GLASS, lift=0.02)
-m.decal_xy([(-4.84, 1.2), (4.84, 1.2), (4.84, 6.64), (-4.84, 6.64)], ZF, SCREEN, lift=0.04)
+# ---- front, all measured on the photo (cm from the middle, up from the
+# bottom): the lit screen 9.7 x 5.4 cm, 1.2 cm up, a thin glass border
+m.decal_xy(Model.rounded_rect(-5.05, 1.02, 5.05, 6.84, 0.2, 1), ZF, GLASS, lift=0.02)
+m.decal_xy([(-4.85, 1.2), (4.85, 1.2), (4.85, 6.66), (-4.85, 6.66)], ZF, SCREEN, lift=0.04)
 
-# ---- D-pad: a round well and four separate arrow keys (pointed ends)
-DPX, DPY = -6.96, 4.09       # measured; the keys stand alone, no well
+# ---- D-pad: four separate arrow keys round a centre 1.8 cm in from the
+# end
+DPX, DPY = -6.71, 4.09
 for k in range(4):
     c, s = math.cos(k * math.pi / 2), math.sin(k * math.pi / 2)
-    key = [(-0.32, 0.5), (0.32, 0.5), (0.32, 1.0), (0.0, 1.3), (-0.32, 1.0)]
+    # a block whose pointed end faces the cross's centre, as on the real one
+    key = [(0.0, 0.3), (0.36, 0.6), (0.36, 1.2), (-0.36, 1.2), (-0.36, 0.6)]
     m.extrude_xy([(DPX + x * c - y * s, DPY + x * s + y * c) for x, y in key], ZF, ZF + 0.12, KEY, back=False,
                  side=False)
 
-# ---- analog nub
-NX, NY = -7.0, 1.84
+# ---- analog nub: under the D-pad's right half
+NX, NY = -6.41, 1.78
 m.decal_xy(disc(NX, NY, 0.62, 8), ZF, GLASS, lift=0.02)
-m.cylinder_z(NX, NY, 0.48, ZF, ZF + 0.2, KEY, segments=8, back=False, side=KEY_L)
+m.cylinder_z(NX, NY, 0.5, ZF, ZF + 0.12, BODY_L, segments=8, back=False, side=GLASS)
 
-# ---- face buttons: four round buttons in a round well
-FX, FY = 6.48, 4.09           # measured; no well either
-for dx, dy in ((0, 0.97), (0.95, 0), (0, -0.97), (-0.95, 0)):
-    m.cylinder_z(FX + dx, FY + dy, 0.38, ZF, ZF + 0.1, KEY, segments=6, back=False, side=False)
+# ---- face buttons: four round buttons 1 cm from their centre, in a faint
 
-# ---- the row under the screen: Home, volume - / +, display, sound, Select, Start
-# (measured: the row is under the glass, 0.5 cm up)
-for x, w in ((-5.24, 0.75), (-4.0, 0.5), (-2.8, 0.5), (1.65, 0.45), (2.46, 0.45), (3.45, 0.95), (4.64, 0.95)):
-    m.decal_xy([(x - w / 2, 0.44), (x + w / 2, 0.44), (x + w / 2, 0.66), (x - w / 2, 0.66)], ZF, PILL, lift=0.03)
+FX, FY = 6.71, 4.12
+for dx, dy in ((0, 1.0), (1.03, 0), (0, -1.0), (-1.03, 0)):
+    m.cylinder_z(FX + dx, FY + dy, 0.42, ZF, ZF + 0.1, KEY, segments=10, back=False, side=False)
 
-# ---- the power lamp
-m.decal_xy([(7.55, 2.2), (7.75, 2.2), (7.75, 2.4), (7.55, 2.4)], ZF, LED, lift=0.03)
+# ---- the row along the bottom edge: Home, volume - / +, display, sound,
+# Select, Start
+for x, w in ((-4.93, 0.6), (-3.79, 0.42), (-2.55, 0.42), (1.75, 0.4), (2.53, 0.4), (3.88, 0.8), (4.87, 0.75)):
+    m.decal_xy([(x - w / 2, 0.42), (x + w / 2, 0.42), (x + w / 2, 0.62), (x - w / 2, 0.62)], ZF, PILL, lift=0.03)
 
+# ---- the power lamp, near the right end
+m.decal_xy([(7.85, 2.22), (8.05, 2.22), (8.05, 2.42), (7.85, 2.42)], ZF, LED, lift=0.03)
 if __name__ == '__main__':
     m.save()
     print(m.stats())
