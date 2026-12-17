@@ -107,6 +107,22 @@ void theme_init(void);
  * the caller's to save */
 void theme_set(int dark);
 int  theme_is_dark(void);
+
+/* The mode (the theme setting, theme=light|dark|system): Light, Dark, or
+ * System - the system's own dark mode, followed while the frontend runs
+ * (X7 Android: Android's night mode). theme_set() is Light or Dark.
+ * THEME_MODES: the choices the Display page offers (System only where
+ * there is a system to follow). */
+enum { THEME_LIGHT, THEME_DARK, THEME_SYSTEM };
+#if defined(X7_ANDROID) || defined(X7_THEME_SYSTEM)
+#define THEME_MODES	3
+#else
+#define THEME_MODES	2
+#endif
+void theme_set_mode(int mode);
+int  theme_mode(void);
+/* the system's dark mode changed: followed when the mode is System */
+void theme_system_changed(void);
 /* the palette alone: no redraw, no copy written (x7ui, which runs for an
  * app and may write nothing of the system's) */
 void theme_set_silent(int dark);

@@ -19,10 +19,17 @@
 #include "themecards.h"
 
 /* 4:3, the console's own screen; the two side by side with their labels
- * keep to the row's height (THEMECARDS_H) */
+ * keep to the row's height (THEMECARDS_H). Three (System too, theme.h's
+ * THEME_MODES) are smaller, to fit the page's width */
+#if THEME_MODES == 3
+#define CARD_W		184
+#define CARD_H		138
+#define CARD_GAP	24
+#else
 #define CARD_W		208
 #define CARD_H		156
 #define CARD_GAP	40
+#endif
 #define CARD_TOP	20
 
 /* The mock's area (mock()): its rects are given in the design and each
@@ -103,9 +110,10 @@ static void mock(int x, int y, int w, int h, const struct palette *p)
 
 /* the card at x, y; its label under ly, where the card is at rest: the
  * tick, then the word, centred under it (right to left the tick at the
- * right, the start) */
-static void card(int x, int y, const struct palette *p, int chosen,
-		 const char *label, int ly)
+ * right, the start). p2: the System card, its end half in that palette
+ * (the system's dark mode, whichever it is) */
+static void card(int x, int y, const struct palette *p,
+		 const struct palette *p2, int chosen, const char *label, int ly)
 {
 	int b = chosen ? 3 : 1;
 	int lw = gfx_text_width(16, label);
@@ -119,6 +127,24 @@ static void card(int x, int y, const struct palette *p, int chosen,
 	gfx_round_rect(x + b, y + b, CARD_W - 2 * b, CARD_H - 2 * b, 10 - b,	/* rtl: same - inside the card */
 		       p->bg);
 	mock(x + b + 2, y + b + 2, CARD_W - 2 * b - 4, CARD_H - 2 * b - 4, p);
+	if (p2) {
+		/* the end half (right; left right to left) in the other
+		 * theme: the same mock, cut down the middle */
+		int c[4], half = x + CARD_W / 2;
+
+		gfx_get_clip(&c[0], &c[1], &c[2], &c[3]);
+		if (rtl_on())
+			gfx_set_clip(c[0] > x ? c[0] : x, c[1],
+				     c[2] < half ? c[2] : half, c[3]);
+		else
+			gfx_set_clip(c[0] > half ? c[0] : half, c[1],
+				     c[2] < x + CARD_W ? c[2] : x + CARD_W, c[3]);
+		gfx_round_rect(x + b, y + b, CARD_W - 2 * b, CARD_H - 2 * b,	/* rtl: same - inside the card */
+			       10 - b, p2->bg);
+		mock(x + b + 2, y + b + 2, CARD_W - 2 * b - 4,
+		     CARD_H - 2 * b - 4, p2);
+		gfx_set_clip(c[0], c[1], c[2], c[3]);
+	}
 	if (chosen) {
 		icon_draw(ICON_CHECK, rtl_x_in(tx, iw, x, x + CARD_W),
 			  ly + CARD_H + 11, 16, C_ACCENT);
@@ -132,9 +158,12 @@ static void card(int x, int y, const struct palette *p, int chosen,
  * right, as wl_key() steps them with the screen direction */
 void themecards_draw(int y, int chosen, int focused)
 {
-	int x0 = 320 - CARD_GAP / 2 - CARD_W, i;
+	static const char *const labels[] = { N_("Light mode"),
+					      N_("Dark mode"), N_("System") };
+	int x0 = 320 - (THEME_MODES * CARD_W + (THEME_MODES - 1) * CARD_GAP) / 2;
+	int i;
 
-	for (i = 0; i < 2; i++) {
+	for (i = 0; i < THEME_MODES; i++) {
 		int x = rtl_x(x0 + i * (CARD_W + CARD_GAP), CARD_W);
 		int top = y + CARD_TOP;
 
@@ -146,8 +175,17 @@ void themecards_draw(int y, int chosen, int focused)
 			lift_shadow(x, top, CARD_W, CARD_H, 10, a);
 			top -= lift_dy(a);
 		}
-		/* each theme in the accent in use */
-		card(x, top, theme_preview(i, theme_accent()), i == chosen,
-		     i ? T("Dark mode") : T("Light mode"), y + CARD_TOP);
+		/* each theme in the accent in use; System half and half (the
+		 * light preview is copied: theme_preview() keeps one a theme,
+		 * and the dark one is asked for next) */
+		if (i == THEME_SYSTEM) {
+			struct palette light = *theme_preview(0, theme_accent());
+
+			card(x, top, &light, theme_preview(1, theme_accent()),
+			     i == chosen, T(labels[i]), y + CARD_TOP);
+		} else {
+			card(x, top, theme_preview(i, theme_accent()), NULL,
+			     i == chosen, T(labels[i]), y + CARD_TOP);
+		}
 	}
 }

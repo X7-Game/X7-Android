@@ -6,6 +6,7 @@
  * accent that keeps its contrast on dark and a selection that is a dark
  * tint of the accent.
  */
+#include <stdlib.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -17,6 +18,9 @@
 #include "gfx.h"
 #include "sysconf.h"
 #include "theme.h"
+#ifdef X7_ANDROID
+#include "plat.h"
+#endif
 
 #define THEME_MIRROR	"/boot/x7game/theme"
 #define ACCENT_MIRROR	"/boot/x7game/accent"
@@ -413,7 +417,21 @@ void theme_set_accent(int i)
  * before X7DATA (where the setting lives) is read, so they take the theme
  * from this copy; once X7DATA is read its setting wins and the copy
  * follows it. */
-static int mirror_dark = -1;
+static int mirror_dark = -1;	/* the mode: 0 light, 1 dark, 2 system */
+
+/* theme=system (X7 Android): the dark mode follows the system's */
+static int follow_system;
+static int theme_ready;		/* theme_boot() ran */
+
+static int system_night(void)
+{
+#ifdef X7_ANDROID
+	return plat_night();
+#else
+	/* the test build: the system is in night mode while this is set */
+	return getenv("X7FE_NIGHT") != NULL;
+#endif
+}
 
 /* The frontend repaints its pages when the palette changes (hooks.c has
  * the real one). x7ui and the apps that link libx7ui.a draw every frame
@@ -425,12 +443,13 @@ void __attribute__((weak)) theme_follow(int boot)
 
 static void mirror_sync(void)
 {
-	int dark = theme_is_dark();
+	static const char *const line[] = { "light\n", "dark\n", "system\n" };
+	int m = theme_mode();
 
-	if (dark == mirror_dark)
+	if (m == mirror_dark)
 		return;
-	if (!bootfile_write(THEME_MIRROR, dark ? "dark\n" : "light\n"))
-		mirror_dark = dark;
+	if (!bootfile_write(THEME_MIRROR, line[m]))
+		mirror_dark = m;
 }
 
 /* a mirror's one line, its end trimmed */
@@ -454,20 +473,27 @@ void theme_boot(void)
 	int n = read_line(THEME_MIRROR, buf, sizeof(buf));
 
 	/* anything but the line "dark" (missing, empty, garbage) is light;
-	 * the read is a few bytes whatever the file holds */
+	 * the read is a few bytes whatever the file holds. "system": the
+	 * system's dark mode (X7 Android) */
 	mirror_dark = n == 4 && !strcmp(buf, "dark");
+	if (n == 6 && !strcmp(buf, "system")) {
+		mirror_dark = 2;
+		follow_system = 1;
+	}
 	/* the accent the same way: an unknown one is the purple */
 	read_line(ACCENT_MIRROR, buf, sizeof(buf));
 	mirror_accent = accent_of(buf);
-	is_dark = mirror_dark;
+	is_dark = follow_system ? system_night() : mirror_dark;
 	accent_idx = mirror_accent;
 	rebuild();
+	theme_ready = 1;
 	/* the pills' colours from the start, before X7DATA is read */
 	accent_state_write();
 	theme_follow(1);
 }
 
-void theme_set(int dark)
+/* the palette of the dark (1) or light (0) theme in use from now on */
+static void apply(int dark)
 {
 	dark = dark != 0;
 	/* the copy is checked even when the theme stays: a write that
@@ -482,6 +508,29 @@ void theme_set(int dark)
 	 * with it */
 	theme_follow(0);
 	mirror_sync();
+}
+
+void theme_set(int dark)
+{
+	follow_system = 0;
+	apply(dark);
+}
+
+void theme_set_mode(int mode)
+{
+	follow_system = mode == THEME_SYSTEM;
+	apply(follow_system ? system_night() : mode == THEME_DARK);
+}
+
+int theme_mode(void)
+{
+	return follow_system ? THEME_SYSTEM : is_dark;
+}
+
+void theme_system_changed(void)
+{
+	if (theme_ready && follow_system)
+		apply(system_night());
 }
 
 void theme_set_silent(int dark)
@@ -505,6 +554,11 @@ void theme_init(void)
 	 * one the mirror gave */
 	if (!sysconf_loaded())
 		return;
-	theme_set(!strcmp(sysconf_get(SC_THEME, "light"), "dark"));
+	{
+		const char *t = sysconf_get(SC_THEME, "light");
+
+		theme_set_mode(!strcmp(t, "system") ? THEME_SYSTEM :
+			       !strcmp(t, "dark") ? THEME_DARK : THEME_LIGHT);
+	}
 	theme_set_accent(accent_of(sysconf_get(SC_ACCENT, NULL)));
 }

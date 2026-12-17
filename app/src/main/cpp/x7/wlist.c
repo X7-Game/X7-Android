@@ -26,6 +26,7 @@
 #include "input.h"
 #include "lift.h"
 #include "mirror.h"
+#include "theme.h"
 #include "themecards.h"
 #include "wlist.h"
 
@@ -323,7 +324,8 @@ struct wrow *wl_cards(struct wlist *l, int id, const char *title, int pos)
 {
 	struct wrow *r = add(l, W_CARDS, id);
 
-	r->pos = pos != 0;
+	/* one of THEME_MODES cards (Light, Dark, System where there is one) */
+	r->pos = pos < 0 ? 0 : pos >= THEME_MODES ? THEME_MODES - 1 : pos;
 	set_text(r->title, sizeof(r->title), title);
 	return r;
 }
@@ -507,9 +509,13 @@ int wl_key(struct wlist *l, int k)
 			return WL_MOVED;
 		}
 		if (r->kind == W_CARDS) {
-			if (r->pos == (d > 0))
+			/* along the cards (THEME_MODES: Light, Dark, and
+			 * System where there is one), no wrapping */
+			int p = r->pos + d;
+
+			if (p < 0 || p >= THEME_MODES)
 				return WL_NONE;
-			r->pos = d > 0;
+			r->pos = p;
 			return WL_CHANGED;
 		}
 		if (r->kind == W_SLIDER || r->kind == W_BAR) {
@@ -543,8 +549,8 @@ int wl_key(struct wlist *l, int k)
 		if (!r || (r->flags & WF_DISABLED) || r->kind == W_SLIDER ||
 		    r->kind == W_BAR)
 			return WL_NONE;
-		if (r->kind == W_CARDS) {	/* A picks the other card */
-			r->pos = !r->pos;
+		if (r->kind == W_CARDS) {	/* A picks the next card */
+			r->pos = (r->pos + 1) % THEME_MODES;
 			return WL_CHANGED;
 		}
 		if (r->kind == W_INFO && !(r->flags & (WF_ACTION | WF_SECRET)))

@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "app.h"
 #include "dispage.h"
 #include "display.h"
 #include "i18n.h"
@@ -73,7 +74,7 @@ static void display_build(struct page *p)
 		display_poll();	/* what x7-hwmon says now */
 	pct = display_pct_of_level(display_brightness());
 	wl_begin(l, l->view_top);
-	wl_cards(l, D_THEME, T("Dark mode"), theme_is_dark());
+	wl_cards(l, D_THEME, T("Dark mode"), theme_mode());
 	r = wl_bar(l, D_BRIGHT, T("Screen brightness"), ICON_SUN, 0, 100,
 		   BRIGHT_STEP, pct);
 	snprintf(r->value, sizeof(r->value), "%d%%", pct);
@@ -100,10 +101,18 @@ static void save_failed(void)
 	set_toast(T("Could not save the setting"));
 }
 
-static void set_theme(int dark)
+/* the card chosen: Light, Dark or System (theme.h) */
+static void set_theme(int mode)
 {
-	theme_set(dark);
-	if (sysconf_set(SC_THEME, dark ? "dark" : "light"))
+	static const char *const val[] = { "light", "dark", "system" };
+
+	if (mode < 0 || mode >= THEME_MODES)
+		return;
+	theme_set_mode(mode);
+	/* the tick moves even when the colours stay (System, and the system
+	 * already in the theme chosen before) */
+	ui_seq++;
+	if (sysconf_set(SC_THEME, val[mode]))
 		save_failed();
 }
 

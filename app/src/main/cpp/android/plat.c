@@ -22,6 +22,7 @@
 
 #include "jnu.h"
 #include "plat.h"
+#include "theme.h"
 
 #define TAG	"X7Game"
 
@@ -231,9 +232,13 @@ static void on_cmd(struct android_app *app, int32_t cmd)
 		have_window = 0;
 		window_changed();
 		break;
+	case APP_CMD_CONFIG_CHANGED:
+		/* Android's dark mode may have changed: followed when the theme is
+		 * System */
+		theme_system_changed();
+		/* fall through: the size may have changed too */
 	case APP_CMD_WINDOW_RESIZED:
 	case APP_CMD_CONTENT_RECT_CHANGED:
-	case APP_CMD_CONFIG_CHANGED:
 		if (have_window && app->window &&
 		    (ANativeWindow_getWidth(app->window) != win_w ||
 		     ANativeWindow_getHeight(app->window) != win_h))
