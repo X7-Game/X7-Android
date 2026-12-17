@@ -74,6 +74,8 @@ void plat_volume_get(char *dst, size_t n);
 int plat_volume_set(const char *choice);
 /* bumped each time the storage root moved (the games to read again) */
 unsigned plat_volume_gen(void);
+/* Android 12+'s wallpaper colour (Material You) as RGB565: 0, -1 none */
+int plat_material_accent(uint16_t *rgb565);
 /* ask for it: All files access's page in Android's Settings (11+), the
  * permission dialog before; the answer is seen on the next resume */
 void plat_storage_ask(void);

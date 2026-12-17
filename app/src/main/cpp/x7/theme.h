@@ -56,7 +56,19 @@ extern const struct palette *pal;	/* the one in use */
 /* the accent: its setting (in x7-settings.cfg, an id below; the first
  * preset when unset) and the presets */
 #define SC_ACCENT	"accent"
+#ifdef X7_ANDROID
+/* the eight presets and, on Android 12+, Material You (the wallpaper's
+ * colour, read from Android: plat_material_accent) */
+#define THEME_NACCENTS	9
+#define THEME_MATERIAL	8
+#else
 #define THEME_NACCENTS	8
+#endif
+/* the accents this device offers (Material You only where Android has it) */
+int theme_accent_count(void);
+/* Android's dynamic colour may have changed (the wallpaper): followed when
+ * Material You is the accent */
+void theme_material_changed(void);
 /* "purple", "blue", "teal", "green", "orange", "red", "pink", "graphite"
  * (their names on the page: viewcards.c) */
 const char *theme_accent_id(int i);

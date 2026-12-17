@@ -226,7 +226,9 @@ static void about_build(struct page *p)
 				 a_android, a_sdk);
 		else
 			snprintf(ver, sizeof(ver), T("API level %d"), a_sdk);
-		wl_info(l, A_ANDROID, T("Android version"), ver);
+		/* tapped as Android's own is, it opens X7 Game's egg */
+		wl_info(l, A_ANDROID, T("Android version"), ver)->flags |=
+			WF_SECRET;
 	}
 	wl_info(l, A_PATCH, T("Security patch"),
 		a_patch[0] ? a_patch : T("Not available"));
@@ -322,12 +324,19 @@ static void about_act(struct page *p, int ev, int id)
 {
 	if (id != A_BUILD)
 		taps = 0;
+#ifdef X7_ANDROID
+	if (id != A_VERSION && id != A_ANDROID)
+#else
 	if (id != A_VERSION)
+#endif
 		vtaps = 0;
 	switch (id) {
 	case A_FACTS:
 		aboutcards_open(p->wl.rows[p->wl.focus].pos);
 		break;
+#ifdef X7_ANDROID
+	case A_ANDROID:
+#endif
 	case A_VERSION:
 		if (++vtaps >= EGG_TAPS) {
 			vtaps = 0;

@@ -92,9 +92,9 @@ const struct palette *pal = &pal_light;
 
 /* the presets: their primary, the light theme's accent. Purple is the
  * frontend's own (pal_light / pal_dark hold its family as it always was) */
-static const struct {
+static struct {
 	const char *id;
-	uint16_t primary;
+	uint16_t primary;	/* Material You's: read from Android */
 } accents[THEME_NACCENTS] = {
 	{ "purple", RGB(0x4F, 0x43, 0xAE) },
 	{ "blue", RGB(0x1F, 0x63, 0xD1) },
@@ -104,6 +104,9 @@ static const struct {
 	{ "red", RGB(0xD3, 0x2F, 0x2F) },
 	{ "pink", RGB(0xC2, 0x18, 0x5B) },
 	{ "graphite", RGB(0x4A, 0x4F, 0x57) },
+#ifdef X7_ANDROID
+	{ "material", RGB(0x4F, 0x43, 0xAE) },
+#endif
 };
 
 static int accent_idx;			/* the one in use */
@@ -113,6 +116,34 @@ static struct palette preview[2];	/* theme_preview()'s */
 static int mirror_accent = -2;		/* the copy's, -2 not read */
 static int state_written = -1;		/* the accent the state file has */
 
+/* Material You's colour now (Android's may have changed): 1 it changed */
+static int material_read(void)
+{
+#ifdef X7_ANDROID
+	uint16_t c;
+
+	if (plat_material_accent(&c) == 0 &&
+	    c != accents[THEME_MATERIAL].primary) {
+		accents[THEME_MATERIAL].primary = c;
+		return 1;
+	}
+#endif
+	return 0;
+}
+
+int theme_accent_count(void)
+{
+#ifdef X7_ANDROID
+	uint16_t c;
+
+	if (plat_material_accent(&c) == 0)
+		return THEME_NACCENTS;
+	return THEME_MATERIAL;
+#else
+	return THEME_NACCENTS;
+#endif
+}
+
 const char *theme_accent_id(int i)
 {
 	return i >= 0 && i < THEME_NACCENTS ? accents[i].id : accents[0].id;
@@ -120,6 +151,10 @@ const char *theme_accent_id(int i)
 
 uint16_t theme_accent_swatch(int i)
 {
+#ifdef X7_ANDROID
+	if (i == THEME_MATERIAL)
+		material_read();
+#endif
 	return accents[i >= 0 && i < THEME_NACCENTS ? i : 0].primary;
 }
 
@@ -132,7 +167,7 @@ static int accent_of(const char *id)
 {
 	int i;
 
-	for (i = 0; id && i < THEME_NACCENTS; i++)
+	for (i = 0; id && i < theme_accent_count(); i++)
 		if (!strcmp(id, accents[i].id))
 			return i;
 	return 0;	/* unset or unknown: the purple */
@@ -298,6 +333,10 @@ static void derive(struct palette *p, int dark, uint16_t primary,
 /* a theme's palette with accent i */
 static void make(struct palette *p, int dark, int i)
 {
+#ifdef X7_ANDROID
+	if (i == THEME_MATERIAL)
+		material_read();
+#endif
 	*p = dark ? pal_dark : pal_light;
 	if (i > 0 && i < THEME_NACCENTS)
 		derive(p, dark, accents[i].primary, NULL);
@@ -396,9 +435,20 @@ static void accent_mirror_sync(void)
 		mirror_accent = accent_idx;
 }
 
+void theme_material_changed(void)
+{
+#ifdef X7_ANDROID
+	if (accent_idx != THEME_MATERIAL || !material_read())
+		return;
+	rebuild();
+	theme_follow(0);
+	accent_state_write();
+#endif
+}
+
 void theme_set_accent(int i)
 {
-	if (i < 0 || i >= THEME_NACCENTS)
+	if (i < 0 || i >= theme_accent_count())
 		i = 0;
 	if (i != accent_idx || pal != &built[is_dark]) {
 		accent_idx = i;

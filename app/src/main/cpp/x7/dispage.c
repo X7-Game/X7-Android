@@ -38,10 +38,20 @@ static const char *const dim_opts[] = { N_("Never"), N_("30 s"),
 					N_("1 min"), N_("2 min"),
 					N_("5 min") };
 static const int dim_val[] = { 0, 30, 60, 120, 300 };
+#ifdef X7_ANDROID
+/* Android's own screen timeouts (its Settings > Display offers these:
+ * another value is one Android's page does not know) */
+static const char *const sleep_opts[] = { N_("15 s"), N_("30 s"),
+					  N_("1 min"), N_("2 min"),
+					  N_("5 min"), N_("10 min"),
+					  N_("30 min") };
+static const int sleep_val[] = { 15, 30, 60, 120, 300, 600, 1800 };
+#else
 static const char *const sleep_opts[] = { N_("Never"), N_("1 min"),
 					  N_("3 min"), N_("5 min"),
 					  N_("10 min"), N_("30 min") };
 static const int sleep_val[] = { 0, 60, 180, 300, 600, 1800 };
+#endif
 static const char *const motion_opts[] = { N_("Off"), N_("Mild"), N_("Max") };
 /* what each level does, under the row */
 static const char *const motion_what[] = {

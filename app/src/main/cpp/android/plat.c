@@ -247,6 +247,7 @@ static void on_cmd(struct android_app *app, int32_t cmd)
 		 * System */
 		theme_system_changed();
 		i18n_system_changed();	/* the system language too */
+		theme_material_changed();	/* and the wallpaper's colour */
 		/* fall through: the size may have changed too */
 	case APP_CMD_WINDOW_RESIZED:
 	case APP_CMD_CONTENT_RECT_CHANGED:
@@ -1223,4 +1224,48 @@ void android_main(struct android_app *app)
 		ANativeActivity_finish(app->activity);
 	while (!app->destroyRequested)
 		plat_pump(-1);
+}
+
+/* Android 12's dynamic colour (Material You): the wallpaper's primary,
+ * android.R.color.system_accent1_600, as RGB565; -1 before Android 12 or
+ * when it cannot be read */
+int plat_material_accent(uint16_t *rgb565)
+{
+	JNIEnv *e;
+	jclass rc, resc;
+	jfieldID fid;
+	jmethodID gr, gc;
+	jobject res;
+	int id, argb, ok = -1;
+
+	if (sdk_int < 31)
+		return -1;
+	e = jnu_env();
+	if (!e || jnu_frame(e, 16))
+		return -1;
+	rc = jnu_class(e, "android/R$color");
+	fid = rc ? (*e)->GetStaticFieldID(e, rc, "system_accent1_600", "I") :
+		   NULL;
+	if (jnu_fail(e, "system_accent1_600") || !fid)
+		goto out;
+	id = (*e)->GetStaticIntField(e, rc, fid);
+	gr = jnu_method(e, jnu_class(e, "android/content/Context"),
+			"getResources", "()Landroid/content/res/Resources;");
+	res = gr ? (*e)->CallObjectMethod(e, jnu_activity(), gr) : NULL;
+	resc = jnu_class(e, "android/content/res/Resources");
+	gc = resc ? jnu_method(e, resc, "getColor",
+			       "(ILandroid/content/res/Resources$Theme;)I") :
+		    NULL;
+	if (jnu_fail(e, "getResources") || !res || !gc)
+		goto out;
+	argb = (*e)->CallIntMethod(e, res, gc, id, NULL);
+	if (jnu_fail(e, "getColor"))
+		goto out;
+	*rgb565 = (uint16_t)((((argb >> 16) & 0xF8) << 8) |
+			     (((argb >> 8) & 0xFC) << 3) |
+			     ((argb & 0xFF) >> 3));
+	ok = 0;
+out:
+	jnu_unframe(e);
+	return ok;
 }

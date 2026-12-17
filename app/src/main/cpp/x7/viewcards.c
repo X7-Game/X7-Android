@@ -430,7 +430,7 @@ static int is_colour(int k)
 /* a kind's choices: how many, the one chosen */
 static int kind_count(int k)
 {
-	return k == K_ACCENT ? THEME_NACCENTS : k == K_HANDHELD ? HANDHELD_N :
+	return k == K_ACCENT ? theme_accent_count() : k == K_HANDHELD ? HANDHELD_N :
 	       view_count(k);
 }
 
@@ -923,6 +923,9 @@ void viewcards_rows(struct wlist *l)
 static const char *const accent_opts[THEME_NACCENTS] = {
 	N_("SNES purple"), N_("Blue"), N_("Teal"), N_("Green"),
 	N_("Orange"), N_("Red"), N_("Pink"), N_("Graphite"),
+#ifdef X7_ANDROID
+	N_("Material You"),	/* the wallpaper's colour, Android 12+ */
+#endif
 };
 static const char *hand_opts[HANDHELD_N];
 
@@ -933,7 +936,7 @@ void viewcards_color_rows(struct wlist *l)
 	for (i = 0; i < HANDHELD_N; i++)
 		hand_opts[i] = handheld_name(i);
 	wl_choice(l, VIEWCARDS_ROW_ACCENT, T("Accent color"), accent_opts,
-		  THEME_NACCENTS, theme_accent());
+		  theme_accent_count(), theme_accent());
 	wl_choice(l, VIEWCARDS_ROW_HANDHELD, T("Handheld color"), hand_opts,
 		  HANDHELD_N, handheld_current());
 }
@@ -984,7 +987,7 @@ static void row_act(struct page *p, int ev, int id, int k)
 	const struct wrow *r = &p->wl.rows[p->wl.focus];
 
 	if (ev == WL_ACTIVATE && page == K_ACCENT)
-		radio_open("Accent color", accent_opts, THEME_NACCENTS,
+		radio_open("Accent color", accent_opts, theme_accent_count(),
 			   theme_accent(), picked, (void *)&row_pages[page]);
 	else if (ev == WL_ACTIVATE && page == K_HANDHELD)
 		radio_open("Handheld color", hand_opts, HANDHELD_N,
