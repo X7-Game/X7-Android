@@ -26,9 +26,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0   # the version number is the commit count
+      # The repository's objects are SHA-256: actions/checkout makes a
+      # SHA-1 repository and cannot fetch them. A clone takes the server's
+      # format. The whole history: the version number is the commit count.
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone --no-checkout "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" .
+          git checkout --quiet "$GITHUB_SHA"
 
       - uses: actions/setup-java@v4
         with:
