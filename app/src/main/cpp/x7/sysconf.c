@@ -21,6 +21,9 @@
 #include "cfgwrite.h"
 #include "games.h"
 #include "sysconf.h"
+#ifdef X7_ANDROID
+#include "sysinfo_android.h"
+#endif
 
 #define CFG_FILE	"/share/system/x7-settings.cfg"
 #define CFG_MAX		(1 << 20)	/* a settings file is a few lines;
@@ -540,9 +543,22 @@ int sysconf_clear(void)
 
 const char *sysconf_device_name(void)
 {
+#ifdef X7_ANDROID
+	/* none set here: Android's name for the device, else its model,
+	 * read once */
+	static char sys[64];
+	const char *v = sysconf_get(SC_DEVICE_NAME, NULL);
+
+	if (v && v[0])
+		return v;
+	if (!sys[0])
+		sysinfo_android_device_name(sys, sizeof(sys));
+	return sys[0] ? sys : SC_DEVICE_DEFAULT;
+#else
 	const char *v = sysconf_get(SC_DEVICE_NAME, SC_DEVICE_DEFAULT);
 
 	return v[0] ? v : SC_DEVICE_DEFAULT;
+#endif
 }
 
 int sysconf_set_int(const char *key, int value)

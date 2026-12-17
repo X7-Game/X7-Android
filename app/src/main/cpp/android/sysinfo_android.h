@@ -16,6 +16,9 @@ void sysinfo_android_locale(char *lang, size_t ln, char *country, size_t cn);
 
 /* Build.MODEL and Build.MANUFACTURER */
 void sysinfo_android_names(char *model, size_t mn, char *maker, size_t mk);
+/* the device's name: the one given in Android's settings
+ * (Settings.Global.DEVICE_NAME), else Build.MODEL */
+void sysinfo_android_device_name(char *dst, size_t n);
 
 /* Chipset maker and model: Build.SOC_MANUFACTURER/SOC_MODEL on API 31+,
  * else Build.HARDWARE, else /proc/cpuinfo's Hardware line. Empty when

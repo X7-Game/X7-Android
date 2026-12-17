@@ -104,6 +104,33 @@ void sysinfo_android_names(char *model, size_t mn, char *maker, size_t mk)
 	jnu_unframe(e);
 }
 
+void sysinfo_android_device_name(char *dst, size_t n)
+{
+	JNIEnv *e = jnu_env();
+
+	if (!dst || !n)
+		return;
+	dst[0] = 0;
+	if (!e || jnu_frame(e, 16))
+		return;
+	{
+		/* the name the user gave the device (Settings > About:
+		 * Settings.Global.DEVICE_NAME) */
+		jclass g = jnu_class(e, "android/provider/Settings$Global");
+		jmethodID m = g ? jnu_smethod(e, g, "getString",
+			"(Landroid/content/ContentResolver;Ljava/lang/String;)"
+			"Ljava/lang/String;") : NULL;
+		jobject r = m ? jnu_resolver(e) : NULL;
+		jstring s = r ? (*e)->CallStaticObjectMethod(e, g, m, r,
+				jnu_str(e, "device_name")) : NULL;
+
+		if (jnu_fail(e, "device_name") || !s || jnu_cstr(e, s, dst, n))
+			dst[0] = 0;
+	}
+	if (!dst[0])
+		bstr(e, "android/os/Build", "MODEL", dst, n);
+	jnu_unframe(e);
+}
 /* the Hardware line of /proc/cpuinfo, "" when there is none */
 static void cpuinfo_hardware(char *dst, size_t n)
 {
