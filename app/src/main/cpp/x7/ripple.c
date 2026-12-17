@@ -98,10 +98,10 @@ void ripple_press(int x, int y, int w, int h, int r, uint16_t ink, int cy0,
 	x1 = b->x + b->w < 640 ? b->x + b->w : 640;
 	y0 = b->y > b->cy0 ? b->y : b->cy0;
 	y1 = b->y + b->h < b->cy1 ? b->y + b->h : b->cy1;
-	if (y0 < 0)
-		y0 = 0;
-	if (y1 > 480)
-		y1 = 480;
+	if (y0 < GFX_Y0)	/* (a taller screen's rows too, gfx.h) */
+		y0 = GFX_Y0;
+	if (y1 > GFX_Y1)
+		y1 = GFX_Y1;
 	if (x1 <= x0 || y1 <= y0)
 		return;
 	/* a new press over an old one: the old one's pixels go back
@@ -289,7 +289,7 @@ void ripple_pressed(void)
 		a = peak_alpha();
 	}
 	gfx_get_clip(&c0, &c1, &c2, &c3);
-	gfx_set_clip(0, 0, 640, 480);
+	gfx_set_clip(0, GFX_Y0, 640, GFX_Y1);
 	ripple_paint(rp.b.x, rp.b.y, rp.b.w, rp.b.h, rp.b.r, grow, a,
 		     rp.b.ink, rp.b.cy0, rp.b.cy1);
 	gfx_set_clip(c0, c1, c2, c3);

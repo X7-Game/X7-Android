@@ -35,6 +35,9 @@ void draw_hints(const char *const *letters, const char *const *labels,
  * in-game menu) use the same two */
 #define HINT_TEXT	15
 #define HINT_TOP	451
+/* a note on the hint line's start side ("3/12": where the pick is), at the
+ * screen's bottom with the hints on a taller screen (gfx.h) */
+void draw_hint_note(const char *text);
 
 /* a panel: a round rect (radius 10) in the border colour with the panel
  * colour inside, inset 2 px (radius 8) */

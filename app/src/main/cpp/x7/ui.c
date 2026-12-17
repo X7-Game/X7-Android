@@ -255,13 +255,20 @@ void draw_header(void)
 	int x0 = -gfx_ox, x = 50 + x0, en = 50 + x0, i, gap, cx0, cy0, cx1, cy1;
 	/* the shoulder that moves to the next tab on the screen */
 	int next = rtl_on() ? K_L1 : K_R1, prev = rtl_on() ? K_R1 : K_L1;
+	int sx0, sy0, sx1, sy1, was;
 
+	/* on a taller screen the header is at the canvas's top (gfx.h) */
+	gfx_get_clip(&sx0, &sy0, &sx1, &sy1);
+	was = gfx_anchor(GFX_TOP);
 	/* the header lives in rows 0..50 (the frame time's corner
 	 * included): a frame that draws only rows below them (the floating
 	 * carousel's) does not even lay its tabs out */
 	gfx_get_clip(&cx0, &cy0, &cx1, &cy1);
-	if (cy0 >= 50 || cy1 <= cy0)
+	if (cy0 >= 50 || cy1 <= cy0) {
+		gfx_anchor(was);
+		gfx_set_clip(sx0, sy0, sx1, sy1);
 		return;
+	}
 	/* the canvas's width, whatever columns the page drew in */
 	gfx_set_clip(GFX_X0, cy0, GFX_X1, cy1);
 	gap = gfx_text_width(20, "  ");
@@ -301,20 +308,30 @@ void draw_header(void)
 	remote_dot_draw();		/* a PC is connected (frame.c), the
 					   other corner */
 	gfx_set_clip(cx0, cy0, cx1, cy1);
+	gfx_anchor(was);
+	gfx_set_clip(sx0, sy0, sx1, sy1);
 }
 
 /* one 10x10 ring per shown system, the current one filled; the first at
  * the start side */
 static void draw_rings(void)
 {
-	int n = games_nshown(), i, cx0, cy0, cx1, cy1;
+	int n = games_nshown(), i, cx0, cy0, cx1, cy1, was;
+	int sx0, sy0, sx1, sy1;
 	float step = 12.0f, r = 4.5f;
 
+	/* on a taller screen they are at the canvas's bottom, with the
+	 * hints (gfx.h) */
+	gfx_get_clip(&sx0, &sy0, &sx1, &sy1);
+	was = gfx_anchor(GFX_BOTTOM);
 	/* their rows (465 +- 5, with the anti-aliased edge) outside the
 	 * clip: not one pixel of them would be drawn */
 	gfx_get_clip(&cx0, &cy0, &cx1, &cy1);
-	if (cy1 <= 458 || cy0 >= 472)
+	if (cy1 <= 458 || cy0 >= 472) {
+		gfx_anchor(was);
+		gfx_set_clip(sx0, sy0, sx1, sy1);
 		return;
+	}
 	/* 12 px apart up to 26 systems (to x 315, left of the hints, which
 	 * start near 335); more are packed into the same width, smaller (37
 	 * systems at 12 px ran into the hints) */
@@ -332,6 +349,8 @@ static void draw_rings(void)
 		else
 			gfx_ring(cx, 465, r, 1.0f, C_INK);
 	}
+	gfx_anchor(was);
+	gfx_set_clip(sx0, sy0, sx1, sy1);
 }
 
 
@@ -500,7 +519,7 @@ void draw_ui(int textvis)
 			 * at the left, so it moves out of their way */
 			snprintf(buf, sizeof(buf), "%d/%d", sel_game + 1,
 				 cur_ngames);
-			rtl_text_start(10, HINT_TOP, HINT_TEXT, C_INK, buf);
+			draw_hint_note(buf);
 		}
 	}
 

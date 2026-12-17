@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "gfx.h"
 #include "input.h"
 #include "touch.h"
 
@@ -43,6 +44,8 @@ void touch_add_keys(int x, int y, int w, int h, const int *kc, int n)
 	if (n > TOUCH_SEQ)
 		n = TOUCH_SEQ;
 	memset(&nr, 0, sizeof(nr));
+	/* rows are the drawing's (gfx_anchor()): kept as the page's */
+	y += gfx_yo - gfx_oy;
 	nr.x0 = x;
 	nr.y0 = y;
 	nr.x1 = x + w;
@@ -78,6 +81,8 @@ void touch_clear_rows(int ya, int yb)
 {
 	int i, n = 0;
 
+	ya += gfx_yo - gfx_oy;
+	yb += gfx_yo - gfx_oy;
 	for (i = 0; i < nreg; i++)
 		if (reg[i].y1 <= ya || reg[i].y0 >= yb)
 			reg[n++] = reg[i];

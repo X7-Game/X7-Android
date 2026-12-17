@@ -67,6 +67,9 @@ struct lk_var {
 	unsigned key;
 	const void *id;
 	int *top, cap;
+	int ext;		/* the list is drawn from the canvas's top and
+				   has the rows a taller screen adds (gfx.h) */
+	int vh;			/* the view the tops were worked out for */
 	int maxoff;		/* the last offset: the end of the list at
 				   (or a little above) the screen's foot */
 	int hint;		/* the row lk_var_at() found last */

@@ -153,6 +153,10 @@ static void page_init(struct page *p, const struct page_def *def,
 	snprintf(p->title, sizeof(p->title), "%s", title ? title : def->name);
 	p->wl.view_top = view_top;
 	p->wl.focus = 0;
+	/* a page that is only its list: on a taller screen it stands at
+	 * the canvas's top and shows the rows the screen adds (gfx.h);
+	 * a page that draws itself keeps its design, centred */
+	p->wl.tall = !def->draw;
 	page_build(p);
 	/* the page appears already scrolled to its focus (a radio list
 	 * opens on its chosen entry): the picture that slides in is the
@@ -214,9 +218,12 @@ static int crumb_width(int cap, int cw)
  * chevron turned to point on (left) */
 static void draw_breadcrumb(void)
 {
-	int x = 10, i, cap = 190;
+	int x = 10, i, cap = 190, sx0, sy0, sx1, sy1, was;
 	int cw = icon_width(ICON_CHEVRON, CRUMB_CHEV);
 
+	/* under the header, at the canvas's top on a taller screen */
+	gfx_get_clip(&sx0, &sy0, &sx1, &sy1);
+	was = gfx_anchor(GFX_TOP);
 	while (cap > 60 && crumb_width(cap, cw) > 620)
 		cap -= 10;
 	for (i = 0; i < depth; i++) {
@@ -236,6 +243,8 @@ static void draw_breadcrumb(void)
 			x += cw + 6;
 		}
 	}
+	gfx_anchor(was);
+	gfx_set_clip(sx0, sy0, sx1, sy1);
 }
 
 /* the hint groups of a list page: the D-pad's CHANGE on a row Left and
@@ -302,7 +311,11 @@ static void draw_page(struct page *p)
 			draw_body(below);
 			depth++;
 		}
+		/* the scrim covers the canvas, a taller screen's rows and a
+		 * wide one's margins too (gfx.h) */
+		gfx_set_clip(GFX_X0, GFX_Y0, GFX_X1, GFX_Y1);
 		p->def->draw(p);
+		gfx_set_clip(0, 0, 640, 480);
 	} else {
 		draw_body(p);
 	}
@@ -344,8 +357,8 @@ uint16_t nav_bg(void)
 static void render_shown(void)
 {
 	/* the canvas's width (gfx.h): the margins are the page's colour */
-	gfx_set_clip(GFX_X0, 0, GFX_X1, 480);
-	gfx_fill(GFX_X0, SL_Y0, gfx_cw, 480 - SL_Y0, nav_bg());
+	gfx_set_clip(GFX_X0, GFX_Y0, GFX_X1, GFX_Y1);
+	gfx_fill(GFX_X0, SL_TOP, gfx_cw, gfx_ch - SL_Y0, nav_bg());
 	gfx_set_clip(0, 0, 640, 480);
 	nav_draw_page();
 }
@@ -597,8 +610,8 @@ void nav_slide_frame(void)
 			     SLIDE_OUT, s * (int)(OVER_SHIFT * pos + 0.5f),
 			     1.0f - pos);
 	}
-	gfx_set_clip(GFX_X0, 0, GFX_X1, 480);
-	gfx_fill(GFX_X0, 0, gfx_cw, SL_Y0, nav_bg());
+	gfx_set_clip(GFX_X0, GFX_Y0, GFX_X1, GFX_Y1);
+	gfx_fill(GFX_X0, SL_TOP - SL_Y0, gfx_cw, SL_Y0, nav_bg());
 	gfx_set_clip(0, 0, 640, 480);
 	draw_header();
 	draw_toast_if_up();

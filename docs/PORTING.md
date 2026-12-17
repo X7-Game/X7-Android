@@ -66,9 +66,26 @@ look stays the console's: low resolution, 16-bit colour, 3D at half size.
   (tabs at the left edge, status at the right), the hints, the page dots,
   the page slides.
 - **Still centred:** the bodies of the Settings and Apps pages, the lists,
-  the dialogs. They are widened page by page.
-- **Taller screens** (1:1, the Retroid Pocket's 1240x1080) get bars above
-  and below in the page colour for now.
+  the dialogs (their scrim covers the canvas). They are widened page by
+  page.
+- **Taller screens** (1:1, the Retroid Pocket's 1240x1080 = 640x556) use
+  their height: the header is at the canvas's top and the hints, the
+  page dots and the pick's "3/12" at its bottom (`gfx_anchor()`: `GFX_TOP`,
+  `GFX_BOTTOM`; the default `GFX_MID` is the page's own place, so every
+  module draws as before). The Games carousel, the 3D shelf of the list
+  views and every page that draws itself (Battery, Storage ..., the
+  dialogs and panels) stay in the page's rows, centred between the two.
+  The Settings lists (`wlist.h` `tall`, set by nav.c for a page that is
+  only its list) and the list views' rows (`lk_var.ext`) stand at the top
+  and take the rows the screen adds (`GFX_EXTRA`): more rows at once. The
+  rows above and below the page are filled by `frame.c` (`edge_bands()`:
+  the page's first and last row go on) before the UI is drawn. A module
+  that draws something at the screen's top or bottom edge does it between
+  `gfx_anchor(GFX_TOP / GFX_BOTTOM)` and `gfx_anchor(was)`; `touch_add()`
+  takes the anchor's rows into account.
+- **Not yet taller:** the Apps tab's grid (apps.c) and the pages of the
+  Settings that draw themselves keep the 480-row page, centred; the toast
+  and the volume pill stay in the page's rows.
 
 At 640x480 the output is pixel-identical to the console's (checked with
 the console's test harness).

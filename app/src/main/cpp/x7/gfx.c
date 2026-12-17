@@ -25,12 +25,14 @@
 uint16_t (*gfx_hi)[GFX_STRIDE];		/* the page in the canvas */
 uint16_t (*gfx_lo)[GFX_LSTRIDE];	/* 320x240 + margins, RGB565 */
 float (*gfx_zb)[GFX_LSTRIDE];		/* the same, depth 1/distance */
-int gfx_cw = 640, gfx_ch = 480, gfx_ox, gfx_oy;
+int gfx_cw = 640, gfx_ch = 480, gfx_ox, gfx_oy, gfx_yo;
 
 /* the allocations (gfx_hi and gfx_lo point into them, at the page) */
 static uint16_t *hi_mem, *lo_mem;
 static float *zb_mem;
 static uint16_t *crt_copy;
+static int anchor = GFX_MID;
+static int clip_x0, clip_y0, clip_x1, clip_y1;
 
 void gfx_canvas(int w, int h)
 {
@@ -54,6 +56,8 @@ void gfx_canvas(int w, int h)
 	gfx_ch = h;
 	gfx_ox = (w - 640) / 2;
 	gfx_oy = (h - 480) / 2;
+	gfx_yo = gfx_oy;
+	anchor = GFX_MID;
 	if (had && gfx_alloc())
 		gfx_release();	/* gfx_hi NULL: the caller sees it */
 }
@@ -106,6 +110,8 @@ int gfx_alloc(void)
 		gfx_release();
 		return -1;
 	}
+	gfx_yo = gfx_oy;
+	anchor = GFX_MID;
 	gfx_hi = (uint16_t (*)[GFX_STRIDE])
 		(hi_mem + (size_t)gfx_oy * GFX_STRIDE + gfx_ox);
 	gfx_lo = (uint16_t (*)[GFX_LSTRIDE])(lo_mem + gfx_ox / 2);
@@ -126,8 +132,6 @@ void gfx_release(void)
 	gfx_zb = NULL;
 	crt_copy = NULL;
 }
-
-static int clip_x0, clip_y0, clip_x1, clip_y1;
 
 /* ------------------------------------------------ the test's draw log */
 
@@ -293,6 +297,32 @@ void gfx_get_clip(int *x0, int *y0, int *x1, int *y1)
 	*y0 = clip_y0;
 	*x1 = clip_x1;
 	*y1 = clip_y1;
+}
+
+int gfx_anchor(int a)
+{
+	int old = anchor, yo, full, d, y0, y1;
+
+	if (a == old)
+		return old;
+	yo = a == GFX_TOP ? 0 : a == GFX_BOTTOM ? gfx_ch - 480 : gfx_oy;
+	anchor = a;
+	if (yo == gfx_yo)
+		return old;	/* no taller screen: nothing moves */
+	/* a clip that covered the page's rows (in the page's own: row r of
+	 * this anchor is the page's r + gfx_yo - gfx_oy) covers the canvas's
+	 * now; another is the same rows of the screen */
+	full = clip_y0 + gfx_yo - gfx_oy <= 0 &&
+	       clip_y1 + gfx_yo - gfx_oy >= 480;
+	d = gfx_yo - yo;
+	gfx_yo = yo;
+	if (hi_mem)
+		gfx_hi = (uint16_t (*)[GFX_STRIDE])
+			(hi_mem + (size_t)yo * GFX_STRIDE + gfx_ox);
+	y0 = full ? GFX_Y0 : clip_y0 + d;
+	y1 = full ? GFX_Y1 : clip_y1 + d;
+	gfx_set_clip(clip_x0, y0, clip_x1, y1);
+	return old;
 }
 
 /* dst = dst + (src - dst) * a / 255, per RGB565 channel */

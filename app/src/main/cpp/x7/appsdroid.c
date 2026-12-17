@@ -44,7 +44,9 @@
 #define CHIP_GAP	8
 #define CHIP_PAD	12
 #define GRID_Y0		138
-#define GRID_Y1		446
+/* the grid ends over the hints: lower by the rows a taller screen adds
+ * (the page is drawn anchored to the top, gfx_anchor) */
+#define GRID_Y1		(446 + GFX_EXTRA)
 #define ROW_H		102
 #define COL_W		150
 #define ICON		AAPP_ICON
@@ -476,7 +478,7 @@ int droid_apps_draw(void)
 {
 	static const char *const l[] = { "X", "A" };
 	static const char *const n[] = { N_("OPTIONS"), N_("OPEN") };
-	int i, nc, off = (int)(scr + 0.5f), x0;
+	int i, nc, off = (int)(scr + 0.5f), x0, pa;
 	char num[16];
 
 	sync();
@@ -486,11 +488,14 @@ int droid_apps_draw(void)
 	nneed = 0;
 	nc = cols();
 	last_cols = nc;
-	drawer_mark(rtl_x(22, MARK_W), TITLE_Y + 8);
-	rtl_text_start(52, TITLE_Y + 4, 20, C_INK, T("Applications"));
+	/* under the header on any screen: the title, the chips and the grid
+	 * from the top, the grid down to the hints */
+	pa = gfx_anchor(GFX_TOP);
+	drawer_mark(rtl_x(GFX_X0 + 22, MARK_W), TITLE_Y + 8);
+	rtl_text_start(GFX_X0 + 52, TITLE_Y + 4, 20, C_INK, T("Applications"));
 	snprintf(num, sizeof(num), "%d", nvis);
-	rtl_text_end(620, TITLE_Y + 8, 15, C_INK2, num);
-	gfx_fill(20, DIVIDER_Y, 600, 1, C_SURFACE);
+	rtl_text_end(GFX_X1 - 20, TITLE_Y + 8, 15, C_INK2, num);
+	gfx_fill(GFX_X0 + 20, DIVIDER_Y, GFX_X1 - GFX_X0 - 40, 1, C_SURFACE);
 	draw_chips();
 	/* the page's focus is on the chips: no tile is lifted */
 	if (chips_focus)
@@ -509,7 +514,8 @@ int droid_apps_draw(void)
 			  here, here ? lift_amount(LIFT_APP((unsigned)a->key)) :
 				       0.0f);
 	}
-	gfx_set_clip(0, 0, 640, 480);
+	gfx_anchor(pa);
+	gfx_set_clip(0, 0, 640, 480);	/* after the anchor: the page's whole rows */
 	if (panel_on)
 		draw_panel();
 	else

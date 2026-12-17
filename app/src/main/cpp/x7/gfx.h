@@ -27,12 +27,25 @@
 #define GFX_LSTRIDE	(GFX_STRIDE / 2)
 extern int gfx_cw, gfx_ch;		/* the canvas, hi pixels */
 extern int gfx_ox, gfx_oy;		/* the page's place in it */
+extern int gfx_yo;			/* the canvas row of the anchor's row 0 */
 #define GFX_X0		(-gfx_ox)
 #define GFX_X1		(640 + gfx_ox)
-#define GFX_Y0		(-gfx_oy)
-#define GFX_Y1		(480 + gfx_oy)
+#define GFX_Y0		(-gfx_yo)
+#define GFX_Y1		(gfx_ch - gfx_yo)
+/* the rows a taller screen adds to the page's 480 (0 up to 4:3) */
+#define GFX_EXTRA	(gfx_ch - 480)
 #define GFX_LX0		(-gfx_ox / 2)
 #define GFX_LX1		(320 + gfx_ox / 2)
+/* Where row 0 of what is drawn next lands on a taller screen (it is the
+ * page's row 0 at GFX_MID, the default, which is what every module lays
+ * out for). The chrome anchors itself: the header and the page's list at
+ * GFX_TOP (row 0 is the canvas's first row), the hints and the dots at
+ * GFX_BOTTOM (row 480 is the canvas's end), so a taller screen has them at
+ * its edges and the page's content between, centred. The clip follows:
+ * one that covered the page's rows covers the canvas's, any other keeps
+ * its rows on the screen. Returns the anchor it left (to give back). */
+enum { GFX_MID, GFX_TOP, GFX_BOTTOM };
+int gfx_anchor(int a);
 /* w x h, made a multiple of 4 and clamped to 640..GFX_STRIDE x
  * 480..GFX_MAXH; before gfx_alloc() (a later call reallocates) */
 void gfx_canvas(int w, int h);

@@ -66,7 +66,7 @@ int lk_var_h(const struct lk_var *v, int i)
 
 int lk_var_view(const struct lk_var *v)
 {
-	return v->g->row_h * v->g->rows;
+	return v->g->row_h * v->g->rows + (v->ext ? GFX_EXTRA : 0);
 }
 
 int lk_var_at(struct lk_var *v, int px)
@@ -118,9 +118,11 @@ int lk_var_sync(struct lk_var *v, int n, unsigned key, const void *id)
 	int i, total, view = lk_var_view(v), rc = 0;
 
 	n = n < 0 ? 0 : n;
-	if (v->built && v->n == n && v->key == key && v->id == id)
+	if (v->built && v->n == n && v->key == key && v->id == id &&
+	    v->vh == view)
 		return 0;
 	v->built = 1;
+	v->vh = view;
 	v->n = n;
 	v->key = key;
 	v->id = id;

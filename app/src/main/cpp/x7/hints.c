@@ -146,13 +146,19 @@ void draw_hints(const char *const *letters, const char *const *labels,
 		int n)
 {
 	int cursor, i, total, rtl = i18n_rtl();
-	int cx0, cy0, cx1, cy1;
+	int cx0, cy0, cx1, cy1, sx0, sy0, sx1, sy1, was;
 
+	/* on a taller screen the hints are at the canvas's bottom (gfx.h) */
+	gfx_get_clip(&sx0, &sy0, &sx1, &sy1);
+	was = gfx_anchor(GFX_BOTTOM);
 	/* the hint row (450..470) is not being drawn (the floating carousel's
 	 * frames draw only its rows): nothing to lay out */
 	gfx_get_clip(&cx0, &cy0, &cx1, &cy1);
-	if (cy1 <= 448 || cy0 >= 472)
+	if (cy1 <= 448 || cy0 >= 472) {
+		gfx_anchor(was);
+		gfx_set_clip(sx0, sy0, sx1, sy1);
 		return;
+	}
 	/* the line ends at the canvas's edge (gfx.h), whatever columns the
 	 * page drew in */
 	gfx_set_clip(GFX_X0, cy0, GFX_X1, cy1);
@@ -235,7 +241,19 @@ void draw_hints(const char *const *letters, const char *const *labels,
 		cursor = gx - 10;
 	}
 #undef M
-	gfx_set_clip(cx0, cy0, cx1, cy1);
+	gfx_anchor(was);
+	gfx_set_clip(sx0, sy0, sx1, sy1);
+}
+
+void draw_hint_note(const char *text)
+{
+	int sx0, sy0, sx1, sy1, was;
+
+	gfx_get_clip(&sx0, &sy0, &sx1, &sy1);
+	was = gfx_anchor(GFX_BOTTOM);
+	rtl_text_start(10, HINT_TOP, HINT_TEXT, C_INK, text);
+	gfx_anchor(was);
+	gfx_set_clip(sx0, sy0, sx1, sy1);
 }
 
 /* the panel at the design's box, mirrored as a box right to left (the

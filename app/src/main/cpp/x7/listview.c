@@ -534,9 +534,10 @@ static int game_tall(int i)
 	       m->genre[0];
 }
 
-static struct lk_var vs = { .g = &lk_rows56, .s = &lk_rows56_short };
+static struct lk_var vs = { .g = &lk_rows56, .s = &lk_rows56_short,
+			    .ext = 1 };
 static struct lk_var vg = { .g = &lk_rows56, .s = &lk_rows56_short,
-			    .tall = game_tall };
+			    .tall = game_tall, .ext = 1 };
 
 struct rows {
 	struct lk_var *v;
@@ -614,7 +615,7 @@ static void rows_draw(struct rows *r, int sel, int n,
 		      void (*row)(int i, int y, int picked))
 {
 	int cx0, cy0, cx1, cy1, y0, y1, i, y, off, dy = views_place.rows_dy;
-	int view;
+	int view, sx0, sy0, sx1, sy1, was;
 	struct lk_var *v;
 	char buf[24];
 
@@ -622,6 +623,10 @@ static void rows_draw(struct rows *r, int sel, int n,
 		rows_step(r, sel, n, 0);	/* a picture of the page */
 	v = rows_sync(r, n);
 	view = lk_var_view(v);
+	/* the rows stand at the canvas's top on a taller screen and reach
+	 * down to the hints (gfx.h); the shelf is the page's, centred */
+	gfx_get_clip(&sx0, &sy0, &sx1, &sy1);
+	was = gfx_anchor(GFX_TOP);
 	gfx_get_clip(&cx0, &cy0, &cx1, &cy1);
 	y0 = cy0 > LIST_Y ? cy0 : LIST_Y;
 	y1 = cy1 < LIST_Y + view ? cy1 : LIST_Y + view;
@@ -647,12 +652,14 @@ static void rows_draw(struct rows *r, int sel, int n,
 			lk_var_track(v, r->pos, TRACK_X + views_place.rows_dx);
 		gfx_set_clip(cx0, cy0, cx1, cy1);	/* rtl: same - the clip as it was */
 	}
+	gfx_anchor(was);
+	gfx_set_clip(sx0, sy0, sx1, sy1);
 	/* where the pick is, as the carousel says it (the page at rest) */
 	if (n > 0 && !placed()) {
 		snprintf(buf, sizeof(buf), "%d/%d", sel + 1, n);
 		/* at the start side, clear of the hint line, which starts
 		 * at the other (hints.c) */
-		rtl_text_start(10, HINT_TOP, HINT_TEXT, C_INK, buf);
+		draw_hint_note(buf);
 	}
 }
 

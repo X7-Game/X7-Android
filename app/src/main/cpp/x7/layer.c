@@ -89,7 +89,7 @@ void layer_restore(struct layer *l)
 {
 	int j;
 
-	gfx_set_clip(0, 0, 640, 480);
+	gfx_set_clip(0, GFX_Y0, 640, GFX_Y1);	/* (gfx.h) */
 	if (!l->on || !l->under_ok)
 		return;
 	for (j = 0; j < l->h; j++)

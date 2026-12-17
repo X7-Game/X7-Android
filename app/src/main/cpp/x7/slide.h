@@ -10,7 +10,13 @@
 
 #include <stdint.h>
 
+#include "gfx.h"
+
 #define SL_Y0	50		/* the first row that moves: under the header */
+/* where it is in the page's rows: the header is at the canvas's top on a
+ * taller screen (gfx.h), so the pictures run from under it to the
+ * canvas's end (480 + gfx_oy), gfx_ch - SL_Y0 rows */
+#define SL_TOP	(SL_Y0 - gfx_oy)
 
 /* Room for the two pictures of a tab slide (axis 0) or of a page opening
  * or closing (axis 1); -1 when memory is short or Reduce motion has no

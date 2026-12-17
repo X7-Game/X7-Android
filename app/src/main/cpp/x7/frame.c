@@ -98,6 +98,34 @@ static void fill_margins(int y0, int y1, uint16_t c)
 	gfx_fill(640, y0, gfx_ox, y1 - y0, c);
 }
 
+/* The rows a taller screen has above and below the page (gfx.h) as the
+ * page's first and last row go on: the page colour, and the face of a
+ * list's shelf running off the screen's foot. Called with the page's 3D
+ * doubled into hi and before the UI, which stands in them. */
+static void edge_bands(void)
+{
+	int y;
+
+	for (y = -gfx_oy; y < 0; y++)
+		memcpy(gfx_hi[y] + GFX_X0, gfx_hi[0] + GFX_X0,
+		       (size_t)gfx_cw * sizeof(uint16_t));
+	for (y = 480; y < 480 + gfx_oy; y++)
+		memcpy(gfx_hi[y] + GFX_X0, gfx_hi[479] + GFX_X0,
+		       (size_t)gfx_cw * sizeof(uint16_t));
+}
+
+/* the canvas's rows above and below the page, the whole width, in c: a
+ * taller screen's, where the header and the hints stand on a whole frame
+ * (and nothing is under the page's own rows' 3D) */
+static void fill_bands(uint16_t c)
+{
+	if (!gfx_oy)
+		return;
+	gfx_set_clip(GFX_X0, GFX_Y0, GFX_X1, GFX_Y1);
+	gfx_fill(GFX_X0, GFX_Y0, gfx_cw, gfx_oy, c);
+	gfx_fill(GFX_X0, 480, gfx_cw, gfx_oy, c);
+}
+
 /* the presented rows are the union of this and the previous frame's;
  * the hidden page is two frames old. The dirty lo rows are the
  * union of the items' bbox rows THIS and LAST frame (a moving
@@ -166,6 +194,12 @@ static void rows_add(int *y0, int *y1, int a, int b)
 /* the lo rows a band of hi rows y0..y1 covers, added to the dirty rows */
 static void lo_add(int *dy0, int *dy1, int y0, int y1)
 {
+	/* only the page's rows have 3D (gfx.h): a box over the rows a taller
+	 * screen adds has no lo rows there */
+	y0 = y0 < 0 ? 0 : y0;
+	y1 = y1 > 480 ? 480 : y1;
+	if (y1 <= y0)
+		return;
 	rows_add(dy0, dy1, y0 / 2, (y1 + 1) / 2);
 }
 
@@ -524,6 +558,10 @@ static int other_frame(float t)
 		 * the same frame over and over */
 		if (pinpick_lock_dirty()) {
 			touch_clear();
+			/* a taller screen's bands first: the hints are
+			 * drawn in them */
+			fill_bands(pal->bg);
+			gfx_set_clip(0, 0, 640, 480);
 			pinpick_lock_draw();
 			fill_margins(0, 480, pal->bg);
 			gfx_set_clip(0, 0, 640, 480);
@@ -556,8 +594,8 @@ static int other_frame(float t)
 		 * so it stays up while x7-launch waits for the memory by
 		 * itself; then the game starts at once (no 2 s hold) */
 		if (!black_done) {
-			gfx_set_clip(GFX_X0, 0, GFX_X1, 480);
-			gfx_fill(GFX_X0, 0, gfx_cw, 480, COLOR_BLACK);
+			gfx_set_clip(GFX_X0, GFX_Y0, GFX_X1, GFX_Y1);
+			gfx_fill(GFX_X0, GFX_Y0, gfx_cw, gfx_ch, COLOR_BLACK);
 			if (ram_pending)
 				gfx_text_center(320, 231, 16, C_OVL_TEXT2,
 					T("Preparing memory, the game starts "
@@ -697,10 +735,18 @@ static void render(struct r3d_item *items, int nit, int dy0, int dy1,
 	 * would thicken. No row dirty: no UI either */
 	if ((!flat && dy0 < dy1) || all_rows(dy0, dy1)) {
 		/* the canvas's width (gfx.h): a page that knows the margins
-		 * draws in them, the rest stays in its 640 columns */
-		gfx_set_clip(GFX_X0, 2 * dy0, GFX_X1, 2 * dy1);
+		 * draws in them, the rest stays in its 640 columns; a whole
+		 * frame on a taller screen has its rows too (the header and
+		 * the hints stand in them) */
+		int whole = all_rows(dy0, dy1);
+		int cy0 = whole ? GFX_Y0 : 2 * dy0;
+		int cy1 = whole ? GFX_Y1 : 2 * dy1;
+
+		if (whole)
+			edge_bands();
+		gfx_set_clip(GFX_X0, cy0, GFX_X1, cy1);
 		/* the rows' tap regions go: what is drawn adds them again */
-		touch_clear_rows(2 * dy0, 2 * dy1);
+		touch_clear_rows(cy0, cy1);
 		draw_ui(textvis);
 		/* a list page in a move: its rows and its ledge's text,
 		 * which the page text above leaves out then */
@@ -717,7 +763,7 @@ static void render(struct r3d_item *items, int nit, int dy0, int dy1,
 			ginfo_draw();
 		/* the press over the page; the toast and the pill over
 		 * everything */
-		gfx_set_clip(GFX_X0, 2 * dy0, GFX_X1, 2 * dy1);
+		gfx_set_clip(GFX_X0, cy0, GFX_X1, cy1);
 		ripple_draw();
 		draw_toast_if_up();
 		overlay_draw_if_up();
@@ -728,6 +774,8 @@ static void render(struct r3d_item *items, int nit, int dy0, int dy1,
 	if (ft_corner) {
 		/* the status bar's corner: at the left right to left */
 		int fx = rtl_x(FRAMETIME_X0, 640 - FRAMETIME_X0);
+		/* the header is at the canvas's top on a taller screen */
+		int was = gfx_anchor(GFX_TOP);
 
 		gfx_set_clip(fx, FRAMETIME_Y0, fx + 640 - FRAMETIME_X0,
 			     FRAMETIME_Y1);
@@ -735,6 +783,7 @@ static void render(struct r3d_item *items, int nit, int dy0, int dy1,
 		gfx_fill(fx, FRAMETIME_Y0, 640 - FRAMETIME_X0,
 			 FRAMETIME_Y1 - FRAMETIME_Y0, nav_bg());
 		draw_header();
+		gfx_anchor(was);
 		gfx_set_clip(0, 0, 640, 480);
 	}
 	for (i = 0; i < LY_N; i++)
@@ -799,7 +848,8 @@ void draw_frame(double dt)
 	 * Apps and Settings pages (drawn whole or not at all) the corner is
 	 * painted on its own further down */
 	if (frametime_take_change() && !all_rows(dy0, dy1)) {
-		if (flat)
+		if (flat || gfx_oy)	/* (on a taller screen the corner is
+					   above the page's rows) */
 			ft_corner = 1;
 		else
 			lo_add(&dy0, &dy1, FRAMETIME_Y0, FRAMETIME_Y1);
@@ -845,6 +895,10 @@ void draw_frame(double dt)
 			crt_begun = 1;
 		}
 		gfx_crt(crt_frac(t, state), state == ST_LAUNCH);
+		/* a taller screen's bands: the effect turns the page's rows
+		 * off, the rest of the screen goes black with them */
+		fill_bands(COLOR_BLACK);
+		gfx_set_clip(0, 0, 640, 480);
 		force_full = 1;
 		/* gfx_crt() writes its output into gfx_hi, which is mostly
 		 * black outside the item rows: the frames after the effect
@@ -913,7 +967,8 @@ void frame_render_games(int gstate, int leaving)
 	r3d_flush_glass();	/* as render() */
 	r3d_glow_halo(0);
 	gfx_double_rows(0, 240);
-	gfx_set_clip(GFX_X0, 0, GFX_X1, 480);
+	edge_bands();
+	gfx_set_clip(GFX_X0, GFX_Y0, GFX_X1, GFX_Y1);
 	draw_ui(1);
 	gfx_set_clip(0, 0, 640, 480);
 	state = saved_state;

@@ -18,7 +18,7 @@
 /* the canvas's width (gfx.h): the pictures are whole canvas rows, from
  * GFX_X0, so the margins move with the pages */
 #define PIC_W	gfx_cw
-#define PIC_H	(480 - SL_Y0)
+#define PIC_H	(gfx_ch - SL_Y0)
 
 static uint16_t *pic[2];
 static uint16_t bg = RGB(255, 255, 255);	/* what the pages stand on */
@@ -70,7 +70,7 @@ void slide_grab(int which)
 	if (!pic[which] || !gfx_hi)
 		return;
 	for (y = 0; y < PIC_H; y++)
-		memcpy(&pic[which][(size_t)y * PIC_W], (gfx_hi[SL_Y0 + y] + (GFX_X0)),
+		memcpy(&pic[which][(size_t)y * PIC_W], (gfx_hi[SL_TOP + y] + (GFX_X0)),
 		       PIC_W * sizeof(uint16_t));
 }
 
@@ -88,7 +88,7 @@ void slide_full(int dir, float pos)
 	for (y = 0; y < PIC_H; y++) {
 		const uint16_t *a = &pic[SLIDE_OUT][(size_t)y * PIC_W];
 		const uint16_t *b = &pic[SLIDE_IN][(size_t)y * PIC_W];
-		uint16_t *d = (gfx_hi[SL_Y0 + y] + (GFX_X0));
+		uint16_t *d = (gfx_hi[SL_TOP + y] + (GFX_X0));
 
 		if (dir > 0) {
 			/* the old page's right part is left of the screen's
@@ -132,7 +132,7 @@ void slide_layers(int under, int under_off, int over, int over_off,
 	if (a > 32)
 		a = 32;
 	for (y = 0; y < PIC_H; y++) {
-		uint16_t *d = (gfx_hi[SL_Y0 + y] + (GFX_X0));
+		uint16_t *d = (gfx_hi[SL_TOP + y] + (GFX_X0));
 
 		/* the page below whole where it is, the background where
 		 * it has moved away from */

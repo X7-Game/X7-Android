@@ -90,6 +90,11 @@ struct wlist {
 	int view_top;		/* the first screen row of the list */
 	int view_bottom;	/* where its rows end (WL_BOTTOM): a sheet
 				   with a pinned footer sets its own */
+	int tall;		/* the page is the list alone: on a taller
+				   screen it stands at the canvas's top and
+				   shows the rows the screen adds (gfx.h);
+				   set by the page's owner (nav.c), kept by
+				   wl_begin() */
 	int peek;		/* the next entry peeking above the hints says
 				   there is more (the Settings list, its rows
 				   ENTRY_H tall): no scroll bar */

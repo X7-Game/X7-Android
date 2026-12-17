@@ -20,6 +20,7 @@
 #include "fb.h"
 #include "frame.h"
 #include "gfx.h"
+#include "nav.h"
 #include "plat.h"
 #include "slide.h"
 #include "theme.h"
@@ -54,6 +55,9 @@ void fb_android_window(ANativeWindow *w)
 		/* new buffers (gfx_canvas() made them): a slide's pictures
 		 * are the old width */
 		slide_end();
+		/* a Settings list shows as many rows as the screen has: it
+		 * follows its focus again (wlist.h's tall) */
+		nav_refresh();
 		plat_log("canvas %dx%d for a %dx%d screen", gfx_cw, gfx_ch,
 			 ANativeWindow_getWidth(w), ANativeWindow_getHeight(w));
 	}
@@ -81,25 +85,8 @@ void fb_release(void)
 {
 }
 
-/* the bars of a screen narrower than 4:3: the page's colour */
-static void fill_bars(void)
-{
-	uint16_t c = pal ? C_BG : 0;
-	int y, x;
-
-	for (y = GFX_Y0; y < GFX_Y1; y++) {
-		uint16_t *r;
-
-		if (y >= 0 && y < 480)
-			continue;
-		r = gfx_canvas_row(y);
-		if (r[0] == c && r[gfx_cw - 1] == c)
-			continue;
-		for (x = 0; x < gfx_cw; x++)
-			r[x] = c;
-	}
-}
-
+/* (the rows above and below the page of a screen taller than 4:3 are the
+ * frame's: the header and the hints stand in them, frame.c fills them) */
 void fb_present(const uint16_t *hi, int y0, int y1)
 {
 	ANativeWindow_Buffer buf;
@@ -108,8 +95,6 @@ void fb_present(const uint16_t *hi, int y0, int y1)
 	(void)hi;
 	if (!win || !gfx_hi || y0 >= y1)
 		return;		/* no row changed: no new frame */
-	if (gfx_oy)
-		fill_bars();
 	if (ANativeWindow_lock(win, &buf, NULL))
 		return;
 	w = buf.width < gfx_cw ? buf.width : gfx_cw;

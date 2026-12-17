@@ -677,12 +677,19 @@ void draw_color_page(void)
 {
 	char buf[64];
 	uint16_t sw;
-	int cursor = 630;
+	int cursor = 630, sx0, sy0, sx1, sy1, was;
 
 	if (panel != 3)
 		return;
-	/* the hint row belongs to this page now */
+	/* the hint row belongs to this page now (at the canvas's bottom
+	 * on a taller screen, with the others, gfx.h) */
+	gfx_get_clip(&sx0, &sy0, &sx1, &sy1);
+	was = gfx_anchor(GFX_BOTTOM);
 	gfx_fill(0, 450, 640, 30, C_BG);
+	col_hint(&cursor, "A", N_("KEEP"));
+	col_hint(&cursor, "B", N_("CANCEL"));
+	gfx_anchor(was);
+	gfx_set_clip(sx0, sy0, sx1, sy1);
 	draw_panel_chrome(170, 364, 300, 44);
 	sw = col_swatch(col_sel);
 	/* the swatch at the start, the name after it */
@@ -690,8 +697,6 @@ void draw_color_page(void)
 	gfx_ring((float)rtl_px(200), 386.0f, 10.0f, 1.0f, C_INK3);
 	snprintf(buf, sizeof(buf), T("< %s >"), col_name(col_sel));
 	gfx_text_center(rtl_px(335), 378, 16, C_INK, buf);
-	col_hint(&cursor, "A", N_("KEEP"));
-	col_hint(&cursor, "B", N_("CANCEL"));
 }
 
 /* the system's automatic colours: Left/Right or A flips them and saves

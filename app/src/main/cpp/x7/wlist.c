@@ -109,9 +109,16 @@ static int next_focus(const struct wlist *l, int from, int d)
 	return -1;
 }
 
+/* where the rows end on this screen: a list that is the whole page
+ * (wlist.h's tall) has the rows a taller screen adds */
+static int vbot(const struct wlist *l)
+{
+	return l->view_bottom + (l->tall ? GFX_EXTRA : 0);
+}
+
 static int max_scroll(const struct wlist *l)
 {
-	int vh = l->view_bottom - l->view_top;
+	int vh = vbot(l) - l->view_top;
 	int total = total_h(l);
 
 	return total > vh ? total - vh : 0;
@@ -122,7 +129,7 @@ static int max_scroll(const struct wlist *l)
  * row (or the last lines under the last) can be seen */
 static void follow(struct wlist *l)
 {
-	int vh = l->view_bottom - l->view_top;
+	int vh = vbot(l) - l->view_top;
 	int t = (int)l->target, maxs = max_scroll(l);
 
 	if (l->focus >= 0) {
@@ -840,7 +847,7 @@ static void draw_row(const struct wrow *r, int y, int sel)
  * right; the left, mirrored, as Android puts it) */
 static void draw_scrollbar(const struct wlist *l)
 {
-	int vh = l->view_bottom - l->view_top, total = total_h(l);
+	int vh = vbot(l) - l->view_top, total = total_h(l);
 	int th, ty, maxs = total - vh;
 
 	if (total <= vh)
@@ -852,8 +859,8 @@ static void draw_scrollbar(const struct wlist *l)
 				 0.5f);
 	if (ty < l->view_top)
 		ty = l->view_top;
-	if (ty + th > l->view_bottom)
-		ty = l->view_bottom - th;
+	if (ty + th > vbot(l))
+		ty = vbot(l) - th;
 	gfx_round_rect(rtl_x(SCREEN_W - 5, 3), ty, 3, th, 1, C_INK3);
 }
 
@@ -865,13 +872,15 @@ int wl_focus_box(const struct wlist *l, int *x, int *y, int *w, int *h,
 	if (l->focus < 0 || l->focus >= l->n)
 		return 0;
 	r = &l->rows[l->focus];
-	/* where wl_draw() puts it */
+	/* where wl_draw() puts it (in the page's rows: a tall list is drawn
+	 * from the canvas's top, gfx.h) */
 	*x = 0;
-	*y = l->view_top - (int)(l->scroll + 0.5f) + row_top(l, l->focus);
+	*y = l->view_top - (int)(l->scroll + 0.5f) + row_top(l, l->focus) -
+	     (l->tall ? gfx_oy : 0);
 	*w = SCREEN_W;
 	*h = row_h(r);
-	*cy0 = l->view_top;
-	*cy1 = l->view_bottom;
+	*cy0 = l->view_top - (l->tall ? gfx_oy : 0);
+	*cy1 = vbot(l) - (l->tall ? gfx_oy : 0);
 	return r->kind != W_CARDS && r->kind != W_STRIP;
 }
 
@@ -898,7 +907,7 @@ static void row_touch(const struct wlist *l, int i, int y, int h)
 		for (j = i; j < l->focus; j++)
 			d -= focusable(&l->rows[j]);
 	y0 = y > l->view_top ? y : l->view_top;
-	y1 = y + h < l->view_bottom ? y + h : l->view_bottom;
+	y1 = y + h < vbot(l) ? y + h : vbot(l);
 	if (y1 <= y0)
 		return;
 	kc[0] = d > 0 ? K_DOWN : K_UP;
@@ -947,10 +956,15 @@ void wl_draw(const struct wlist *l)
 	/* the rows end at the hints on every page: the Settings list's next
 	 * entry peeks above them (ENTRY_H), its subtitle is not drawn along
 	 * the hint row */
-	int bottom = l->view_bottom;
+	int bottom = vbot(l);
 	int y = l->view_top - (int)(l->scroll + 0.5f);
-	int i;
+	int i, sx0, sy0, sx1, sy1, was = GFX_MID;
 
+	/* a list that is the whole page stands at the canvas's top on a
+	 * taller screen, its rows reaching down to the hints */
+	gfx_get_clip(&sx0, &sy0, &sx1, &sy1);
+	if (l->tall)
+		was = gfx_anchor(GFX_TOP);
 	gfx_set_clip(0, l->view_top, SCREEN_W, bottom);
 	for (i = 0; i < l->n; i++) {
 		const struct wrow *r = &l->rows[i];
@@ -969,5 +983,7 @@ void wl_draw(const struct wlist *l)
 		lift_amount(LIFT_NONE);
 	if (!l->peek)
 		draw_scrollbar(l);
+	if (l->tall)
+		gfx_anchor(was);
 	gfx_set_clip(0, 0, SCREEN_W, 480);
 }
