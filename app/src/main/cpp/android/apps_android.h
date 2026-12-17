@@ -60,5 +60,7 @@ int apps_android_icon(int i, uint16_t *rgb, uint8_t *a32, int render);
 int apps_android_launch(int i, char *why, size_t n);
 /* Android's own page of the app (permissions, storage, uninstall) */
 int apps_android_info(int i);
+/* Android's uninstall question for app i (not a system app): 0 shown */
+int apps_android_uninstall(int i);
 
 #endif

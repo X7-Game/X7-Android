@@ -569,11 +569,19 @@ static void chip_move(int d)
 
 /* ------------------------------------------------------------- options */
 
-enum { P_OPEN, P_INFO, P_COUNT };
+enum { P_OPEN, P_INFO, P_UNINSTALL, P_COUNT };
 
 static const char *const panel_names[P_COUNT] = {
-	N_("Open"), N_("App Info"),
+	N_("Open"), N_("App Info"), N_("Uninstall"),
 };
+
+/* the rows the focused app has: a system app cannot be uninstalled */
+static int panel_rows(void)
+{
+	const struct aapp *a = focused();
+
+	return a && !a->system ? P_COUNT : P_UNINSTALL;
+}
 
 static void panel_dlg(struct dlg *d)
 {
@@ -581,7 +589,7 @@ static void panel_dlg(struct dlg *d)
 	int i;
 
 	dlg_begin(d, a ? a->label : "", NULL, 0);
-	for (i = 0; i < P_COUNT; i++)
+	for (i = 0; i < panel_rows(); i++)
 		dlg_row(d, T(panel_names[i]), NULL, 0);
 	d->t0 = panel_t0;
 	dlg_focus(d, psel);
@@ -652,6 +660,10 @@ static int panel_key(int k)
 				launch(vis[focus]);
 		} else if (d.pick == P_INFO) {
 			if (focused() && apps_android_info(vis[focus]))
+				set_toast(T("Could not start the app"));
+		} else if (d.pick == P_UNINSTALL) {
+			/* Android asks; the list follows on resume */
+			if (focused() && apps_android_uninstall(vis[focus]))
 				set_toast(T("Could not start the app"));
 		}
 		break;

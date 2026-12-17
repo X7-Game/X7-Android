@@ -673,3 +673,24 @@ int apps_android_info(int i)
 	jnu_unframe(e);
 	return rc;
 }
+
+int apps_android_uninstall(int i)
+{
+	JNIEnv *e = jnu_env();
+	const struct aapp *a = apps_android_get(i);
+	char uri[260];
+	jobject in;
+	int rc = -1;
+
+	if (!a || a->system || !e || jnu_frame(e, 16))
+		return -1;
+	/* Android's own question (REQUEST_DELETE_PACKAGES, a normal
+	 * permission: given at install) */
+	snprintf(uri, sizeof(uri), "package:%s", a->pkg);
+	in = make_intent(e, "android.intent.action.DELETE", NULL, NULL, uri,
+			 NEW_TASK);
+	if (in)
+		rc = jnu_start(e, in);
+	jnu_unframe(e);
+	return rc;
+}
