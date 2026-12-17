@@ -3,13 +3,13 @@
   "media": "../media/n64.obj",
   "view": [28, 28],
   "parts": {
-    "flap_front": {"hinge": {"pivot": [0, 7.08, -0.71], "axis": [1, 0, 0], "angle": -90}},
-    "flap_back": {"hinge": {"pivot": [0, 7.08, -2.89], "axis": [1, 0, 0], "angle": 90}}
+    "flap_front": {"hinge": {"pivot": [0, 7.08, -2.91], "axis": [1, 0, 0], "angle": -90}},
+    "flap_back": {"hinge": {"pivot": [0, 7.08, -5.09], "axis": [1, 0, 0], "angle": 90}}
   },
   "path": [
-    {"pos": [0, 17.0, -1.8], "rot": [0, 0, 0]},
-    {"pos": [0, 7.7, -1.8], "rot": [0, 0, 0]},
-    {"pos": [0, 3.4, -1.8], "rot": [0, 0, 0]}
+    {"pos": [0, 17.0, -4.0], "rot": [0, 0, 0]},
+    {"pos": [0, 7.7, -4.0], "rot": [0, 0, 0]},
+    {"pos": [0, 3.4, -4.0], "rot": [0, 0, 0]}
   ],
   "steps": [
     {"time": 0.45, "media": [0, 1], "open": ["flap_front", "flap_back"]},

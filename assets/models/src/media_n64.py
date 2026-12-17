@@ -2,17 +2,18 @@
 """Nintendo 64 Game Pak (cartridge), low-poly.
 
 Standing upright: label facing +Z, connector edge at y = 0. About 11.6 cm
-wide, 7.5 cm tall, 1.9 cm thick. Signature features (from photos): the grey
-shell with its rounded top corners and the ribbed grip band along the top
-edge; the label in a shallow recess on the front; the shoulders stepping in
-to the narrower, thinner connector part at the bottom (the bit that goes
-into the console); the back with its own grip ribs and a sticker.
+wide, 7.5 cm tall, 1.9 cm thick. From photos (Wikimedia Commons,
+File:N64-Game-Cartridge.jpg): light grey plastic; the top edge a broad arch
+across the whole width; the shoulders angled in to a slightly narrower lower
+part; a big, nearly square label recess filling most of the front; a small
+dimple above it; the dark connector opening along the bottom edge (the gold
+contacts show in it). The back is plain with a shallow sticker recess.
 
 The label is the picture area (the game's picture is drawn there).
 
 Insertion (top slot of the console, straight down, label to +Z): the
-connector part and the lower 2.8 cm of the wide body go in, the rest
-(with the label) stays out, as on the real console.
+narrower lower part and the wide shoulders go in; the arched top with the
+label stays out, as on the real console.
 """
 import math
 import os
@@ -20,68 +21,40 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'tools', 'models'))
 from x7model import Model
 
-SHELL = (138, 138, 144)       # the grey plastic
-SHELL_LT = (160, 160, 166)    # rim of the label recess, top edge
-RECESS = (108, 108, 114)      # label recess, grip grooves
-GROOVE = (82, 82, 90)         # back ribs, grooves
-CONN = (116, 116, 122)        # the narrow connector part (a little darker)
-DARK = (30, 30, 34)           # notches
-STICKER = (200, 198, 188)     # the back sticker
-LABEL = (150, 150, 156)       # picture fallback
+SHELL = (168, 168, 170)       # the light grey plastic
+FRAME = (184, 184, 186)       # a touch lighter: the label's raised frame
+RECESS = (146, 146, 150)      # label recess
+DIMPLE = (120, 120, 124)      # the dimple, the back sticker's recess
+DARK = (30, 30, 34)           # connector opening
+CONTACT = (190, 154, 66)      # gold contacts
+LABEL = (160, 160, 164)       # picture fallback
 
 W2 = 5.8          # half width
 H = 7.5           # height
 ZF, ZB = 0.95, -0.95
-YS = 1.9          # the shoulders: the connector part is below this
-CW2 = 4.4         # half width of the connector part
-CZ = 0.62         # half thickness of the connector part
-R = 0.8           # top corner radius
 
-m = Model('n64', 'media', shell=[SHELL, SHELL_LT, RECESS, GROOVE, CONN])
+m = Model('n64', 'media', shell=[SHELL, FRAME, RECESS])
 
-# ---- the wide body: front silhouette with rounded top corners, chamfered shoulders
-SH = 0.5          # shoulder chamfer
-outline = [(-W2 + SH, YS), (W2 - SH, YS), (W2, YS + SH)]
-for k in range(3):                       # top right corner
-    a = math.radians(90 * k / 2)
-    outline.append((W2 - R + R * math.cos(a), H - R + R * math.sin(a)))
-for k in range(3):                       # top left corner
-    a = math.radians(90 + 90 * k / 2)
-    outline.append((-W2 + R + R * math.cos(a), H - R + R * math.sin(a)))
-outline.append((-W2, YS + SH))
-m.extrude_xy(outline, ZB, ZF, SHELL, side=SHELL)
+# ---- front silhouette: the arched top, the angled shoulders, the narrower lower part
+half = [(4.9, 0.0), (4.9, 2.2), (W2, 3.3), (W2, 5.7), (5.5, 6.55), (4.6, 7.05), (3.0, 7.37), (1.5, 7.48), (0.0, H)]   # right side, up to the top centre
+full = half + [(-x, y) for x, y in reversed(half[:-1])]
+m.extrude_xy(full, ZB, ZF, SHELL, side=SHELL)
 
-# ---- the connector part (bottom faces left out)
-m.box(-CW2, 0.0, -CZ, CW2, YS, CZ, CONN, faces={'bottom': None, 'top': None})
-# the wide body's underside, visible either side of the connector (faces down: left out)
+# ---- the label: a raised frame, the recess, and the picture area (nearly square)
+m.decal_xy([(-3.95, 1.2), (3.95, 1.2), (3.95, 6.5), (-3.95, 6.5)], ZF, FRAME, lift=0.015)
+m.decal_xy([(-3.7, 1.4), (3.7, 1.4), (3.7, 6.3), (-3.7, 6.3)], ZF, RECESS, lift=0.025)
+m.image_xy(-3.4, 1.65, 3.4, 6.05, ZF, fallback=LABEL, lift=0.04)
 
-# ---- label recess and the label (picture area)
-m.decal_xy([(-4.85, 2.2), (4.85, 2.2), (4.85, 6.25), (-4.85, 6.25)], ZF, SHELL_LT, lift=0.015)   # raised frame
-m.decal_xy([(-4.55, 2.3), (4.55, 2.3), (4.55, 6.15), (-4.55, 6.15)], ZF, RECESS, lift=0.02)
-m.image_xy(-3.85, 2.55, 3.85, 6.0, ZF, fallback=LABEL, lift=0.04)
+# ---- the dimple above the label
+m.decal_xy([(-0.2, 6.78), (0.2, 6.78), (0.2, 7.0), (-0.2, 7.0)], ZF, DIMPLE, lift=0.02)
 
-# ---- grip band along the top: grooves across the front
-for k in range(3):
-    y = 6.5 + 0.28 * k
-    m.decal_xy([(-3.9, y), (3.9, y), (3.9, y + 0.12), (-3.9, y + 0.12)], ZF, RECESS, lift=0.02)
+# ---- the connector opening along the bottom edge, with the gold contacts
+m.decal_xy([(-4.3, 0.0), (4.3, 0.0), (4.3, 0.7), (-4.3, 0.7)], ZF, DARK, lift=0.02)
+m.decal_xy([(-3.9, 0.12), (3.9, 0.12), (3.9, 0.5), (-3.9, 0.5)], ZF, CONTACT, lift=0.03)
 
-# ---- the shoulders: two small notches either side of the connector, front and back
-for sx in (-1, 1):
-    x0, x1 = sorted((sx * 4.55, sx * 5.15))
-    m.decal_xy([(x0, YS + 0.12), (x1, YS + 0.12), (x1, YS + 0.45), (x0, YS + 0.45)], ZF, DARK, lift=0.02)
-
-# ---- back: grip ribs along the top, a sticker lower down
+# ---- back: plain, with a shallow sticker recess
 ZBK = ZB - 0.02
-
-
-def back_strip(x0, x1, y0, y1, col):
-    m.polygon([(x0, y0, ZBK), (x1, y0, ZBK), (x1, y1, ZBK), (x0, y1, ZBK)], col, normal=(0, 0, -1))
-
-
-back_strip(-4.2, 4.2, 2.6, 5.4, STICKER)
-for k in range(4):
-    y = 5.9 + 0.38 * k
-    back_strip(-4.5, 4.5, y, y + 0.15, GROOVE)
+m.polygon([(-3.6, 1.6, ZBK), (3.6, 1.6, ZBK), (3.6, 6.2, ZBK), (-3.6, 6.2, ZBK)], DIMPLE, normal=(0, 0, -1))
 
 if __name__ == '__main__':
     print(m.stats())
