@@ -1,14 +1,23 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Nintendo DS game card, standing upright, label to +Z.
+"""Nintendo DS game card, standing upright, label to +Z, the contacts' end
+down. Real size 3.3 x 3.5 x 0.38 cm.
 
-Real size 3.3 x 3.5 x 0.38 cm. From photos: a dark grey card with a cut
-top corner and a small notch in the top edge, the label on the upper part
-of the front face (the picture area), and the row of gold contacts along
-the bottom edge, which is the end that goes into the slot.
+Measured on photos (Wikimedia Commons), on a pixel grid:
 
-Insertion: the card goes into Slot-1 in the back edge of the DS's bottom
-half lying flat, label up, bottom edge first (turn it by -90 degrees
-about X); about 0.45 cm of its top end stays out.
+  * the BACK, "Nintendo-ds-cartridge.jpg" (straight on, 812 px = 3.3 cm):
+    a plain dark grey card, nearly square; on its back the contacts'
+    window, open at the bottom edge, 2.7 cm wide and 1.08 cm high, with 17
+    gold contacts between ribs; seen from the front, a shallow notch in the
+    LEFT edge 1.31 to 1.67 cm up (0.06 deep, a recess in the back behind
+    it), the edge stepping in 0.07 below 0.6 cm, the bottom left corner
+    round (r 0.2), a small cut corner at the top left
+  * the FRONT, "Nintendo game cartridges, cards (...).jpg" (70 px = 3.5
+    cm): a large white label filling most of the front, 0.26 cm in from
+    either side, 0.19 from the top, 0.29 from the bottom, its corners
+    rounded, a thin dark line round it. No bump on the top edge.
+
+The label is the picture area. The card goes into the DS's Slot-1 label
+down, contacts first (see systems/nds.json).
 """
 import os
 import sys
@@ -16,35 +25,43 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'tools', 'models'))
 from x7model import Model  # noqa: E402
 
-GREY = (78, 80, 90)          # shell
-GREY_L = (112, 114, 126)     # the frame round the label
-GREY_D = (44, 46, 54)        # the notch, the back panel
-LABEL = (226, 222, 206)      # plain label paper (picture fallback)
-GOLD = (214, 172, 64)        # contacts
+GREY = (72, 72, 76)          # the shell
+GREY_D = (44, 44, 48)        # the line round the label, the contacts' window
+LABEL = (238, 238, 236)      # the label paper (picture fallback)
+GOLD = (214, 170, 72)        # the contacts
 
-W2, H = 1.65, 3.5            # half width, height
-T2 = 0.19                    # half thickness
+W2, H = 1.65, 3.5
+T2 = 0.19                    # half the thickness
 
-m = Model('nds', 'media', shell=[GREY, GREY_L, GREY_D])
+m = Model('nds', 'media', shell=[GREY, GREY_D])
 
-# ---- the card: front outline with the cut corner and the notch in the top edge
-outline = [(-W2, 0), (W2, 0), (W2, 3.05), (1.2, H), (0.95, H), (0.95, H - 0.2), (0.4, H - 0.2), (0.4, H),
-           (-1.35, H), (-W2, 3.2)]
-m.extrude_xy(outline, -T2, T2, GREY)
+# ---- the outline seen from the front (x, y), measured on the back photo
+# (back photo, 3x grid, 246 px/cm across and 249 up, mirrored to the front)
+OUTLINE = [(-1.38, 0.0), (W2, 0.0), (W2, 3.46), (1.61, H), (-1.56, H), (-W2, 3.41),
+           (-W2, 1.67), (-1.59, 1.66), (-1.59, 1.32), (-W2, 1.31), (-W2, 0.71), (-1.58, 0.60),
+           (-1.58, 0.20), (-1.52, 0.06)]
+m.extrude_xy(OUTLINE, -T2, T2, GREY)
 
-# ---- the label: a frame, and the picture area on it
-m.decal_xy([(-1.5, 0.75), (1.5, 0.75), (1.5, 3.15), (-1.5, 3.15)], T2, GREY_L, lift=0.015)
-m.image_xy(-1.4, 0.85, 1.4, 3.1, T2, fallback=LABEL, lift=0.03)
+# ---- the label: a thin dark line round it, the picture area
+LX0, LY0, LX1, LY1 = -1.39, 0.29, 1.39, 3.31
+m.decal_xy(Model.rounded_rect(LX0 - 0.04, LY0 - 0.04, LX1 + 0.04, LY1 + 0.04, 0.17, segments=2), T2, GREY_D,
+           lift=0.012)
+m.image_xy(LX0, LY0, LX1, LY1, T2, fallback=LABEL, lift=0.025,
+           outline=Model.rounded_rect(LX0, LY0, LX1, LY1, 0.14, segments=2))
 
-# ---- the back: a shallow panel
-m.polygon([(-1.4, 0.9, -T2 - 0.015), (-1.4, 3.0, -T2 - 0.015), (1.4, 3.0, -T2 - 0.015), (1.4, 0.9, -T2 - 0.015)],
-          GREY_D, normal=(0, 0, -1))
+# ---- the back: the contacts' window at the bottom, 17 gold contacts in it
+ZB = -T2
 
-# ---- the contacts: a row of gold pads on the bottom edge
-for i in range(9):
-    x = -1.3 + 0.325 * i
-    m.polygon([(x - 0.11, -0.02, -0.12), (x + 0.11, -0.02, -0.12), (x + 0.11, -0.02, 0.12), (x - 0.11, -0.02, 0.12)],
-              GOLD, normal=(0, -1, 0))
+
+def back(pts, col, lift):
+    m.polygon([(x, y, ZB - lift) for x, y in pts], col, normal=(0, 0, -1))
+
+
+back([(-1.30, 0.0), (1.38, 0.0), (1.38, 1.08), (-1.30, 1.08)], GREY_D, 0.012)
+back([(-1.59, 1.32), (-1.49, 1.32), (-1.49, 1.66), (-1.59, 1.66)], GREY_D, 0.012)    # the recess behind the notch
+for i in range(17):
+    x = -1.16 + 2.48 * i / 16
+    back([(x - 0.04, 0.10), (x + 0.04, 0.10), (x + 0.04, 0.93), (x - 0.04, 0.93)], GOLD, 0.024)
 
 if __name__ == '__main__':
     print(m.stats())
