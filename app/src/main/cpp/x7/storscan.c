@@ -2434,6 +2434,10 @@ int storscan_take_changed(struct storscan *s)
 
 /* ------------------------------------------------------------- reading */
 
+#ifdef X7_ANDROID
+void path_of(char *dst, size_t n, const char *path);
+#endif
+
 struct storscan *storscan_open(const char *root)
 {
 	struct storscan *s;
@@ -2457,6 +2461,9 @@ struct storscan *storscan_open(const char *root)
 			s->root[0] = 0;
 		else if (l < 0)
 			copy_str(s->root, sizeof(s->root), "/share");
+#elif defined(X7_ANDROID)
+		/* the games' volume (plat.c): /share is no real path here */
+		path_of(s->root, sizeof(s->root), "/share");
 #else
 		copy_str(s->root, sizeof(s->root), "/share");
 #endif
