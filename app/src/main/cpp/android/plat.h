@@ -65,6 +65,15 @@ int  plat_storage_ok(void);
 /* the frontend's folder on the storage (X7Game/system), made once the
  * access is there */
 void plat_share_dirs(void);
+/* the volumes the games can be on: [0] the internal storage, then each
+ * removable one (/storage/<id>); how many */
+int plat_volumes(char paths[][128], int max);
+/* the owner's choice: "auto", "internal" or a volume's path; set: 0 saved
+ * (the storage root follows at once), -1 not */
+void plat_volume_get(char *dst, size_t n);
+int plat_volume_set(const char *choice);
+/* bumped each time the storage root moved (the games to read again) */
+unsigned plat_volume_gen(void);
 /* ask for it: All files access's page in Android's Settings (11+), the
  * permission dialog before; the answer is seen on the next resume */
 void plat_storage_ask(void);

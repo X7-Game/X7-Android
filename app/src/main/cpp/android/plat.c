@@ -422,17 +422,60 @@ static int has_roms(const char *dir)
  * volume that has one (/storage/<id>: an SD card, a USB drive), else the
  * internal storage still (where the folders get made). The volumes can
  * only be read with All files access: before it, the internal storage. */
+/* The games' volume, the owner's choice (files/boot/x7game/storage):
+ * "auto" (or none) where the roms folder is - the internal storage when it
+ * has one, else the first removable volume with one - "internal", or a
+ * volume's path (/storage/<id>: an SD/TF card, a USB drive). A chosen
+ * card that is not there falls back to automatic. */
+static char primary_dir[512];	/* the internal storage */
+static unsigned volume_gen;
+
+#define VOLUME_FILE "/boot/x7game/storage"
+
+static void volume_choice(char *dst, size_t n)
+{
+	char p[600];
+	FILE *f;
+
+	dst[0] = 0;
+	snprintf(p, sizeof(p), "%s%s", files_dir, VOLUME_FILE);
+	f = fopen(p, "re");
+	if (f) {
+		if (fgets(dst, (int)n, f))
+			dst[strcspn(dst, "\r\n")] = 0;
+		fclose(f);
+	}
+	if (!dst[0])
+		snprintf(dst, n, "auto");
+}
+
 static void games_volume(void)
 {
 	DIR *d;
 	struct dirent *de;
-	char p[600];
+	char p[600], want[512], was[512];
+	struct stat st;
 
+	if (!primary_dir[0])
+		snprintf(primary_dir, sizeof(primary_dir), "%s", storage_dir);
+	snprintf(was, sizeof(was), "%s", storage_dir);
+	volume_choice(want, sizeof(want));
+	if (!strcmp(want, "internal")) {
+		snprintf(storage_dir, sizeof(storage_dir), "%s", primary_dir);
+		goto out;
+	}
+	if (!strncmp(want, "/storage/", 9) && !stat(want, &st) &&
+	    S_ISDIR(st.st_mode) && access(want, R_OK | X_OK) == 0) {
+		snprintf(storage_dir, sizeof(storage_dir), "%s", want);
+		goto out;
+	}
+	/* automatic */
+	snprintf(storage_dir, sizeof(storage_dir), "%s", primary_dir);
 	if (has_roms(storage_dir))
-		return;
+		goto out;
 	d = opendir("/storage");
 	if (!d)
-		return;
+		goto out;
 	while ((de = readdir(d))) {
 		if (de->d_name[0] == '.' || !strcmp(de->d_name, "emulated") ||
 		    !strcmp(de->d_name, "self"))
@@ -444,8 +487,69 @@ static void games_volume(void)
 		}
 	}
 	closedir(d);
+out:
+	if (strcmp(was, storage_dir)) {
+		volume_gen++;
+		plat_log("storage: %s", storage_dir);
+	}
 }
 
+int plat_volumes(char paths[][128], int max)
+{
+	DIR *d;
+	struct dirent *de;
+	int n = 0;
+
+	if (!primary_dir[0])
+		snprintf(primary_dir, sizeof(primary_dir), "%s", storage_dir);
+	if (n < max)
+		snprintf(paths[n++], 128, "%s", primary_dir);
+	d = opendir("/storage");
+	if (!d)
+		return n;
+	while (n < max && (de = readdir(d))) {
+		if (de->d_name[0] == '.' || !strcmp(de->d_name, "emulated") ||
+		    !strcmp(de->d_name, "self"))
+			continue;
+		snprintf(paths[n++], 128, "/storage/%s", de->d_name);
+	}
+	closedir(d);
+	return n;
+}
+
+void plat_volume_get(char *dst, size_t n)
+{
+	volume_choice(dst, n);
+}
+
+int plat_volume_set(const char *choice)
+{
+	char p[600];
+	FILE *f;
+
+	snprintf(p, sizeof(p), "%s%s", files_dir, VOLUME_FILE);
+	f = fopen(p, "we");
+	if (!f)
+		return -1;
+	fprintf(f, "%s\n", choice && choice[0] ? choice : "auto");
+	if (fclose(f))
+		return -1;
+	games_volume();
+	plat_share_dirs();
+	/* a storage picked by hand gets its roms folder: the empty Games page
+	 * then shows where each system's games go */
+	if (strcmp(choice ? choice : "", "auto") && choice && choice[0]) {
+		snprintf(p, sizeof(p), "%s/roms", storage_dir);
+		if (!has_roms(storage_dir))
+			mkdir(p, 0775);
+	}
+	return 0;
+}
+
+unsigned plat_volume_gen(void)
+{
+	return volume_gen;
+}
 /* ------------------------------------------------------------ the assets */
 
 /* The APK's assets/x7/ (the models, the sounds, the licences) into

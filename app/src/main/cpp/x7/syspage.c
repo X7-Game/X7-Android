@@ -37,7 +37,7 @@
 /* ------------------------------------------------------------ System */
 
 enum { Y_LANG = 1, Y_BUTTONS, Y_PROFILES, Y_TIME, Y_SWITCH, Y_RESUME, Y_DEV,
-       Y_RESET, Y_HOME, Y_STORAGE, Y_PERMS, Y_SWAP, Y_ANDROID,
+       Y_RESET, Y_HOME, Y_STORAGE, Y_VOLUME, Y_PERMS, Y_SWAP, Y_ANDROID,
        Y_DEMO = 100 };
 
 #ifdef X7_ANDROID
@@ -100,6 +100,67 @@ static void open_languages(void)
 		   lang_picked, NULL);
 }
 
+#ifdef X7_ANDROID
+/* ------------------------------------------------ the games' storage */
+
+#define VOL_MAX	8
+static char vol_paths[VOL_MAX][128];	/* [0] the internal storage */
+static char vol_labels[VOL_MAX + 1][64];
+static const char *vol_names[VOL_MAX + 1];
+static int vol_n;
+
+/* "Automatic", "Internal storage", then the cards by their id */
+static void volumes_read(void)
+{
+	int i;
+
+	vol_n = plat_volumes(vol_paths, VOL_MAX);
+	snprintf(vol_labels[0], sizeof(vol_labels[0]), "%s", T("Automatic"));
+	for (i = 0; i < vol_n; i++) {
+		if (i == 0)
+			snprintf(vol_labels[1], sizeof(vol_labels[1]), "%s",
+				 T("Internal storage"));
+		else
+			snprintf(vol_labels[i + 1], sizeof(vol_labels[i + 1]),
+				 T("SD card (%s)"), vol_paths[i] + 9);
+	}
+	for (i = 0; i <= vol_n; i++)
+		vol_names[i] = vol_labels[i];
+}
+
+/* the choice as an index of vol_names */
+static int volume_index(void)
+{
+	char ch[128];
+	int i;
+
+	plat_volume_get(ch, sizeof(ch));
+	if (!strcmp(ch, "internal"))
+		return 1;
+	for (i = 1; i < vol_n; i++)
+		if (!strcmp(ch, vol_paths[i]))
+			return i + 1;
+	return 0;
+}
+
+static void volume_picked(int idx, void *ctx)
+{
+	const char *ch = idx == 0 ? "auto" : idx == 1 ? "internal" :
+			 idx - 1 < vol_n ? vol_paths[idx - 1] : "auto";
+
+	(void)ctx;
+	if (plat_volume_set(ch))
+		set_toast(T("Could not save the setting"));
+}
+
+static void open_volumes(void)
+{
+	volumes_read();
+	radio_open(N_("Games storage"), vol_names, vol_n + 1, volume_index(),
+		   volume_picked, NULL);
+}
+#endif
+
 static void system_build(struct page *p)
 {
 	struct wlist *l = &p->wl;
@@ -124,6 +185,10 @@ static void system_build(struct page *p)
 	wl_row(l, Y_STORAGE, T("Storage access"),
 	       T("To find the games on the storage"),
 	       plat_storage_ok() ? T("Allowed") : T("Not allowed"), WF_CHEVRON);
+	volumes_read();
+	wl_row(l, Y_VOLUME, T("Games storage"),
+	       T("Where the roms folder is read from"),
+	       vol_names[volume_index()], WF_CHEVRON);
 	wl_row(l, Y_PERMS, T("Permissions"),
 	       T("What X7 Game needs from Android"),
 	       setup_required_ok() ? NULL : T("Not allowed"), WF_CHEVRON);
@@ -191,6 +256,9 @@ static void system_act(struct page *p, int ev, int id)
 		break;
 	case Y_STORAGE:
 		plat_storage_ask();
+		break;
+	case Y_VOLUME:
+		open_volumes();
 		break;
 	case Y_PERMS:
 		nav_push(&pd_setup, NULL);

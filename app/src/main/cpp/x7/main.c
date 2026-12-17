@@ -324,6 +324,18 @@ static void tick_state(void)
 		sec_boot_warn = 0;
 		set_toast(T("Security settings could not be read"));
 	}
+#ifdef X7_ANDROID
+	/* the games' storage was switched (Settings > System): the systems
+	 * are read again once Home is up (nav_init() starts the tabs over) */
+	{
+		static unsigned seen;
+
+		if (plat_volume_gen() != seen && state == ST_HOME) {
+			seen = plat_volume_gen();
+			games_reread();
+		}
+	}
+#endif
 
 	/* SCAN AGAIN on the empty Games page found games: Home as at the
 	 * start (the systems and their counts are read already). Only with

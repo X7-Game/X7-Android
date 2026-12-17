@@ -693,8 +693,14 @@ void emptyhome_draw(void)
 {
 	gfx_text_center(320, 58, 20, C_INK, T("No games yet"));
 	if (!games_share_ready()) {
+#ifdef X7_ANDROID
+		/* no roms folder on the storage the games are read from */
+		draw_subtitle(88, T("No roms folder on this storage. Choose "
+				    "Settings > System > Games storage."));
+#else
 		draw_subtitle(88, T("The data partition (X7DATA) is not "
 				    "ready."));
+#endif
 		if (busy)
 			draw_busy();
 		return;
