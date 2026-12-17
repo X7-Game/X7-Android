@@ -31,12 +31,14 @@
 #endif
 #ifdef X7_ANDROID
 #include "plat.h"
+#include "setup.h"
 #endif
 
 /* ------------------------------------------------------------ System */
 
 enum { Y_LANG = 1, Y_BUTTONS, Y_PROFILES, Y_TIME, Y_SWITCH, Y_RESUME, Y_DEV,
-       Y_RESET, Y_HOME, Y_STORAGE, Y_SWAP, Y_ANDROID, Y_DEMO = 100 };
+       Y_RESET, Y_HOME, Y_STORAGE, Y_PERMS, Y_SWAP, Y_ANDROID,
+       Y_DEMO = 100 };
 
 #ifdef X7_ANDROID
 /* the controller's A and B the other way round (input_android.c) */
@@ -122,6 +124,9 @@ static void system_build(struct page *p)
 	wl_row(l, Y_STORAGE, T("Storage access"),
 	       T("To find the games on the storage"),
 	       plat_storage_ok() ? T("Allowed") : T("Not allowed"), WF_CHEVRON);
+	wl_row(l, Y_PERMS, T("Permissions"),
+	       T("What X7 Game needs from Android"),
+	       setup_required_ok() ? NULL : T("Not allowed"), WF_CHEVRON);
 	wl_toggle(l, Y_SWAP, T("Swap A and B"),
 		  T("For a controller labelled the other way"),
 		  sysconf_get_bool(SC_SWAP_AB, 0));
@@ -186,6 +191,9 @@ static void system_act(struct page *p, int ev, int id)
 		break;
 	case Y_STORAGE:
 		plat_storage_ask();
+		break;
+	case Y_PERMS:
+		nav_push(&pd_setup, NULL);
 		break;
 	case Y_SWAP:
 		if (sysconf_set_int(SC_SWAP_AB, p->wl.rows[p->wl.focus].on))

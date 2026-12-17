@@ -367,12 +367,17 @@ static void mkdirs(const char *path)
 	mkdir(p, 0755);
 }
 
+static void games_volume(void);
+
 void plat_share_dirs(void)
 {
 	char p[600];
 
 	if (!plat_storage_ok())
 		return;
+	/* the volumes can be read now: the games may be on one of them
+	 * (an access just given at the setup screen) */
+	games_volume();
 	snprintf(p, sizeof(p), "%s/X7Game/system", storage_dir);
 	mkdirs(p);
 }

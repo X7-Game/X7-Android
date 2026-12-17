@@ -51,6 +51,7 @@
 #ifdef X7_ANDROID
 #include "emu_android.h"
 #include "plat.h"
+#include "setup.h"
 #endif
 
 #define BROWSER		"/usr/bin/x7-browser"
@@ -239,6 +240,10 @@ void open_system(int i)
 	float_a = 0;
 }
 
+#ifdef X7_ANDROID
+static void games_reread(void);
+#endif
+
 /* read X7DATA: the systems and their game counts, the frontend's own
  * choices, the last selection, and whether saves would fail (only
  * after the repair question, if any) */
@@ -247,10 +252,7 @@ static void load_games(void)
 	const char *warn;
 
 #ifdef X7_ANDROID
-	/* the games are on the shared storage: without its access Android's
-	 * page for it comes up (android_resumed() reads them once given) */
-	if (!plat_storage_ok())
-		plat_storage_ask();
+	/* the frontend's folder on the storage, once its access is there */
 	plat_share_dirs();
 #endif
 	/* the settings first: the Hide switches (Customization) decide
@@ -263,6 +265,23 @@ static void load_games(void)
 	warn = games_share_problem();
 	if (warn)
 		set_toast(warn);
+#ifdef X7_ANDROID
+	/* the permissions screen before X7 Game is used: on the first start
+	 * (the flag in /boot/x7game says it was passed) or when a required
+	 * permission is missing. It replaces the first-start storage ask;
+	 * without the boot lock before it (boot_lock_done() shows it once the
+	 * lock is down), for the games are on the shared storage */
+	{
+		int had = plat_storage_ok();
+
+		if (state != ST_LOCK && setup_needed()) {
+			setup_gate();
+			plat_share_dirs();
+			if (!had && plat_storage_ok())
+				games_reread();
+		}
+	}
+#endif
 }
 
 /* ---------------------------------------------------------- the loop */
@@ -428,6 +447,19 @@ static void boot_lock_done(int ok, void *ctx)
 {
 	(void)ok;
 	(void)ctx;
+#ifdef X7_ANDROID
+	/* the permissions screen the boot lock held back (load_games() read
+	 * the lists before it, without the storage access; with the repair
+	 * panel pending, load_games() shows it once that is answered) */
+	if (!repair_open && setup_needed()) {
+		int had = plat_storage_ok();
+
+		setup_gate();
+		plat_share_dirs();
+		if (!had && plat_storage_ok())
+			games_reread();
+	}
+#endif
 	state = ST_HOME;
 }
 
@@ -505,10 +537,13 @@ static void handle_key(int k)
 			open_system(sel_sys);
 		else if (k == K_A && n == 0) {
 #ifdef X7_ANDROID
-			/* no games because no access: Android's page for it */
-			if (!plat_storage_ok())
-				plat_storage_ask();
-			else
+			/* no games because no access: the permissions screen */
+			if (!plat_storage_ok()) {
+				setup_gate();
+				plat_share_dirs();
+				if (plat_storage_ok())
+					games_reread();
+			} else
 #endif
 			emptyhome_look_again();	/* SCAN AGAIN */
 		}
