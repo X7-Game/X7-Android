@@ -83,20 +83,61 @@ press is X (the options). The regions follow the frame's dirty rows.
 Next: rows of lists, the carousel's items, the keyboard's keys, the
 sliders and the dialogs' buttons, so every page is used directly.
 
+## Systems and emulators
+
+- `tools/android/systems.txt`: every system of MainUI under X7 Game's
+  folder names. `nes|famicom|fc`: the folder may have any of these names
+  (the first found is used). `snesmsu1@snes`: the system draws another's
+  model (the same console). Emulators: `ra:<core>` (RetroArch) and
+  `sa:<id>` (a recipe of `emulators.txt`).
+- `tools/android/emulators.txt`: the launch recipes (ES-DE's and
+  MainUI's rules); `X7Game/system/emulators.txt` on the storage adds or
+  replaces recipes.
+- `android/emu_android.c`: the installed packages (read again after every
+  return), the intent built in C (the game as a path, a `file://` uri or
+  a storage document uri), and the wait in the background until the
+  frontend is in front again.
+
+## Settings on Android
+
+The console's daemons (x7-hwmon) write state files the pages read; the
+app writes the same files from Android's data, so the pages stay the
+console's:
+
+- **Display** (`android/display_android.c`): brightness and Auto-sleep
+  are Android's brightness and screen timeout (Modify system settings is
+  asked the first time). Auto-dim is gone (Android dims by itself).
+  Light / Dark / **System** (follows Android's dark mode, live).
+- **Battery** (`android/hwmon_android.c`): the state, the 24-hour log and
+  the use per app, from Android's battery broadcast.
+- **Storage**: the card is the device's storage (`/share` is its root;
+  the frontend's own files are `X7Game/system`). Categories: Games
+  `roms/`, Saves `saves/` and `RetroArch/`, Photos `screenshots/`,
+  `DCIM/`, `Pictures/`, Music, Movies, Books, BIOS `bios/`, System
+  `X7Game/`, the rest Other.
+- **System**: Home screen, Storage access, Swap A and B, the Game
+  Switcher (Home button), Android settings; Time & date and Developer
+  options open Android's own pages. The console-only rows are gone.
+- **About**: the device, the app's version, Android's release, the
+  storage.
+
 ## The plan
 
-1. **Platform** - done: the activity, the window, buttons, touch basics,
-   sound, the paths, the assets, the storage permission.
-2. **Systems and emulators** - MainUI's systems with X7 Game's folder
-   names; the emulators of the owner's list started by Android intents
-   (RetroArch and its cores, the standalone emulators).
-3. **Touch everywhere** - every page used directly by the finger.
-4. **Settings for Android** - Battery, Storage and Memory on Android's
-   data; Light / Dark / System; brightness, volume, the home app, the
-   storage access, Android's own pages where they do the job.
-5. **Wide pages** - every page's body using the width.
-6. **Models** - a console and its media for every system without one,
-   following `assets/models/README.md`, two models at a time.
+1. **Platform** - done.
+2. **Systems and emulators** - done; recipes for Azahar-rf, Vita3K-Plus
+   and the Arqulation emulators' own packages wait for research.
+3. **Touch** - the hints, the tabs, the carousels, every list row (rows,
+   toggles, sliders, the theme cards). Still to do: the keyboard's keys,
+   the dialogs' buttons, the radio lists, the list views, the Apps grid,
+   the Storage and Battery pages' own parts.
+4. **Settings for Android** - Display, System, About, Storage done;
+   Battery in progress; Sound (Android's volume), Memory (what Android
+   shows of it) to check.
+5. **Apps tab** - Android's launchable apps with their icons (to do).
+6. **Wide pages** - every page's body using the width (to do).
+7. **Models** - a console and its media for every system without one,
+   one system at a time (the Nintendo 64 first).
+8. **Translations** - the new Android strings in every language.
 
 ## Building
 

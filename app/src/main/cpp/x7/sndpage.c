@@ -13,15 +13,21 @@
 #include "sndpage.h"
 #include "toast.h"
 #include "wlist.h"
+#ifdef X7_ANDROID
+#include "plat.h"
+#endif
 
 #define VOL_STEP	10
 #define POLL_MS		250	/* how often the console's volume is looked
 				   at (the "silent" line follows it) */
 
 /* the rows' ids: the volume, then 2 + an action's number */
-enum { S_VOL = 1, S_ACT = 2 };
+enum { S_VOL = 1, S_ACT = 2, S_MEDIA = 1000 };
 
 static int was_silent = -1;
+#ifdef X7_ANDROID
+static int was_media = -1;	/* Android's media volume as shown */
+#endif
 
 static void sound_build(struct page *p)
 {
@@ -32,12 +38,25 @@ static void sound_build(struct page *p)
 
 	was_silent = sfx_silent();
 	wl_begin(l, l->view_top);
+#ifdef X7_ANDROID
+	/* Android's own volume, the games' too (the volume keys move it) */
+	was_media = plat_volume_pct();
+	r = wl_slider(l, S_MEDIA, T("Media volume"), ICON_VOL3, 0, 100,
+		      VOL_STEP, was_media < 0 ? 0 : was_media);
+	snprintf(r->value, sizeof(r->value), "%d%%", was_media < 0 ? 0 :
+		 was_media);
+#endif
 	r = wl_slider(l, S_VOL, T("UI sounds"), ICON_VOL3, 0, 100, VOL_STEP,
 		      vol);
 	snprintf(r->value, sizeof(r->value), "%d%%", vol);
 	/* the buttons' volume is not the console's: say why nothing plays */
+#ifdef X7_ANDROID
+	if (was_silent)
+		wl_text(l, T("Silent while the media volume is 0"));
+#else
 	if (was_silent)
 		wl_text(l, T("Silent while the console's volume is 0"));
+#endif
 	for (id = 0; id < SFX_COUNT; id++) {
 		const char *const *opts;
 		int n;
@@ -73,6 +92,14 @@ static void sound_act(struct page *p, int ev, int id)
 	const char *const *opts;
 	int a = id - S_ACT, n;
 
+#ifdef X7_ANDROID
+	if (id == S_MEDIA) {
+		plat_set_volume_pct(r->pos);
+		was_media = r->pos;
+		sfx_preview(SFX_MOVE);	/* how loud it is now */
+		return;
+	}
+#endif
 	if (id == S_VOL) {
 		if (sfx_set_volume(r->pos))
 			set_toast(T("Could not save the setting"));
@@ -93,6 +120,11 @@ static void sound_act(struct page *p, int ev, int id)
 /* the console's volume went to 0 or came back: the page says so */
 static int sound_poll(struct page *p)
 {
+#ifdef X7_ANDROID
+	/* the volume keys moved Android's volume: the slider follows */
+	if (plat_volume_pct() != was_media)
+		return 1;
+#endif
 	return sfx_silent() != was_silent;
 }
 
