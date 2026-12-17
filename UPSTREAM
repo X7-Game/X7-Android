@@ -1,0 +1,11 @@
+X7 Game frontend, vendored from https://github.com/MarsInsanity/X7Game
+commit cbd09befeb305ff57f003dc01e192c95c42b14a5 (2026-12-16)
+
+  br2-external/package/x7-frontend/src  ->  app/src/main/cpp/x7
+  assets/{i18n,sfx,icons,models}        ->  assets/
+  tools/{frontend,i18n,models,arcade}   ->  tools/
+
+To take in later upstream work: diff upstream from this commit to the new
+one over those paths and apply it here; the Android changes are marked
+X7_ANDROID, the canvas (wide screens) GFX_X0/GFX_X1/gfx_cw, and touch
+touch_add(). Then update the commit above.

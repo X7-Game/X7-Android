@@ -1,0 +1,21 @@
+.gradle/
+build/
+app/build/
+app/.cxx/
+local.properties
+*.iml
+.idea/
+.kotlin/
+captures/
+*.keystore
+*.jks
+/out/
+__pycache__/
+# the console's test build, made in the source folder (make host)
+app/src/main/cpp/x7/*.o
+app/src/main/cpp/x7/*.d
+app/src/main/cpp/x7/i18n_data.h
+app/src/main/cpp/x7/x7-frontend-host
+# AI-tool files never belong here
+.claude/
+.opencode/

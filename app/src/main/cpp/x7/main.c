@@ -1,0 +1,842 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/*
+ * main - the "Games" page: start-up, the main loop and the frame
+ * pacing, the states and their transitions, and the buttons (the other
+ * tabs and the moves between pages are nav.c's).
+ */
+#define _GNU_SOURCE
+#include <math.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+
+#include "app.h"
+#include "bootfile.h"
+#include "cjkfont.h"
+#include "colors.h"
+#include "ease.h"
+#include "emptyhome.h"
+#include "standby.h"
+#include "fb.h"
+#include "dialog.h"
+#include "devopts.h"
+#include "frame.h"
+#include "frametime.h"
+#include "games.h"
+#include "gfx.h"
+#include "i18n.h"
+#include "ginfo.h"
+#include "input.h"
+#include "launch.h"
+#include "lift.h"
+#include "main.h"
+#include "mirror.h"
+#include "nav.h"
+#include "options.h"
+#include "overlay.h"
+#include "pinpick.h"
+#include "ripple.h"
+#include "scenes.h"
+#include "search.h"
+#include "security.h"
+#include "settings.h"
+#include "sfx.h"
+#include "switcher.h"
+#include "sysconf.h"
+#include "ui.h"
+#include "views.h"
+
+#define BROWSER		"/usr/bin/x7-browser"
+#define DIRTY_FILE	"/run/x7-data.dirty"
+#define MODELS_DIR	"/usr/share/x7game/frontend/models"
+
+volatile sig_atomic_t quit_sig;
+
+static int sec_boot_warn;	/* sec_init() could not read the file whole */
+static int sec_ready;		/* sec_init() has run */
+static int child_back;		/* the page child mode's panel came from */
+
+static void on_term(int sig)
+{
+	(void)sig;
+	quit_sig = 1;
+}
+
+/* SIGTERM/SIGHUP without SA_RESTART (glibc's signal() sets it): a
+ * waitpid() for the game must return EINTR so the request can be passed
+ * on to the emulator. poll() and usleep() in the loop cope with EINTR. */
+static void catch_term(void)
+{
+	struct sigaction sa;
+
+	memset(&sa, 0, sizeof(sa));
+	sa.sa_handler = on_term;
+	sigemptyset(&sa.sa_mask);
+	sa.sa_flags = 0;
+	sigaction(SIGTERM, &sa, NULL);
+	sigaction(SIGHUP, &sa, NULL);
+}
+
+/* The screen or the memory can't be used: give the console back (KD_TEXT,
+ * 32 bpp) and leave it to the text game list, which keeps it usable. */
+void __attribute__((noreturn)) to_browser(void)
+{
+	sysconf_flush();	/* a settings change still waiting */
+	if (sec_ready)
+		sec_play_flush();	/* the play counted so far */
+	sfx_release();
+	fb_close();
+	input_close();
+	/* The text list knows nothing of the PIN or child mode: it is never
+	 * opened while the start-up lock is on (a PIN with boot_lock=1, or a
+	 * file that cannot be read: sec_boot_lock()) or child mode is (the
+	 * review's SF1). With the start-up lock off a normal start is open,
+	 * and so is the list (the owner's decision). The text console says
+	 * the console is locked; then the frontend ends and init starts it
+	 * again (inittab: respawn), which tries the screen once more - with
+	 * the lock up first. English only: the kernel's console font has no
+	 * other script */
+	if (!sec_ready)
+		sec_init();
+#ifdef X7_ANDROID
+	/* Android has no text list to fall back to: the app ends, and
+	 * starts again from its icon (or as the home screen) */
+	fprintf(stderr, "x7fe: the screen or the memory cannot be used: the "
+		"app ends\n");
+	exit(1);
+#endif
+	if (sec_boot_lock() || sec_child_on()) {
+		int i;
+
+		/* the console's own palette, plain text, no cursor (the boot
+		 * page's may still be there when fb_open() failed early) */
+		printf("\033]R\033[0m\033[?25l\033[2J\033[H\n"
+		       "  X7 Game is locked.\n\n"
+		       "  The screen could not be started:\n"
+		       "  trying again in a few seconds.\n");
+		fflush(stdout);
+#ifdef X7_HEADLESS
+		fprintf(stderr, "x7fe: locked: no text game list\n");
+		i = 50;		/* the test does not wait */
+#else
+		i = 0;
+#endif
+		for (; i < 50 && !quit_sig; i++)
+			usleep(100000);
+		exit(0);
+	}
+#ifdef X7_HEADLESS
+	fprintf(stderr, "x7fe: the text game list (x7-browser)\n");
+#endif
+	execl(BROWSER, BROWSER, (char *)NULL);
+	_exit(127);
+}
+
+/* ------------------------------------------------------------ the clock */
+
+#ifdef X7_HEADLESS
+/* the virtual clock: main() advances it 16 ms per loop iteration */
+long long vm_now;
+
+long long now_ms(void)
+{
+	return vm_now;
+}
+#else
+long long now_ms(void)
+{
+	struct timespec ts;
+
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return ts.tv_sec * 1000LL + ts.tv_nsec / 1000000;
+}
+#endif
+
+/* ------------------------------------------------------------- the state */
+
+int state;			/* the ST_* enum of app.h */
+double trans_t;		/* s since the transition started */
+int sel_sys;			/* the shown system selected on Home */
+float scroll, scroll_target;
+int cur_sys;			/* the system opened on the Game page */
+int sel_game;			/* the game selected */
+float gscroll, gscroll_target;
+float float_a;			/* the floating amplitude envelope */
+int repair_open;
+int panel;			/* 0 none, 1 the options panel,
+					   2 the delete confirmation, 3 the
+					   cartridge colour page */
+int ui_seq;			/* bumped by every change of the
+					   panels, of the search page or
+					   of the keyboard: the full-frame
+					   rule watches it */
+
+int clock_reset;		/* a game or a repair took time: the
+					   frame clock resyncs */
+
+/* the games of the current system (built on first use, kept) */
+const struct ggame *cur_games;
+int cur_ngames;
+
+void open_system(int i)
+{
+	const struct gsystem *s = games_get(i);
+	int k;
+
+	cur_sys = i;
+	cur_ngames = 0;
+	/* the list is read the first time a system opens, and a big set takes
+	 * a while: the boot frame's line says so before the scan instead of
+	 * leaving Home looking stuck. The transition starts only once the
+	 * list is there (below) */
+	if (!games_loaded(i)) {
+		gfx_set_clip(0, 0, 640, 480);
+		gfx_fill(0, 0, 640, 480, C_BG);
+		gfx_text_center(320, 232, 16, C_INK2, T("Loading games..."));
+		fb_present(gfx_hi[0], 0, 480);
+		/* every row changed behind draw_frame()'s back */
+		prev_hy0 = 0;
+		prev_hy1 = 480;
+		force_next_full = 1;
+#ifdef X7_HEADLESS
+		/* the test harness checks this frame: it is up before the
+		 * list is read */
+		script_snapshot("loading-game");
+#endif
+	}
+	cur_games = games_list(i, &cur_ngames);
+	/* the card may have been changed while the game ran: try the
+	 * labels of the missing files again */
+	games_label_forget(i);
+	sel_game = 0;
+	gscroll = gscroll_target = 0;
+	/* the game the state file remembers is preselected when that
+	 * same system is opened */
+	if (remember_sys[0] && s && !strcmp(s->folder, remember_sys) &&
+	    remember_game[0]) {
+		for (k = 0; k < cur_ngames; k++) {
+			const char *base = strrchr(cur_games[k].file, '/');
+
+			base = base ? base + 1 : cur_games[k].file;
+			if (!strcmp(base, remember_game)) {
+				sel_game = k;
+				break;
+			}
+		}
+		gscroll = gscroll_target = (float)sel_game;
+	}
+	remember_sys[0] = remember_game[0] = 0;	/* used once */
+	letter_badge = 0;
+	state = ST_TO_GAME;
+	trans_t = 0;
+	float_a = 0;
+}
+
+/* read X7DATA: the systems and their game counts, the frontend's own
+ * choices, the last selection, and whether saves would fail (only
+ * after the repair question, if any) */
+static void load_games(void)
+{
+	const char *warn;
+
+	/* the settings first: the Hide switches (Customization) decide
+	 * what the systems count */
+	sysconf_init();
+	games_init();
+	settings_init();
+	nav_init();
+	read_state_file();
+	warn = games_share_problem();
+	if (warn)
+		set_toast(warn);
+}
+
+/* ---------------------------------------------------------- the loop */
+
+/* is something moving? the frame pacing: 60 fps while
+ * sliding (or while the toast fades, a press shows or a tile rises),
+ * 30 fps when only floating; the
+ * static pages (Home, the Game page, the Search page) pace at 30 */
+static int sliding(void)
+{
+	return (state != ST_HOME && state != ST_GAME &&
+		state != ST_SEARCH && state != ST_PAGE) ||
+		fabsf(scroll_target - scroll) > 0.002f ||
+		fabsf(gscroll_target - gscroll) > 0.002f ||
+		nav_animating() || toast_animating() || ginfo_moving() ||
+		dialog_animating() ||
+		overlay_animating() || ripple_animating() || lift_animating() ||
+		views_animating();
+}
+
+/* once the first frame is up: the CJK glyph tables are walked whole */
+static void first_frame_done(void)
+{
+	static int done;
+
+	if (!done) {
+		done = 1;
+		cjk_verify();
+	}
+}
+
+/* the transitions end: called after draw_frame() */
+static void tick_state(void)
+{
+	/* a settings change still waiting (a burst) */
+	sysconf_tick(now_ms());
+	/* the security file could not be read whole (FP-1): said once
+	 * something other than the lock is up to say it on */
+	if (sec_boot_warn && state != ST_LOCK) {
+		sec_boot_warn = 0;
+		set_toast(T("Security settings could not be read"));
+	}
+
+	/* SCAN AGAIN on the empty Games page found games: Home as at the
+	 * start (the systems and their counts are read already). Only with
+	 * Home up: nav_init() starts the tabs over, and in the middle of a
+	 * move to another tab (A, then L1 before the next frame: the move's
+	 * picture shows the busy line) the move would end on a tab nav.c no
+	 * longer has. The scan waits for Home to be back */
+	if (state == ST_HOME && emptyhome_poll()) {
+		settings_init();
+		nav_init();
+		read_state_file();
+		force_next_full = 1;
+	}
+	if (state == ST_TO_GAME && trans_t >= 0.75) {
+		state = ST_GAME;
+		trans_t = 0;
+	} else if (state == ST_TO_HOME && trans_t >= 0.65) {
+		state = ST_HOME;
+		trans_t = 0;
+	} else if (state == ST_RETURN && trans_t >= return_end()) {
+		state = ST_GAME;
+		trans_t = 0;
+		force_next_full = 1;	/* the stage frames dirtied every
+					   row: the first game-page frame
+					   must redraw in full */
+		if (launch_msg[0]) {
+			set_toast(launch_msg);
+			launch_msg[0] = 0;
+		}
+	}
+	/* the boot marker POWER left: back into its game, once the start-up
+	 * lock is passed (launch.c does nothing before) */
+	launch_boot_resume();
+	/* the Game Switcher: FN's hold on Home, its floating and slides */
+	switcher_tick(now_ms());
+}
+
+/* Child mode went off: what the Games tab shows changes, so every list,
+ * model and label goes (they are keyed by the old system indices), the
+ * systems are counted again and Home starts over, as at the start
+ * (emptyhome.c's rescan and custpage.c do the same) */
+static void games_reread(void)
+{
+	games_lists_free(-1);
+	games_models_free(-1);
+	games_label_free();
+	views_release();
+	colors_invalidate();
+	cur_games = NULL;
+	cur_ngames = 0;
+	cur_sys = sel_sys = 0;
+	scroll = scroll_target = 0;
+	games_init();
+	nav_init();
+	read_state_file();
+	force_next_full = 1;
+	ui_seq++;
+}
+
+/* the panel SELECT opens on the Games tab in child mode (docs/SECURITY.md
+ * 4): the PIN turns child mode off; B leaves it as it was */
+static void child_leave_done(int ok, void *ctx)
+{
+	(void)ctx;
+	if (ok) {
+		if (sec_child_set(0) != SEC_OK)
+			set_toast(T("Could not save the setting"));
+		games_reread();
+		child_back = ST_HOME;
+	}
+	state = child_back;
+	trans_t = 0;
+	force_next_full = 1;
+}
+
+/* SELECT on the Games tab: in child mode, the PIN panel that leaves it
+ * ("Child mode - enter PIN to leave"; wrong tries count against the same
+ * five and the same cool-down). Turning it on needs no PIN: Settings */
+static void child_leave(void)
+{
+	if (!sec_child_on())
+		return;
+	child_back = state;
+	state = ST_LOCK;
+	pinpick_lock_start(PP_LOCK_CHILD, child_leave_done, NULL);
+	force_next_full = 1;
+}
+
+/* the start-up lock is over - the PIN (child mode off), or, in child
+ * mode, the play-time lock the boot put up (the parent's "New day"):
+ * the Games page. The wheel is down by the time done() runs (pinpick.c
+ * takes it down first); nothing is loaded again - the lists were read at
+ * the boot, behind the lock */
+static void boot_lock_done(int ok, void *ctx)
+{
+	(void)ok;
+	(void)ctx;
+	state = ST_HOME;
+}
+
+/* the buttons: ignored during the transitions,
+ * the launch and the return */
+static void handle_key(int k)
+{
+	int n = games_nshown();
+
+	if (k < 0)
+		return;
+
+	/* the lock owns every button while it is up: nothing behind it -
+	 * the repair panel, the pages, the keyboard - takes one */
+	if (state == ST_LOCK) {
+		pinpick_lock_key(k);
+		return;
+	}
+
+	/* the X7DATA repair panel owns the buttons */
+	if (repair_open) {
+		int rk = repair_key(k);
+
+		if (rk == 1)
+			run_repair();
+		else if (rk == 2)
+			repair_open = 0;
+		/* now X7DATA may be read - unless the console is going
+		 * down (a SIGTERM during the repair's wait) */
+		if (!repair_open && !quit_sig)
+			load_games();
+		return;
+	}
+
+	/* the options panel and the delete confirmation own the
+	 * buttons */
+	if (panel) {
+		panel_key(k);
+		return;
+	}
+
+	/* the Search / Rename page owns the buttons */
+	if (state == ST_SEARCH) {
+		search_key(k);
+		return;
+	}
+
+	/* the Game Switcher: open over Home, it owns every button; while
+	 * FN is held on Home it watches the hold */
+	if (switcher_key(k))
+		return;
+
+	/* L1/R1 change the tab; the Apps and Settings pages and the moves
+	 * between pages have all the other buttons */
+	if (nav_key(k))
+		return;
+
+	switch (state) {
+	case ST_HOME:
+		/* the chosen view moves its own selection (views.c) */
+		if (views_key(k))
+			break;
+		/* the carousel is endless: the ends wrap round. Its sideways
+		 * keys are screen directions: right to left the next system
+		 * comes from the left (docs/RTL-PLAN.md 1.4) */
+		if (rtl_key_side(k) == K_LEFT)
+			home_move(-1);
+		else if (rtl_key_side(k) == K_RIGHT)
+			home_move(1);
+		else if (rtl_key_side(k) == K_L2)
+			home_move(-5);
+		else if (rtl_key_side(k) == K_R2)
+			home_move(5);
+		else if (k == K_A && n > 0)
+			open_system(sel_sys);
+		else if (k == K_A && n == 0)
+			emptyhome_look_again();	/* SCAN AGAIN */
+		else if (k == K_X && n > 0)
+			open_opts(1);
+		else if (k == K_START && n > 0)
+			open_search_page(1, 0, 1);
+		else if (k == K_SELECT)
+			child_leave();
+		break;
+	case ST_GAME:
+		/* the folder emptied since the count (card pulled, out of
+		 * memory): only B, never an index into an empty list */
+		if (cur_ngames <= 0 && k != K_B)
+			break;
+		if (views_key(k))
+			break;
+		/* the carousel's sideways keys as on Home */
+		if (rtl_key_side(k) == K_LEFT) {
+			if (sel_game > 0)
+				sel_game--;
+			gscroll_target = sel_game;
+		} else if (rtl_key_side(k) == K_RIGHT) {
+			if (sel_game < cur_ngames - 1)
+				sel_game++;
+			gscroll_target = sel_game;
+		} else if (k == K_UP) {
+			sel_game -= 10;
+			if (sel_game < 0)
+				sel_game = 0;
+			gscroll_target = sel_game;
+		} else if (k == K_DOWN) {
+			sel_game += 10;
+			if (sel_game >= cur_ngames)
+				sel_game = cur_ngames - 1;
+			gscroll_target = sel_game;
+		} else if (k == K_L2 || k == K_R2) {
+			/* jump by first letter (views.c, the list view's
+			 * jump too), toward the shoulder's side */
+			views_letter_jump(rtl_key_side(k) == K_R2 ? 1 : -1);
+		} else if (k == K_X) {
+			open_opts(0);
+		} else if (k == K_START && cur_ngames > 0) {
+			open_search_page(0, cur_sys, 0);
+		} else if (k == K_B) {
+			state = ST_TO_HOME;
+			trans_t = 0;
+			float_a = 0;
+		} else if (k == K_A) {
+			start_game();
+		} else if (k == K_SELECT) {
+			child_leave();
+		}
+		break;
+	default:
+		break;	/* transitions, launch and return: ignored */
+	}
+}
+
+#ifdef X7_HEADLESS
+/* the script's s<name> token (input.c): the composed frame -> PPM */
+void script_snapshot(const char *name)
+{
+	fb_snapshot(name);
+	/* the characters since the last snapshot that had no glyph */
+	fprintf(stderr, "x7fe: snapshot %s missing=%d\n", name, gfx_missing);
+	gfx_missing = 0;
+}
+#endif
+
+/* ----------------------------------------------------------- the loop */
+
+#ifdef X7_HEADLESS
+/* the test build's report, once a (virtual) second: the frames, the ones
+ * that redrew rows, the CPU they took, the whole ones; then the presents
+ * and the page flips */
+static void report_tick(int *nframes)
+{
+	static long long next_report = 1000;
+	static struct timespec c0;
+	struct timespec c1;
+	double ms;
+
+	if (!c0.tv_sec && !c0.tv_nsec)
+		clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &c0);
+	if (vm_now < next_report)
+		return;
+	clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &c1);
+	ms = (double)(c1.tv_sec - c0.tv_sec) * 1000.0 +
+	     (double)(c1.tv_nsec - c0.tv_nsec) / 1e6;
+	fprintf(stderr, "x7fe: t=%lld s: %d frames, %d redrawn, "
+		"%.2f ms CPU per frame, %d full\n", vm_now / 1000, *nframes,
+		frame_redraws, *nframes ? ms / *nframes : 0.0, frame_fulls);
+	/* a line of its own: the one above is matched to its end by the
+	 * checks */
+	fprintf(stderr, "x7fe: t=%lld s: fb %d presents, %d flips\n",
+		vm_now / 1000, fb_presents, fb_flips);
+	fb_presents = fb_flips = 0;
+	c0 = c1;
+	*nframes = 0;
+	frame_redraws = 0;
+	frame_fulls = 0;
+	next_report += 1000;
+}
+#endif
+
+/* One turn of the main loop: x7-hwmon's standby, the pad, and a frame
+ * when it is due. -1: leave; 0: in standby (no frame, no report); 1: a
+ * turn, 2: a turn that drew a frame. The console and the test build run
+ * the very same turn; the test build's clock is virtual (main.c's vm_now,
+ * 16 ms a turn), its pad a script */
+static int loop_turn(long long *next_frame, long long *last_frame)
+{
+	long long now, wait_ms;
+	int k, drew = 0;
+
+	/* x7-hwmon's standby: the console sleeps until it ends (1: a
+	 * signal woke it, see quit_sig); the test build skips the frames,
+	 * the script goes on (its keys are x7-hwmon's) */
+	k = standby_hold();
+	if (k == 1) {
+#ifdef X7_HEADLESS
+		input_poll(0);
+		if (script_done())
+			return -1;
+#endif
+		return 0;
+	}
+	if (k == 2)
+		*next_frame = 0;	/* a fresh frame clock */
+	now = now_ms();
+	if (!*next_frame) {
+		*next_frame = now;
+		*last_frame = now;
+	}
+	/* read the pad every turn, even when the frame is late: a slow
+	 * frame must not swallow the buttons */
+	wait_ms = *next_frame - now;
+	k = input_poll(wait_ms > 0 ? (int)wait_ms : 0);
+	sfx_key_begin();
+	handle_key(k);
+	/* the key's sound (what it changed tells which), the charger's */
+	sfx_turn(k);
+#ifdef X7_HEADLESS
+	if (script_done())
+		return -1;
+#endif
+	if (clock_reset) {
+		/* a game or a repair took time: the next frame starts
+		 * fresh */
+		clock_reset = 0;
+		*last_frame = *next_frame = now_ms();
+		return 1;
+	}
+	now = now_ms();
+	wait_ms = *next_frame - now;
+	if (wait_ms <= 0) {
+		frametime_begin();
+		draw_frame((double)(now - *last_frame) / 1000.0);
+		frametime_end();
+		*last_frame = now;
+		first_frame_done();
+		*next_frame = now + (sliding() ? 16 : 33);
+		tick_state();
+		if (state == ST_LAUNCH && black_done) {
+			run_game();
+			if (clock_reset) {
+				clock_reset = 0;
+				*last_frame = *next_frame = now_ms();
+			}
+		}
+		drew = 1;
+	}
+	return 1 + drew;
+}
+
+/* the main loop: 60 fps while something slides, 30 fps when only
+ * floating, the pad read in between frames; until asked to stop (or, in
+ * the test build, until the script is over) */
+static void main_loop(void)
+{
+	long long next_frame = 0, last_frame = 0;
+#ifdef X7_HEADLESS
+	int nframes = 0;
+#endif
+
+	for (;;) {
+		int r;
+
+		if (quit_sig)
+			break;
+#ifdef X7_HEADLESS
+		vm_now += 16;
+#endif
+		r = loop_turn(&next_frame, &last_frame);
+		if (r < 0)
+			break;
+#ifdef X7_HEADLESS
+		if (r == 0)
+			continue;	/* standby: no report, as before */
+		nframes += r == 2;
+		report_tick(&nframes);
+#endif
+	}
+}
+
+/* ---------------------------------------------------------------- main */
+
+int main(void)
+{
+	signal(SIGCHLD, SIG_DFL);
+	signal(SIGPIPE, SIG_IGN);
+	signal(SIGINT, SIG_IGN);
+	signal(SIGQUIT, SIG_IGN);
+	catch_term();
+#ifndef X7_HEADLESS
+	/* x7-bench stops this process while it times a core
+	 * (docs/PERF-HARNESS.md): it finds it by this file, not by name, and
+	 * checks /proc/<pid>/exe before it signals anything */
+	{
+		FILE *pf = fopen("/run/x7-frontend.pid", "we");
+
+		if (pf) {
+			fprintf(pf, "%d\n", (int)getpid());
+			fclose(pf);
+		}
+	}
+#endif
+	/* the motion curves' tables: made now, not in the first frame */
+	ease_init();
+	/* a game left by a frontend that died keeps the screen until it is
+	 * gone */
+	end_orphans();
+	/* the PIN and the play time: from the boot partition, before the
+	 * data card is touched and before anything can open the text list
+	 * (to_browser() refuses it while a PIN or child mode is set) - a
+	 * PIN set means the lock is up before anything else
+	 * (docs/SECURITY.md) */
+	if (sec_init() < 0) {
+		/* the lines that parse are used (a PIN among them still
+		 * locks below); the toast says it once the lock is down.
+		 * Deleting the file on a PC is the recovery (4.2) */
+		fprintf(stderr, "x7-frontend: the security file could not be "
+			"read whole\n");
+		sec_boot_warn = 1;
+	}
+	sec_ready = 1;
+	/* a card that already had a PIN when the shell was closed on a
+	 * first PIN (the promise docs/SECURITY.md makes, and the scripts'
+	 * child-mode check): the shell is closed once at this start, and
+	 * the marker beside the devopts file says it was done - a later
+	 * start may open it again (the toggle asks for the PIN). An
+	 * unreadable security file counts as having a PIN (sec_pin_set),
+	 * so the shell stays closed */
+	if (sec_pin_set()) {
+		char buf[16];
+
+		if (bootfile_read("/boot/x7game/usb-shell-off", buf,
+				  sizeof(buf)) < 0 &&
+		    devopts_set(DEVOPT_USB_SHELL, 0) == 0)
+			bootfile_write("/boot/x7game/usb-shell-off", "off\n");
+	}
+
+	/* no usable screen, or no models: the text list keeps the
+	 * console usable */
+	if (fb_open())
+		to_browser();
+	{
+		char path[600];
+
+		path_of(path, sizeof(path), MODELS_DIR);
+		if (access(path, R_OK))
+			to_browser();
+	}
+	if (gfx_alloc())
+		to_browser();
+	/* the page colour at once: the boot log would otherwise stay frozen
+	 * on screen while the card is read and the pad comes up. The
+	 * loading line goes up with it: reading the card and the lists
+	 * takes a moment on a big set, and the screen must not look
+	 * stuck. The theme comes from its copy on the boot partition:
+	 * X7DATA, where the setting is, is not read yet */
+	theme_boot();
+	/* the language too, from its copy; the Chinese and Japanese glyphs
+	 * are mapped from their files first */
+	cjk_open();
+	i18n_boot();
+	/* The start-up lock (read above), before anything else:
+	 *  - "Lock at start-up" on (a PIN; a file from before the switch:
+	 *    any PIN) with child mode off: the PIN wheel. Off, the PIN stays
+	 *    and guards what it guards, but the console starts open;
+	 *  - child mode on: no PIN at start-up - the console is the child's
+	 *    and boots into child mode; the PIN only leaves it (SELECT) and
+	 *    guards what it guarded. A used-up allowance is the play-time
+	 *    lock screen at once;
+	 *  - a security file that cannot be read: its own lock screen, as
+	 *    whether child mode is on cannot be known (fail-closed) */
+	if (sec_unreadable() || (sec_boot_lock() && !sec_child_on())) {
+		state = ST_LOCK;
+		pinpick_lock_start(PP_LOCK_BOOT, boot_lock_done, NULL);
+	} else if (sec_limit_locked()) {
+		state = ST_LOCK;
+		pinpick_lock_start(PP_LOCK_PLAY, boot_lock_done, NULL);
+	}
+	gfx_set_clip(0, 0, 640, 480);
+	gfx_fill(0, 0, 640, 480, C_BG);
+	gfx_text_center(320, 232, 16, C_INK2, T("Loading games..."));
+	fb_present(gfx_hi[0], 0, 480);
+#ifdef X7_HEADLESS
+	/* the test harness checks this frame: the loading line is up
+	 * before the card is read */
+	script_snapshot("boot");
+#endif
+	input_open(3000);
+	{
+		char path[600];
+
+		/* X7DATA was not closed cleanly: ask before reading it (as
+		 * x7-browser does); the games are read once it is answered */
+		path_of(path, sizeof(path), DIRTY_FILE);
+		if (!access(path, F_OK))
+			repair_open = 1;
+		else
+			load_games();
+	}
+
+#ifdef X7_HEADLESS
+	/* the test build: the virtual clock advances 16 ms per
+	 * loop iteration, input_poll() runs one script token per
+	 * iteration, and the frame pacing mirrors the device */
+	full_dirty = getenv("X7FE_FULLDIRTY") != NULL;
+	if (getenv("X7FE_I18N_DUMP")) {
+		/* the test build says what the plural rules give, in every
+		 * language, and the language it then goes back to */
+		static const int ns[] = { 0, 1, 2, 3, 4, 5, 11, 12, 21, 22,
+					  25, 101, 111 };
+		int was = i18n_current(), l;
+		size_t i;
+
+		for (l = 0; l < i18n_count(); l++) {
+			char b[160];
+
+			i18n_set(l);
+			for (i = 0; i < sizeof(ns) / sizeof(ns[0]); i++) {
+				snprintf(b, sizeof(b),
+					 i18n_ntr("%d games", ns[i]), ns[i]);
+				fprintf(stderr, "x7fe: i18n %s %d %s\n",
+					i18n_id(l), ns[i], b);
+			}
+			fprintf(stderr, "x7fe: i18n %s T Settings=%s\n",
+				i18n_id(l), T("Settings"));
+		}
+		i18n_set(was);
+	}
+	if (getenv("X7FE_EASE_DUMP")) {
+		/* the test build says what the motion curves give */
+		static const char *const names[EASE_COUNT] = {
+			"fosi", "losi", "foli" };
+		int c, i;
+
+		for (c = 0; c < EASE_COUNT; c++)
+			for (i = 0; i <= 20; i++)
+				fprintf(stderr, "x7fe: ease %s %.2f %.5f\n",
+					names[c], i / 20.0,
+					(double)ease(c, i / 20.0f));
+	}
+#endif
+	main_loop();
+
+	sysconf_flush();	/* a settings change still waiting */
+	sec_play_flush();	/* the play counted since the last write */
+	sfx_release();
+	fb_close();
+	return 0;
+}

@@ -1,0 +1,27 @@
+# English plural forms: the keys the C code passes to i18n_ntr(), with
+# their singular and plural ("one | other"). Every other English string is
+# its own key and has no line here. A key of this file is a plural in
+# every language (tools/i18n/gen.py, check.py).
+# key	one | other
+%d Games	1 Game | %d Games
+%d games	1 game | %d games
+You are now %d steps away from being a developer	You are now 1 step away from being a developer | You are now %d steps away from being a developer
+%d files	1 file | %d files
+%d saves	1 save | %d saves
+%d save states	1 save state | %d save states
+%d old save state deleted: %s freed	%d old save state deleted: %s freed | %d old save states deleted: %s freed
+RetroArch's cache and logs go: %d file, %s. They are made again when needed. Thumbnails, saves, save states and settings stay.	RetroArch's cache and logs go: %d file, %s. They are made again when needed. Thumbnails, saves, save states and settings stay. | RetroArch's cache and logs go: %d files, %s. They are made again when needed. Thumbnails, saves, save states and settings stay.
+For every game the newest %d save states stay and the older ones go: %d file, %s. Saves and child mode's saves stay.	For every game the newest %d save states stay and the older ones go: %d file, %s. Saves and child mode's saves stay. | For every game the newest %d save states stay and the older ones go: %d files, %s. Saves and child mode's saves stay.
+"%s": its %d save state goes (%s). The game, its saves and child mode's saves stay.	"%s": its %d save state goes (%s). The game, its saves and child mode's saves stay. | "%s": its %d save states go (%s). The game, its saves and child mode's saves stay.
+"%s": the game file, its picture and %d save file or save state (%s) are removed from X7DATA. Child mode's saves stay. This cannot be undone.	"%s": the game file, its picture and %d save file or save state (%s) are removed from X7DATA. Child mode's saves stay. This cannot be undone. | "%s": the game file, its picture and %d save files and save states (%s) are removed from X7DATA. Child mode's saves stay. This cannot be undone.
+"%s": the game's folder with all its discs, its picture and %d save file or save state (%s) are removed from X7DATA. Child mode's saves stay. This cannot be undone.	"%s": the game's folder with all its discs, its picture and %d save file or save state (%s) are removed from X7DATA. Child mode's saves stay. This cannot be undone. | "%s": the game's folder with all its discs, its picture and %d save files and save states (%s) are removed from X7DATA. Child mode's saves stay. This cannot be undone.
+"%s": its %d child mode save goes (%s). Its save states, the game and the saves made outside child mode stay. This cannot be undone.	"%s": its %d child mode save goes (%s). Its save states, the game and the saves made outside child mode stay. This cannot be undone. | "%s": its %d child mode saves go (%s). Its save states, the game and the saves made outside child mode stay. This cannot be undone.
+"%s": its %d child mode save state goes (%s). Its saves, the game and the saves made outside child mode stay. This cannot be undone.	"%s": its %d child mode save state goes (%s). Its saves, the game and the saves made outside child mode stay. This cannot be undone. | "%s": its %d child mode save states go (%s). Its saves, the game and the saves made outside child mode stay. This cannot be undone.
+Every file in X7DATA/saves-child goes: %d file, %s (child mode's saves, save states and screenshots). The folder stays; the folders in it go once empty. Saves made outside child mode stay. This cannot be undone.	Every file in X7DATA/saves-child goes: %d file, %s (child mode's saves, save states and screenshots). The folder stays; the folders in it go once empty. Saves made outside child mode stay. This cannot be undone. | Every file in X7DATA/saves-child goes: %d files, %s (child mode's saves, save states and screenshots). The folder stays; the folders in it go once empty. Saves made outside child mode stay. This cannot be undone.
+PIN, %d digits	PIN, 1 digit | PIN, %d digits
+%d kernel threads	%d kernel thread | %d kernel threads
+%d processes	%d process | %d processes
+"%s": the game's own file, its CD tracks and its picture are removed from X7DATA, with %d save file or save state (%s). The rest of its folder, with its other games, stays. Child mode's saves stay. This cannot be undone.	"%s": the game's own file, its CD tracks and its picture are removed from X7DATA, with %d save file or save state (%s). The rest of its folder, with its other games, stays. Child mode's saves stay. This cannot be undone. | "%s": the game's own file, its CD tracks and its picture are removed from X7DATA, with %d save files and save states (%s). The rest of its folder, with its other games, stays. Child mode's saves stay. This cannot be undone.
+%d days ago	1 day ago | %d days ago
+%d minutes ago	1 minute ago | %d minutes ago
+%d hours ago	1 hour ago | %d hours ago

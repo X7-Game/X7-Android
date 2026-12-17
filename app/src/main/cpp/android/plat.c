@@ -1,0 +1,843 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/*
+ * plat - see plat.h: the activity (native_app_glue), its life, the paths,
+ * the assets and the Android services.
+ */
+#define _GNU_SOURCE
+#include <android/asset_manager.h>
+#include <android/configuration.h>
+#include <android/log.h>
+#include <android/native_activity.h>
+#include <android_native_app_glue.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <pthread.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include "jnu.h"
+#include "plat.h"
+
+#define TAG	"X7Game"
+
+/* the frontend's main() (main.c, built with -Dmain=x7_main) and its stop
+ * flag */
+extern int x7_main(void);
+extern volatile int quit_sig;
+/* input_android.c: the glue's input callback */
+extern int32_t input_android_event(struct android_app *app, AInputEvent *ev);
+extern void input_android_reset(void);
+
+struct android_app *plat_app;
+unsigned plat_window_gen;
+
+static int resumed, focused, have_window;
+static int win_w, win_h;
+static char files_dir[512], cache_dir[512], storage_dir[512];
+static int sdk_int;
+
+/* ---------------------------------------------------------------- log */
+
+void plat_log(const char *fmt, ...)
+{
+	va_list ap;
+
+	va_start(ap, fmt);
+	__android_log_vprint(ANDROID_LOG_INFO, TAG, fmt, ap);
+	va_end(ap);
+}
+
+/* the frontend says what it does on stderr (as on the console): a pipe
+ * into logcat, a line at a time */
+static int log_pipe[2] = { -1, -1 };
+
+static void *log_reader(void *arg)
+{
+	char buf[1024];
+	size_t have = 0;
+
+	(void)arg;
+	for (;;) {
+		ssize_t r = read(log_pipe[0], buf + have, sizeof(buf) - 1 - have);
+		char *nl;
+
+		if (r <= 0)
+			break;
+		have += (size_t)r;
+		buf[have] = 0;
+		while ((nl = memchr(buf, '\n', have))) {
+			*nl = 0;
+			__android_log_write(ANDROID_LOG_INFO, TAG, buf);
+			have -= (size_t)(nl + 1 - buf);
+			memmove(buf, nl + 1, have);
+		}
+		if (have == sizeof(buf) - 1) {	/* a line too long: as is */
+			buf[have] = 0;
+			__android_log_write(ANDROID_LOG_INFO, TAG, buf);
+			have = 0;
+		}
+	}
+	return NULL;
+}
+
+static void stderr_to_log(void)
+{
+	pthread_t t;
+
+	if (pipe(log_pipe))
+		return;
+	dup2(log_pipe[1], 2);
+	setvbuf(stderr, NULL, _IOLBF, 0);
+	if (pthread_create(&t, NULL, log_reader, NULL) == 0)
+		pthread_detach(t);
+}
+
+/* -------------------------------------------------------- the UI thread */
+
+/* Hide the status and navigation bars (a swipe shows them for a while).
+ * View calls must run on the activity's own thread: this is called from
+ * the callbacks below, which do (activity->env is that thread's). */
+static void immersive(ANativeActivity *a)
+{
+	JNIEnv *e = a->env;
+	jclass ac, wc, vc;
+	jobject win, decor;
+	jmethodID m;
+
+	if ((*e)->PushLocalFrame(e, 16))
+		return;
+	ac = (*e)->GetObjectClass(e, a->clazz);
+	m = (*e)->GetMethodID(e, ac, "getWindow", "()Landroid/view/Window;");
+	win = m ? (*e)->CallObjectMethod(e, a->clazz, m) : NULL;
+	if ((*e)->ExceptionCheck(e) || !win)
+		goto out;
+	wc = (*e)->GetObjectClass(e, win);
+	if (a->sdkVersion >= 30) {
+		jclass tc = (*e)->FindClass(e, "android/view/WindowInsets$Type");
+		jmethodID sb = tc ? (*e)->GetStaticMethodID(e, tc, "systemBars",
+							   "()I") : NULL;
+		jobject ctl;
+		jclass cc;
+		int types;
+
+		m = (*e)->GetMethodID(e, wc, "getInsetsController",
+				      "()Landroid/view/WindowInsetsController;");
+		ctl = m ? (*e)->CallObjectMethod(e, win, m) : NULL;
+		if ((*e)->ExceptionCheck(e) || !ctl || !sb)
+			goto out;
+		types = (*e)->CallStaticIntMethod(e, tc, sb);
+		cc = (*e)->GetObjectClass(e, ctl);
+		m = (*e)->GetMethodID(e, cc, "setSystemBarsBehavior", "(I)V");
+		if (m)	/* BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE */
+			(*e)->CallVoidMethod(e, ctl, m, 2);
+		m = (*e)->GetMethodID(e, cc, "hide", "(I)V");
+		if (m)
+			(*e)->CallVoidMethod(e, ctl, m, types);
+	} else {
+		m = (*e)->GetMethodID(e, wc, "getDecorView",
+				      "()Landroid/view/View;");
+		decor = m ? (*e)->CallObjectMethod(e, win, m) : NULL;
+		if ((*e)->ExceptionCheck(e) || !decor)
+			goto out;
+		vc = (*e)->GetObjectClass(e, decor);
+		m = (*e)->GetMethodID(e, vc, "setSystemUiVisibility", "(I)V");
+		/* IMMERSIVE_STICKY | FULLSCREEN | HIDE_NAVIGATION |
+		 * LAYOUT_FULLSCREEN | LAYOUT_HIDE_NAVIGATION | LAYOUT_STABLE */
+		if (m)
+			(*e)->CallVoidMethod(e, decor, m, 0x1706);
+	}
+out:
+	if ((*e)->ExceptionCheck(e)) {
+		(*e)->ExceptionDescribe(e);
+		(*e)->ExceptionClear(e);
+	}
+	(*e)->PopLocalFrame(e, NULL);
+}
+
+/* the glue's own callbacks, wrapped: the bars go again whenever the
+ * activity comes back or gets the focus */
+static void (*glue_on_resume)(ANativeActivity *a);
+static void (*glue_on_focus)(ANativeActivity *a, int focused);
+
+static void on_resume_ui(ANativeActivity *a)
+{
+	immersive(a);
+	glue_on_resume(a);
+}
+
+static void on_focus_ui(ANativeActivity *a, int f)
+{
+	if (f)
+		immersive(a);
+	glue_on_focus(a, f);
+}
+
+/* native_app_glue's entry point, renamed when it is compiled
+ * (CMakeLists.txt): ours calls it, then wraps two of its callbacks */
+extern void glue_ANativeActivity_onCreate(ANativeActivity *a, void *state,
+					  size_t len);
+
+JNIEXPORT void ANativeActivity_onCreate(ANativeActivity *a, void *state,
+					size_t len)
+{
+	glue_ANativeActivity_onCreate(a, state, len);
+	glue_on_resume = a->callbacks->onResume;
+	glue_on_focus = a->callbacks->onWindowFocusChanged;
+	a->callbacks->onResume = on_resume_ui;
+	a->callbacks->onWindowFocusChanged = on_focus_ui;
+}
+
+/* ------------------------------------------------------- the activity */
+
+int plat_visible(void)
+{
+	return resumed && have_window;
+}
+
+void plat_window_size(int *w, int *h)
+{
+	*w = have_window ? win_w : 0;
+	*h = have_window ? win_h : 0;
+}
+
+/* fb_android.c: the window came or went, or changed its size */
+extern void fb_android_window(ANativeWindow *w);
+
+static void window_changed(void)
+{
+	ANativeWindow *w = have_window ? plat_app->window : NULL;
+
+	if (w) {
+		win_w = ANativeWindow_getWidth(w);
+		win_h = ANativeWindow_getHeight(w);
+	}
+	plat_window_gen++;
+	fb_android_window(w);
+}
+
+static void on_cmd(struct android_app *app, int32_t cmd)
+{
+	switch (cmd) {
+	case APP_CMD_INIT_WINDOW:
+		have_window = app->window != NULL;
+		window_changed();
+		break;
+	case APP_CMD_TERM_WINDOW:
+		have_window = 0;
+		window_changed();
+		break;
+	case APP_CMD_WINDOW_RESIZED:
+	case APP_CMD_CONTENT_RECT_CHANGED:
+	case APP_CMD_CONFIG_CHANGED:
+		if (have_window && app->window &&
+		    (ANativeWindow_getWidth(app->window) != win_w ||
+		     ANativeWindow_getHeight(app->window) != win_h))
+			window_changed();
+		else
+			plat_window_gen++;	/* night mode etc.: redraw */
+		break;
+	case APP_CMD_RESUME:
+		resumed = 1;
+		plat_window_gen++;
+		break;
+	case APP_CMD_PAUSE:
+		resumed = 0;
+		input_android_reset();
+		break;
+	case APP_CMD_GAINED_FOCUS:
+		focused = 1;
+		break;
+	case APP_CMD_LOST_FOCUS:
+		focused = 0;
+		input_android_reset();
+		break;
+	case APP_CMD_DESTROY:
+		quit_sig = 1;
+		break;
+	default:
+		break;
+	}
+}
+
+int plat_pump(int timeout_ms)
+{
+	int any = 0;
+
+	for (;;) {
+		struct android_poll_source *src = NULL;
+		int events, id;
+
+		id = ALooper_pollOnce(any ? 0 : timeout_ms, NULL, &events,
+				      (void **)&src);
+		if (id < 0)	/* timeout, wake, or nothing left */
+			break;
+		any = 1;
+		if (src)
+			src->process(plat_app, src);
+		if (plat_app->destroyRequested)
+			quit_sig = 1;
+	}
+	return any;
+}
+
+/* ------------------------------------------------------------ the paths */
+
+const char *plat_files_dir(void) { return files_dir; }
+const char *plat_cache_dir(void) { return cache_dir; }
+const char *plat_storage_dir(void) { return storage_dir; }
+
+static int starts(const char *s, const char *prefix, const char **rest)
+{
+	size_t n = strlen(prefix);
+
+	if (strncmp(s, prefix, n) || (s[n] && s[n] != '/'))
+		return 0;
+	*rest = s + n;
+	return 1;
+}
+
+void plat_path(char *dst, size_t n, const char *path)
+{
+	const char *r;
+
+	if (starts(path, "/share/roms", &r))
+		snprintf(dst, n, "%s/roms%s", storage_dir, r);
+	else if (starts(path, "/share", &r))
+		snprintf(dst, n, "%s/X7Game%s", storage_dir, r);
+	else if (starts(path, "/usr/share/x7game", &r))
+		snprintf(dst, n, "%s/usr%s", files_dir, r);
+	else if (starts(path, "/run", &r))
+		snprintf(dst, n, "%s/run%s", cache_dir, r);
+	else if (starts(path, "/tmp", &r))
+		snprintf(dst, n, "%s/tmp%s", cache_dir, r);
+	else if (starts(path, "/boot", &r))
+		snprintf(dst, n, "%s/boot%s", files_dir, r);
+	else
+		snprintf(dst, n, "%s", path);
+}
+
+/* mkdir -p */
+static void mkdirs(const char *path)
+{
+	char p[600];
+	char *s;
+
+	snprintf(p, sizeof(p), "%s", path);
+	for (s = p + 1; *s; s++) {
+		if (*s != '/')
+			continue;
+		*s = 0;
+		mkdir(p, 0755);
+		*s = '/';
+	}
+	mkdir(p, 0755);
+}
+
+/* the external storage's root (Environment.getExternalStorageDirectory) */
+static void find_storage(JNIEnv *e)
+{
+	jclass c = jnu_class(e, "android/os/Environment");
+	jmethodID m = jnu_smethod(e, c, "getExternalStorageDirectory",
+				  "()Ljava/io/File;");
+	jobject f = m ? (*e)->CallStaticObjectMethod(e, c, m) : NULL;
+
+	snprintf(storage_dir, sizeof(storage_dir), "/storage/emulated/0");
+	if (!jnu_fail(e, "storage") && f) {
+		jclass fc = (*e)->GetObjectClass(e, f);
+		jmethodID p = jnu_method(e, fc, "getAbsolutePath",
+					 "()Ljava/lang/String;");
+		jstring s = p ? (*e)->CallObjectMethod(e, f, p) : NULL;
+
+		if (!jnu_fail(e, "storage path") && s)
+			jnu_cstr(e, s, storage_dir, sizeof(storage_dir));
+	}
+}
+
+/* ------------------------------------------------------------ the assets */
+
+/* The APK's assets/x7/ (the models, the sounds, the licences) into
+ * files/usr once per build: index.txt lists them, its first line is the
+ * build's stamp. The glyph tables (x7f/) stay in the APK, stored
+ * uncompressed, and are mapped from it (plat_asset_mmap). */
+static void extract_assets(void)
+{
+	AAssetManager *am = plat_app->activity->assetManager;
+	AAsset *idx = AAssetManager_open(am, "x7/index.txt", AASSET_MODE_BUFFER);
+	char stamp_path[600], have[128] = "", *list, *line, *save = NULL;
+	const char *buf;
+	size_t len;
+	FILE *f;
+	int n = 0;
+
+	if (!idx) {
+		plat_log("assets: no index");
+		return;
+	}
+	len = (size_t)AAsset_getLength(idx);
+	buf = AAsset_getBuffer(idx);
+	list = buf ? strndup(buf, len) : NULL;
+	AAsset_close(idx);
+	if (!list)
+		return;
+	snprintf(stamp_path, sizeof(stamp_path), "%s/usr/.stamp", files_dir);
+	f = fopen(stamp_path, "re");
+	if (f) {
+		if (!fgets(have, sizeof(have), f))
+			have[0] = 0;
+		fclose(f);
+	}
+	line = strtok_r(list, "\n", &save);
+	if (!line || !strncmp(have, line, strlen(line))) {
+		free(list);	/* this build's are there */
+		return;
+	}
+	plat_log("assets: extracting %s", line);
+	{
+		char stamp[128];
+
+		snprintf(stamp, sizeof(stamp), "%s\n", line);
+		while ((line = strtok_r(NULL, "\n", &save))) {
+			char src[400], dst[600], dir[600], *sl;
+			AAsset *a;
+
+			snprintf(src, sizeof(src), "x7/%s", line);
+			snprintf(dst, sizeof(dst), "%s/usr/%s", files_dir, line);
+			snprintf(dir, sizeof(dir), "%s", dst);
+			sl = strrchr(dir, '/');
+			if (sl) {
+				*sl = 0;
+				mkdirs(dir);
+			}
+			a = AAssetManager_open(am, src, AASSET_MODE_STREAMING);
+			if (!a)
+				continue;
+			f = fopen(dst, "we");
+			if (f) {
+				char b[16384];
+				int r;
+
+				while ((r = AAsset_read(a, b, sizeof(b))) > 0)
+					fwrite(b, 1, (size_t)r, f);
+				fclose(f);
+				n++;
+			}
+			AAsset_close(a);
+		}
+		f = fopen(stamp_path, "we");
+		if (f) {
+			fputs(stamp, f);
+			fclose(f);
+		}
+	}
+	plat_log("assets: %d files", n);
+	free(list);
+}
+
+const void *plat_asset_mmap(const char *name, size_t *len)
+{
+	AAssetManager *am = plat_app->activity->assetManager;
+	AAsset *a = AAssetManager_open(am, name, AASSET_MODE_RANDOM);
+	off64_t start, length;
+	long pg = sysconf(_SC_PAGESIZE);
+	off64_t base;
+	void *m;
+	int fd;
+
+	if (!a)
+		return NULL;
+	fd = AAsset_openFileDescriptor64(a, &start, &length);
+	AAsset_close(a);
+	if (fd < 0)	/* compressed in the APK: never mapped */
+		return NULL;
+	base = start & ~((off64_t)pg - 1);
+	m = mmap(NULL, (size_t)(length + (start - base)), PROT_READ,
+		 MAP_PRIVATE, fd, base);
+	close(fd);
+	if (m == MAP_FAILED)
+		return NULL;
+	*len = (size_t)length;
+	return (const char *)m + (start - base);
+}
+
+void plat_asset_munmap(const void *p, size_t len)
+{
+	long pg = sysconf(_SC_PAGESIZE);
+	uintptr_t a = (uintptr_t)p & ~((uintptr_t)pg - 1);
+
+	munmap((void *)a, len + ((uintptr_t)p - a));
+}
+
+/* ---------------------------------------------------------- the services */
+
+int plat_sdk(void)
+{
+	return sdk_int;
+}
+
+int plat_night(void)
+{
+	return plat_app && AConfiguration_getUiModeNight(plat_app->config) ==
+		ACONFIGURATION_UI_MODE_NIGHT_YES;
+}
+
+/* the package name */
+static void package_name(JNIEnv *e, char *dst, size_t n)
+{
+	jclass c = jnu_class(e, "android/content/Context");
+	jmethodID m = jnu_method(e, c, "getPackageName", "()Ljava/lang/String;");
+	jstring s = m ? (*e)->CallObjectMethod(e, jnu_activity(), m) : NULL;
+
+	if (jnu_fail(e, "getPackageName") || jnu_cstr(e, s, dst, n))
+		snprintf(dst, n, "io.github.x7game");
+}
+
+int plat_open_settings(const char *action, int pkg_data)
+{
+	JNIEnv *e = jnu_env();
+	jclass ic;
+	jmethodID ctor, setd, flags;
+	jobject in;
+	int rc = -1;
+
+	if (!e || jnu_frame(e, 16))
+		return -1;
+	ic = jnu_class(e, "android/content/Intent");
+	ctor = jnu_method(e, ic, "<init>", "(Ljava/lang/String;)V");
+	setd = jnu_method(e, ic, "setData",
+			  "(Landroid/net/Uri;)Landroid/content/Intent;");
+	flags = jnu_method(e, ic, "addFlags", "(I)Landroid/content/Intent;");
+	if (ctor && setd && flags) {
+		in = (*e)->NewObject(e, ic, ctor, jnu_str(e, action));
+		if (!jnu_fail(e, "Intent") && in) {
+			if (pkg_data) {
+				char pkg[128], uri[160];
+
+				package_name(e, pkg, sizeof(pkg));
+				snprintf(uri, sizeof(uri), "package:%s", pkg);
+				(*e)->CallObjectMethod(e, in, setd,
+						       jnu_uri(e, uri));
+			}
+			/* FLAG_ACTIVITY_NEW_TASK */
+			(*e)->CallObjectMethod(e, in, flags, 0x10000000);
+			if (!jnu_fail(e, "intent"))
+				rc = jnu_start(e, in);
+		}
+	}
+	jnu_unframe(e);
+	return rc;
+}
+
+int plat_storage_ok(void)
+{
+	JNIEnv *e = jnu_env();
+	int ok = 0;
+
+	if (!e || jnu_frame(e, 8))
+		return 0;
+	if (sdk_int >= 30) {
+		jclass c = jnu_class(e, "android/os/Environment");
+		jmethodID m = jnu_smethod(e, c, "isExternalStorageManager",
+					  "()Z");
+
+		ok = m && (*e)->CallStaticBooleanMethod(e, c, m);
+		if (jnu_fail(e, "isExternalStorageManager"))
+			ok = 0;
+	} else {
+		jclass c = jnu_class(e, "android/content/Context");
+		jmethodID m = jnu_method(e, c, "checkSelfPermission",
+					 "(Ljava/lang/String;)I");
+
+		ok = m && (*e)->CallIntMethod(e, jnu_activity(), m,
+			jnu_str(e, "android.permission.WRITE_EXTERNAL_STORAGE"))
+			== 0;
+		if (jnu_fail(e, "checkSelfPermission"))
+			ok = 0;
+	}
+	jnu_unframe(e);
+	return ok;
+}
+
+void plat_storage_ask(void)
+{
+	JNIEnv *e;
+
+	if (sdk_int >= 30) {
+		if (plat_open_settings(
+			"android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION",
+			1))
+			plat_open_settings(
+				"android.settings.MANAGE_ALL_FILES_ACCESS_PERMISSION",
+				0);
+		return;
+	}
+	e = jnu_env();
+	if (!e || jnu_frame(e, 8))
+		return;
+	{
+		jclass sc = jnu_class(e, "java/lang/String");
+		jobjectArray arr = sc ? (*e)->NewObjectArray(e, 2, sc, NULL) : NULL;
+		jclass ac = jnu_class(e, "android/app/Activity");
+		jmethodID m = jnu_method(e, ac, "requestPermissions",
+					 "([Ljava/lang/String;I)V");
+
+		if (arr && m) {
+			(*e)->SetObjectArrayElement(e, arr, 0, jnu_str(e,
+				"android.permission.READ_EXTERNAL_STORAGE"));
+			(*e)->SetObjectArrayElement(e, arr, 1, jnu_str(e,
+				"android.permission.WRITE_EXTERNAL_STORAGE"));
+			(*e)->CallVoidMethod(e, jnu_activity(), m, arr, 1);
+			jnu_fail(e, "requestPermissions");
+		}
+	}
+	jnu_unframe(e);
+}
+
+/* AudioManager's STREAM_MUSIC */
+int plat_volume_pct(void)
+{
+	JNIEnv *e = jnu_env();
+	jobject am;
+	jclass c;
+	jmethodID gv, gm;
+	int v = -1, mx;
+
+	if (!e || jnu_frame(e, 8))
+		return -1;
+	am = jnu_service(e, "audio");
+	c = am ? (*e)->GetObjectClass(e, am) : NULL;
+	gv = jnu_method(e, c, "getStreamVolume", "(I)I");
+	gm = jnu_method(e, c, "getStreamMaxVolume", "(I)I");
+	if (gv && gm) {
+		mx = (*e)->CallIntMethod(e, am, gm, 3);
+		v = (*e)->CallIntMethod(e, am, gv, 3);
+		if (jnu_fail(e, "volume") || mx <= 0)
+			v = -1;
+		else
+			v = (v * 100 + mx / 2) / mx;
+	}
+	jnu_unframe(e);
+	return v;
+}
+
+void plat_set_volume_pct(int pct)
+{
+	JNIEnv *e = jnu_env();
+	jobject am;
+	jclass c;
+	jmethodID sv, gm;
+
+	if (!e || jnu_frame(e, 8))
+		return;
+	am = jnu_service(e, "audio");
+	c = am ? (*e)->GetObjectClass(e, am) : NULL;
+	sv = jnu_method(e, c, "setStreamVolume", "(III)V");
+	gm = jnu_method(e, c, "getStreamMaxVolume", "(I)I");
+	if (sv && gm) {
+		int mx = (*e)->CallIntMethod(e, am, gm, 3);
+
+		if (!jnu_fail(e, "max volume") && mx > 0) {
+			pct = pct < 0 ? 0 : pct > 100 ? 100 : pct;
+			(*e)->CallVoidMethod(e, am, sv, 3,
+					     (pct * mx + 50) / 100, 0);
+			jnu_fail(e, "setStreamVolume");
+		}
+	}
+	jnu_unframe(e);
+}
+
+/* Settings.System's screen_brightness (0..255) and its mode */
+static int settings_int(JNIEnv *e, const char *name, int def)
+{
+	jclass c = jnu_class(e, "android/provider/Settings$System");
+	jmethodID m = jnu_smethod(e, c, "getInt",
+		"(Landroid/content/ContentResolver;Ljava/lang/String;I)I");
+	int v = def;
+
+	if (m) {
+		v = (*e)->CallStaticIntMethod(e, c, m, jnu_resolver(e),
+					      jnu_str(e, name), def);
+		if (jnu_fail(e, name))
+			v = def;
+	}
+	return v;
+}
+
+int plat_brightness_pct(void)
+{
+	JNIEnv *e = jnu_env();
+	int v = -1;
+
+	if (!e || jnu_frame(e, 16))
+		return -1;
+	if (settings_int(e, "screen_brightness_mode", 0) == 1)
+		v = -1;
+	else {
+		v = settings_int(e, "screen_brightness", -1);
+		v = v < 0 ? -1 : (v * 100 + 127) / 255;
+	}
+	jnu_unframe(e);
+	return v;
+}
+
+int plat_set_brightness_pct(int pct)
+{
+	JNIEnv *e = jnu_env();
+	jclass c;
+	jmethodID can, put;
+	int rc = -1;
+
+	if (!e || jnu_frame(e, 16))
+		return -1;
+	c = jnu_class(e, "android/provider/Settings$System");
+	can = jnu_smethod(e, c, "canWrite", "(Landroid/content/Context;)Z");
+	put = jnu_smethod(e, c, "putInt",
+		"(Landroid/content/ContentResolver;Ljava/lang/String;I)Z");
+	if (can && put && (*e)->CallStaticBooleanMethod(e, c, can,
+							jnu_activity()) &&
+	    !jnu_fail(e, "canWrite")) {
+		jobject cr = jnu_resolver(e);
+
+		pct = pct < 1 ? 1 : pct > 100 ? 100 : pct;
+		(*e)->CallStaticBooleanMethod(e, c, put, cr,
+			jnu_str(e, "screen_brightness_mode"), 0);
+		(*e)->CallStaticBooleanMethod(e, c, put, cr,
+			jnu_str(e, "screen_brightness"), (pct * 255 + 50) / 100);
+		rc = jnu_fail(e, "brightness") ? -1 : 0;
+	} else {
+		jnu_fail(e, "canWrite");
+		plat_open_settings("android.settings.action.MANAGE_WRITE_SETTINGS",
+				   1);
+	}
+	jnu_unframe(e);
+	return rc;
+}
+
+int plat_battery(struct plat_battery *b)
+{
+	JNIEnv *e = jnu_env();
+	jclass cc, fc, ic;
+	jmethodID reg, fctor, extra;
+	jobject filter, in;
+	int level, scale, status;
+
+	memset(b, 0xff, sizeof(*b));	/* -1: unknown */
+	if (!e || jnu_frame(e, 16))
+		return -1;
+	cc = jnu_class(e, "android/content/Context");
+	fc = jnu_class(e, "android/content/IntentFilter");
+	ic = jnu_class(e, "android/content/Intent");
+	reg = jnu_method(e, cc, "registerReceiver",
+		"(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)"
+		"Landroid/content/Intent;");
+	fctor = jnu_method(e, fc, "<init>", "(Ljava/lang/String;)V");
+	extra = jnu_method(e, ic, "getIntExtra", "(Ljava/lang/String;I)I");
+	if (!reg || !fctor || !extra)
+		goto out;
+	filter = (*e)->NewObject(e, fc, fctor,
+			jnu_str(e, "android.intent.action.BATTERY_CHANGED"));
+	in = filter ? (*e)->CallObjectMethod(e, jnu_activity(), reg, NULL,
+					     filter) : NULL;
+	if (jnu_fail(e, "battery") || !in)
+		goto out;
+#define EXTRA(k)	(*e)->CallIntMethod(e, in, extra, jnu_str(e, k), -1)
+	level = EXTRA("level");
+	scale = EXTRA("scale");
+	status = EXTRA("status");
+	b->plugged = EXTRA("plugged");
+	b->temp_dc = EXTRA("temperature");
+	b->mv = EXTRA("voltage");
+	b->health = EXTRA("health");
+#undef EXTRA
+	if (jnu_fail(e, "battery extras"))
+		goto out;
+	b->pct = level >= 0 && scale > 0 ? level * 100 / scale : -1;
+	/* BATTERY_STATUS_CHARGING 2, FULL 5 (still on the charger) */
+	b->charging = status == 2 ? 1 : 0;
+	b->plugged = b->plugged > 0 ? 1 : 0;
+	jnu_unframe(e);
+	return 0;
+out:
+	jnu_unframe(e);
+	return -1;
+}
+
+/* file:// uris to the emulators: the default StrictMode VM policy of an
+ * app that targets Android 7+ throws on them (FileUriExposedException);
+ * VmPolicy.LAX lets them through, as the emulators read the files with
+ * their own storage access */
+static void lax_vm_policy(JNIEnv *e)
+{
+	jclass sc = jnu_class(e, "android/os/StrictMode");
+	jclass pc = jnu_class(e, "android/os/StrictMode$VmPolicy");
+	jfieldID lax = pc ? (*e)->GetStaticFieldID(e, pc, "LAX",
+		"Landroid/os/StrictMode$VmPolicy;") : NULL;
+	jmethodID set = jnu_smethod(e, sc, "setVmPolicy",
+				    "(Landroid/os/StrictMode$VmPolicy;)V");
+
+	if (jnu_fail(e, "VmPolicy.LAX") || !lax || !set)
+		return;
+	(*e)->CallStaticVoidMethod(e, sc, set,
+				   (*e)->GetStaticObjectField(e, pc, lax));
+	jnu_fail(e, "setVmPolicy");
+}
+
+/* ------------------------------------------------------------- the start */
+
+void android_main(struct android_app *app)
+{
+	JNIEnv *e;
+	char p[600];
+
+	plat_app = app;
+	app->onAppCmd = on_cmd;
+	app->onInputEvent = input_android_event;
+	sdk_int = app->activity->sdkVersion;
+	stderr_to_log();
+	e = jnu_env();
+	snprintf(files_dir, sizeof(files_dir), "%s",
+		 app->activity->internalDataPath);
+	/* files/ and cache/ are siblings in the app's data directory */
+	snprintf(cache_dir, sizeof(cache_dir), "%s", files_dir);
+	{
+		char *sl = strrchr(cache_dir, '/');
+
+		if (sl)
+			snprintf(sl, sizeof(cache_dir) - (size_t)(sl - cache_dir),
+				 "/cache");
+	}
+	if (e) {
+		jnu_frame(e, 32);
+		find_storage(e);
+		lax_vm_policy(e);
+		jnu_unframe(e);
+	}
+	mkdirs(files_dir);
+	snprintf(p, sizeof(p), "%s/run", cache_dir);
+	mkdirs(p);
+	snprintf(p, sizeof(p), "%s/tmp", cache_dir);
+	mkdirs(p);
+	snprintf(p, sizeof(p), "%s/boot/x7game", files_dir);
+	mkdirs(p);
+	extract_assets();
+	plat_log("start: sdk %d, files %s, storage %s", sdk_int, files_dir,
+		 storage_dir);
+
+	/* the frontend wants a screen from its first frame: wait for the
+	 * window */
+	while (!have_window && !quit_sig)
+		plat_pump(-1);
+	if (!quit_sig)
+		x7_main();
+	plat_log("the frontend ended");
+	/* a frontend that ended by itself (not destroyed): the activity
+	 * goes, the glue waits for the destroy */
+	if (!app->destroyRequested)
+		ANativeActivity_finish(app->activity);
+	while (!app->destroyRequested)
+		plat_pump(-1);
+}

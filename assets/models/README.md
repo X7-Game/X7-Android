@@ -1,0 +1,284 @@
+# Frontend 3D models
+
+Low-poly models of each system's console and its cartridge (or disc, card,
+disk or board) for the frontend game list. When a game is selected, its
+media moves into the console, while lids, doors and trays open and close.
+
+- `consoles/<id>.obj` + `.mtl`: the 38 consoles. Two are upright arcade
+  cabinets: `arcade` (MAME) is a two-player multi-game cabinet in the look
+  of MAME's branding (indigo space, a blue planet, chrome-blue strokes, no
+  logo), and `fbneo` a classic single-game one. `ports`, for games ported
+  to the handheld itself, is the R36S in transparent purple: a glass shell
+  over its insides (see "Glass and glow")
+  - The home computers are the keyboard units: `msx1` a Philips VG-8020,
+    `msx2` a red Panasonic FS-A1, `zxspectrum` the grey ZX Spectrum +2 and
+    `amstradcpc` the CPC 464, the last two with their built-in cassette
+    decks, whose lids open for the tape
+  - `vectrex` has its own vector screen (glowing lines), `virtualboy`
+    stands on its bipod, and `pico` (the Japanese yellow-and-navy Sega
+    Pico) is modelled open
+- `media/<id>.obj` + `.mtl`: the 38 cartridges/media. The disc systems (segacd,
+  pcenginecd, psx) are bare discs, `fds` is a disk card, `arcade` and
+  `fbneo` are the same game board (`src/media_arcade.py` writes both), and
+  `ports` is a microSD card, which goes into the R36S's TF1 slot.
+  `msx1` and `msx2` share one MSX cartridge (`src/media_msx1.py` writes
+  both), `zxspectrum` and `amstradcpc` one compact cassette
+  (`src/media_zxspectrum.py`), and `pico` is a Storyware book
+- `systems/<id>.json`: how that system's media goes into its console (see below)
+- `settings/<id>.obj` + `.mtl` + `.json`: the settings-page models (the R36S,
+  the storage block, the battery), drawn to follow live values (see
+  "Settings-page models")
+- `switcher/frame.obj` + `.mtl` + `.json`: the Game Switcher's picture frame,
+  which stretches to each picture's width:height (see "The Game Switcher's
+  picture frame")
+- `src/<kind>_<id>.py`: the script that builds each model. Run it to rebuild
+  the OBJ/MTL (`python assets/models/src/console_nes.py`). `console_segacd.py`
+  and `console_sega32x.py` add the Genesis from `consoles/megadrive.obj` (under
+  the 32X, on top of the Sega CD), so build that first
+- `previews/`: renders at the frontend's 320x240 in RGB565, doubled to 640x480:
+  - `console_*` and `media_*`, one per model
+  - `system_*`, a four-frame insertion strip per system
+  - contact sheets: `sheet_console`, `sheet_media`, and `sheet_system_1` to `_6`
+    (`_3` and `_4` have seven systems, the others six)
+  - `settings_*`, the settings-page models in several states, on a flat grey
+    (`404040`), because glass shows the background
+  - `switcher_frame`, the picture frame at 4:3, 3:2, 10:9, 16:9, 1:2 and 2:1,
+    face-on above and turned 30 degrees below; `switcher_frame_<W>x<H>`, one
+    aspect each
+
+Ids are the ROM folder names: nes, fds, snes, gb, gbc, gba, mastersystem,
+megadrive, gamegear, sg1000, segacd, sega32x, pcengine, pcenginecd, ngp, ngpc,
+wswan, wswanc, atari2600, atari7800, lynx, psx, neogeo, fbneo, arcade, ports,
+colecovision, intellivision, vectrex, o2em, pokemini, virtualboy, atari5200,
+pico, msx1, msx2, zxspectrum, amstradcpc.
+
+## Conventions
+
+- Centimetres at real-world size. Y is up, the front faces +Z, and the origin
+  is the bottom centre (the model stands on y = 0).
+- Triangles only, wound counter-clockwise seen from outside, so back faces can
+  be culled.
+- Flat colours. Each material `c_RRGGBB` is an exact RGB565 colour, and each
+  model uses at most 14 of them.
+- Triangle limits: consoles and the arcade cabinets 600, handhelds 450, and
+  cartridges/media 250. Moving parts count towards the limit. The one
+  exception is `sega32x`, the 32X plugged into a Genesis: 850. Settings-page
+  models: the R36S 600; the storage block and the battery are counted as
+  drawn (see their section). The switcher's picture frame: 300 (it is drawn
+  up to five times a frame).
+- Faces that point straight down may be left out (`faces={'bottom': None}`,
+  or the Lynx's `drop_undersides()`): every frontend camera looks from
+  above, at a pitch of 8 to 30 degrees.
+- No text, logos or trademarks.
+- The shapes and proportions are taken from photos of the real hardware on
+  Wikimedia Commons.
+
+## The game's picture
+
+Every media model has one picture area, where the frontend draws the game's
+box art or label:
+- **Cartridges and cards:** the label.
+- **Discs:** the printed side, as a ring around the hole.
+- **The arcade board:** a sticker.
+
+How the picture area is defined:
+- Its triangles use the material `image`, and they carry texture coordinates
+  (`vt`, `f v/t`).
+- u runs from left to right, and v from bottom to top (the OBJ convention), so
+  the picture appears upright as the media stands facing +Z.
+- The comment `# image_aspect W/H` in the OBJ gives the area's shape, so the
+  frontend can crop the picture to fit.
+- The MTL gives `image` a fallback colour (`Kd`) for when there is no picture,
+  and a placeholder `map_Kd image.png`.
+
+## Moving parts
+
+Lids, doors, dust flaps, trays and switches are OBJ groups (`g lid`, `g tray`,
+...), modelled in their closed position. Everything else is the group `body`.
+The system file says how each part moves.
+
+## System files (`systems/<id>.json`)
+
+```json
+{
+  "console": "../consoles/psx.obj",
+  "media": "../media/psx.obj",
+  "view": [28, 34],
+  "parts": {"lid": {"hinge": {"pivot": [0, 5.5, -7.95], "axis": [1, 0, 0], "angle": -90}}},
+  "path": [
+    {"pos": [0, 11.5, 5.0], "rot": [-30, 0, 0]},
+    {"pos": [0, 9.0, 5.0], "rot": [-90, 0, 0]},
+    {"pos": [0, 3.76, 5.0], "rot": [-90, 0, 0]}
+  ],
+  "steps": [
+    {"time": 0.35, "open": ["lid"]},
+    {"time": 0.75, "media": [0, 2]},
+    {"time": 0.3, "close": ["lid"]}
+  ]
+}
+```
+
+- **`view`:** the camera yaw and pitch, in degrees, that show the insertion well.
+- **`parts`:** how each moving part opens:
+  - `hinge`: turns the part by `angle` degrees about `axis`, through `pivot`.
+  - `slide`: moves the part by the vector given.
+- **`path`:** poses of the media in the console's space.
+  - Waypoint 0 is the ready pose, outside the console and lined up with the slot.
+  - The last waypoint is seated.
+  - A pose turns the media by `rot` (degrees: about X, then Y, then Z), then
+    moves it to `pos`.
+- **`steps`:** played in order.
+  - The actions in one step run together over its `time`, in seconds, with
+    smoothstep easing.
+  - `media: [a, b]` moves the media along the path from waypoint a to waypoint b.
+  - Poses in between are linear in position and angles.
+
+The media and the moving parts are checked so that nothing passes through
+anything at any moment.
+
+## Glass and glow
+
+The settings-page models, the `ports` R36S and a few consoles use two more
+kinds of material: glass for the MSX1's slot lid and the Spectrum's and
+CPC's deck windows, glow for the Vectrex's vector screen. The frontend's renderer (`r3d`) draws them as
+`tools/models/render.py` does, pixel for pixel; `render.py` is the reference.
+In a console, glass is drawn from both sides, so its faces that point down
+stay: they show through the rest of the shell (the `ports` R36S's
+`drop_undersides()` leaves out only solid ones).
+
+- **Glass, `g_RRGGBB_N`:** a see-through colour. N is the opacity in eighths
+  (1 to 7); the MTL says the same as `d` (N/8).
+  - Drawn after all other triangles, both sides, sorted far to near by the
+    mean distance of the corners.
+  - Tested against the depth buffer, but doesn't write it.
+  - Shaded like any colour, with the normal turned towards the viewer for the
+    far side.
+  - Blended per channel: `out = (glass * N + behind * (8 - N)) / 8`.
+  - Sorting is per triangle, so two different glass colours that overlap on
+    screen can show seams. Each model's glass is one colour, and should stay
+    so. The same glass seen through itself is fine.
+- **Glow, `e_RRGGBB`:** a colour lit from within (MTL `Ke`). Drawn like any
+  solid colour, but without shading: always at full brightness. Then it gets a
+  halo (the "radioactive" look), in integers, the same in `render.py` and in
+  `r3d` (`glow_halo()` and `r3d_glow_halo()`):
+  - The pixels the glow drew and that are still visible (glass over them
+    doesn't hide them) are blurred, a standard deviation of about 10 px, and
+    screened onto every pixel that isn't glow, times 1.8, in the glow's own
+    hue. The halo spills out into the glass around the glowing part, 24 px
+    at most, and the glow keeps its saturated colour.
+  - Inside the glow, a little way from its edge, a lighter tint of its own
+    colour is screened on (a hotter centre).
+  - Models without glow aren't touched.
+  - The strength is in 1/256: 256 is the look (`render.py --glow N`, default
+    256; 0 is no halo). In the frontend it pulses with a period of 2 s,
+    `256 + 64 * sin(2 * pi * t / 2 s)`, so 256 is also its mean.
+
+## Settings-page models (`settings/`)
+
+Each model has a JSON file of type `shell`, `level` or `segments`, which says
+how it follows a live value. `tools/models/settings.py` is the reference for
+what the frontend does with them (`SettingsModel(json).scene(state)`).
+
+- **`r36s`**, type `shell`: the R36S, 8.2 x 12.8 x 2.1 cm, 558 triangles.
+  - A glass shell over the insides: the screen module, button membrane,
+    speaker and battery. The shoulder buttons sit on the step at the back.
+  - The screen is a picture area (`image`, 4:3), so the frontend can show
+    anything on it.
+  - `shell` names the shell material. Every shell material becomes the chosen
+    colour. Below opacity 1 it stays glass, with the opacity rounded to
+    eighths; at 1 it's an ordinary solid colour, which hides the insides.
+  - `presets` are 11 colours the R36S is sold in: 5 transparent and 6 solid.
+    They are approximate, from retailer listings.
+- **`storage`**, type `segments`: a 12 x 3 x 3 cm bar with rounded edges, like
+  a phone's storage cylinder laid on its side.
+  - Filled from the left, one stretch per kind of file. Each share is a
+    fraction of the whole card, in the order of `categories`. The rest is
+    smoked glass, through which the end of the last stretch shows.
+  - Groups:
+    - `seg`: the bar's outside from x = -6 to 6, with no ends. Drawn once per
+      stretch, mapped from [-6, 6] onto the stretch and recoloured
+      (`material`).
+    - `cap_l`: the left end, in the first stretch's colour.
+    - `cap_r`: moved to the end of the last stretch, in its colour.
+    - `free`, `free_cap`: the glass rest, and its end at x = 6.
+  - Drawn: 32 triangles a stretch, plus 74. With all 9 categories that is 362.
+  - Very small shares come out as slivers. The frontend may want a minimum
+    width.
+  - The category list and colours are a suggestion, for the owner's review.
+- **`battery`**, type `level`: a 6.6 x 3 x 2.4 cm clear glass block with a nub,
+  157 triangles.
+  - Inside it, the charge is a glowing block (`level`), modelled full from
+    x = -2.92 to 2.72. At charge f, x becomes -2.92 + (x + 2.92) * f. Below
+    1% it isn't drawn.
+  - `colors` recolours it by charge: red up to 10%, amber up to 20%, green
+    above.
+  - `bolt` is a glowing lightning bolt, drawn only while charging.
+
+## The Game Switcher's picture frame (`switcher/`)
+
+`frame`, type `stretch`, 100 triangles, 8 colours: a classic wall frame in
+dark walnut, 16.2 x 13.2 x 1.85 cm round a 12 x 9 cm (4:3) opening.
+
+- **The moulding:** one profile swept round the opening, with mitred
+  corners. From the picture outwards: a light inner lip (the fillet), a
+  dark step, a narrow flat, a broad face sloping up and out, a raised outer
+  bead with a lighter top, a chamfer and the outer side. The back is the
+  moulding's raw wood round a kraft-paper backing board.
+- **The picture:** the material `image` (4:3), filling the opening at
+  `picture_z` = 0, 1.65 cm behind the front of the moulding. The frontend
+  draws it unshaded, in the picture's own colours (`render.py` draws it the
+  same way).
+- **The origin** is the opening's centre, not the bottom: the frame hangs.
+- **Stretching** (`frame.json`, `"stretch": "corners"`): a picture of
+  width:height a, clamped to `"aspect"` (1:2 to 2:1; a picture outside is
+  cropped, centred), gets an opening of that shape fitted inside 12 x 9 (the
+  larger side reaches it), W x H. Every vertex belongs to one corner of the
+  frame (none has x = 0 or y = 0), and moves with it:
+  `(x + sign(x) * dx, y + sign(y) * dy, z)`, with `dx = W/2 - 6` and
+  `dy = H/2 - 4.5`. So each corner moves as a whole and keeps its mitred
+  shape, and the four rails lengthen or shorten.
+- **`frame.json`** gives the built opening (`width`, `height`, and its
+  `corners`: bottom left, bottom right, top right, top left), `picture_z`,
+  `front_z` and `back_z`.
+- `tools/models/stretch.py` is the reference for the stretch
+  (`StretchModel(json).scene(aspect)`), and
+  `br2-external/package/x7-frontend/src/frame3d.c` does the same.
+
+## Tools (`tools/models/`)
+
+- **`x7model.py`:** the modelling library the generators use.
+  - It provides boxes, prisms, extrusions, cylinders and decals; picture areas
+    (`image_xy`, `image_rect`, `image_ring`, `image_polygon`); and moving parts
+    (`with m.part('lid'):`).
+  - It snaps colours to RGB565 and writes OBJ/MTL. `load_model` reads OBJ/MTL
+    back.
+  - A media model declares its plastic shell materials as `shell=[...]` on
+    `Model`; saving writes the `# shell` header line (see
+    `tools/frontend/README.md`).
+  - `glass(rgb, opacity)` and `glow(rgb)` go wherever a colour goes.
+- **`settings.py`:** loads a settings-page JSON file, and gives the model as
+  drawn in a state (`SettingsModel(path).scene(state)`): a charge such as
+  `"0.6,charging"`, shares such as `"games:0.3,music:0.05"`, or a shell preset
+  name or `"#RRGGBB/0.5"`.
+- **`scene.py`:** loads a system file, and gives the media pose and part states
+  at any moment (`System.state(t)`), or the whole scene as one model
+  (`System.scene(t)`).
+- **`render.py`:** a software preview drawn the way the frontend will draw it,
+  with perspective-correct depth and texture.
+  - `--system FILE --frames 0,0.35,0.7,1`: an insertion strip.
+  - `--settings FILE --states "1;0.6,charging"`: a settings-page model in
+    several states.
+  - `--stretch FILE --aspects "4:3;16:9;1:2"`: a model that stretches to its
+    picture (the switcher's frame) at several aspects. `--bg 404040` draws on a flat colour instead of the blue
+    gradient.
+  - Glass and glow are drawn as described above.
+  - `--image PNG`: a picture for the image areas. Without it, a test card is
+    drawn: red top-left, green top-right, blue bottom-left, yellow
+    bottom-right, and a white arrow pointing up.
+  - `--nocull`: paints back faces magenta, to find wrongly wound triangles.
+  - `--cut "x>0"`: cuts the model open, to look into slots.
+- **`check.py SYSTEM.json`:** checks the whole insertion at 41 moments for
+  media crossing the console, and for moving parts crossing the body or each
+  other. Faces that only touch don't count.
+- **`sheet.py [--tile WxH] OUT COLS LABEL=png ...`:** a contact sheet of
+  previews with names.

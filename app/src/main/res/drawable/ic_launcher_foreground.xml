@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 108 dp, the safe zone the middle 72: a cartridge (a body with a
+     notched top, a label, the contacts) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/x7_accent"
+        android:pathData="M36,30 L66,30 L72,36 L72,78 L36,78 Z" />
+    <path
+        android:fillColor="#FFF2F0FB"
+        android:pathData="M41,40 L67,40 L67,62 L41,62 Z" />
+    <path
+        android:fillColor="#FF6A5EE0"
+        android:pathData="M41,70 L45,70 L45,78 L41,78 Z M48,70 L52,70 L52,78 L48,78 Z M55,70 L59,70 L59,78 L55,78 Z M62,70 L66,70 L66,78 L62,78 Z" />
+</vector>

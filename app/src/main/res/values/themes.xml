@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- full screen, under the cut-out too; the frontend draws every
+         pixel. The window starts in the light page colour until the
+         first frame. -->
+    <style name="X7Theme" parent="android:Theme.DeviceDefault.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/x7_page</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowDisablePreview">false</item>
+    </style>
+    <color name="x7_page">#FFE6E8EE</color>
+    <color name="x7_accent">#FFA596E7</color>
+    <color name="x7_icon_bg">#FF404448</color>
+</resources>

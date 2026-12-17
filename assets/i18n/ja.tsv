@@ -1,0 +1,757 @@
+# Japanese - DRAFT, machine-translated; needs native review.
+# key	translation
+# Phase B: new keys, English values until phase E translates them.
+# Phase C: new keys, English values until phase E translates them.
+"%s"	"%s"
+"%s" (%s) is removed from %s. This cannot be undone.	「%s」（%s）を%sから削除します。元に戻せません。
+"%s" is there already. Replace it?	"%s" はすでにあります。上書きしますか？
+"%s": its %d child mode save goes (%s). Its save states, the game and the saves made outside child mode stay. This cannot be undone.	「%s」：子供モードのセーブ %d 個（%s）を削除します。ステートセーブ、ゲーム、子供モード以外で作ったセーブは残ります。元に戻せません。
+"%s": its %d child mode save state goes (%s). Its saves, the game and the saves made outside child mode stay. This cannot be undone.	「%s」：子供モードのステートセーブ %d 個（%s）を削除します。セーブ、ゲーム、子供モード以外で作ったセーブは残ります。元に戻せません。
+"%s": its %d save state goes (%s). The game, its saves and child mode's saves stay.	"%s"：%d 個のステートセーブを削除します（%s）。ゲーム、セーブ、子供モードのセーブは残ります。
+"%s": the game file and its picture are removed from X7DATA. Its saves and save states stay, and so do child mode's.	"%s"：ゲームファイルとその画像が X7DATA から削除されます。セーブとステートセーブは残ります。子供モードのセーブも残ります。
+"%s": the game file, its picture and %d save file or save state (%s) are removed from X7DATA. Child mode's saves stay. This cannot be undone.	"%s"：ゲームファイル、画像、%d 個のセーブまたはステートセーブ（%s）が X7DATA から削除されます。子供モードのセーブは残ります。元に戻せません。
+"%s": the game's folder with all its discs, its picture and %d save file or save state (%s) are removed from X7DATA. Child mode's saves stay. This cannot be undone.	"%s"：すべてのディスクを含むゲームフォルダー、画像、%d 個のセーブまたはステートセーブ（%s）が X7DATA から削除されます。子供モードのセーブは残ります。元に戻せません。
+"%s": the game's folder, with all its discs and files, and its picture are removed from X7DATA. Its saves and save states stay, and so do child mode's.	"%s"：すべてのディスクとファイルを含むゲームフォルダーとその画像が X7DATA から削除されます。セーブとステートセーブは残ります。子供モードのセーブも残ります。
+%d files	%d 個のファイル
+%d Games	%d 個のゲーム
+%d games	%d 個のゲーム
+%d h ago	%d 時間前
+%d kernel threads	カーネルスレッド %d 個
+%d mAh	%d mAh
+%d MHz	%d MHz
+%d min ago	%d 分前
+%d old save state deleted: %s freed	古いステートセーブを %d 個削除しました：%s 解放
+%d processes	プロセス %d 個
+%d save states	%d 個のステートセーブ
+%d saves	%d 個のセーブ
+%d%% now	現在 %d%%
+%d%% used - %s free	使用 %d%% - 空き %s
+%d-bit	%d ビット
+%d.%d / 5	%d.%d / 5
+%d:%02d:%02d AM	午前%d:%02d:%02d
+%d:%02d:%02d PM	午後%d:%02d:%02d
+%d:%02dAM	午前%d:%02d
+%d:%02dPM	午後%d:%02d
+%dh %02dm	%d 時間 %02d 分
+%dm	%d 分
+%s free	空き %s
+%s of %s	%s / %s
+%s RAM - %s free	RAM %s - 空き %s
+%s used	%s 使用中
+%s · %d%% of the card	%s · カードの %d%%
+%s · %d%% of the memory	%s · メモリの %d%%
+%s · PID %d	%s · PID %d
+%s, X7 Game %s	%s、X7 Game %s
+- the display settings: brightness, auto-dim and auto-sleep	- 画面設定：明るさ、自動調光、自動スリープ
+- the per-game choices: emulators and cartridge colors	- ゲームごとの選択：エミュレーターとカートリッジの色
+- the system settings: theme, reduce motion, clock format, device name and the rest of x7-settings.cfg	- システム設定：テーマ、モーションを減らす、時計の形式、デバイス名、および x7-settings.cfg のその他
+1 h	1 時間
+1 h 30	1 時間 30 分
+1 min	1 分
+10 min	10 分
+12h	12 時間
+2 h	2 時間
+2 min	2 分
+24-hour clock	24 時間表示
+24h ago	24 時間前
+3 h	3 時間
+3 min	3 分
+30 min	30 分
+30 s	30 秒
+4 h	4 時間
+5 min	5 分
+8 h	8 時間
+< %s >	< %s >
+A file for a PC, in x7game/logs	PC 用のファイル（x7game/logs）
+A game is already running (started from the USB shell?)	ゲームがすでに実行中です（USB シェルから起動？）
+A readout in the corner, in ms	隅に読み取り値を表示（ミリ秒）
+A root shell on the USB cable	USB ケーブル経由の root シェル
+A: hop. Every hop uses some battery.	A：ジャンプ。ジャンプするたびにバッテリーを少し使います。
+About handheld	デバイス情報
+Accent color	アクセントカラー
+Accent color, handheld color	アクセントカラー、本体の色
+Active %s	使用 %s
+All systems	すべてのシステム
+Allow selected	選んだものを許可
+Allowed	許可
+Allowed apps	許可するアプリ
+Allowed games	許可するゲーム
+Allowed systems	許可するシステム
+ALPHABETIC	名前順
+AM	午前
+AM/PM	午前/午後
+An emulator is running: RetroArch settings not reset	エミュレーターが実行中です：RetroArch の設定はリセットされませんでした
+App	アプリ
+App permissions	アプリの権限
+Applications	アプリ
+Apps	アプリ
+Architecture	アーキテクチャ
+At %d%%	%d%% で
+Attribution	著作権表示
+Auto	自動
+Auto-dim	自動調光
+Auto-sleep	自動スリープ
+Automatic colors for %s: < %s >	%s の自動カラー：< %s >
+Automatic colors from the pictures	画像から自動で色を決める
+Automatic colors, reset	自動の色、リセット
+BACK	戻る
+Back	戻る
+Battery	バッテリー
+Battery low	バッテリー残量低下
+Battery low: %d%%	バッテリー残量低下：%d%%
+Battery percentage	バッテリー残量の表示
+Bell	ベル
+Best: %d	ベスト：%d
+BIOS	BIOS
+BIOS files are the start-up programs of the consoles themselves. Some emulators need them to run games of those systems, so removing them can stop those games from starting. They are in X7DATA/bios.	BIOS ファイルはゲーム機本体の起動プログラムです。一部のエミュレーターはそのシステムのゲームを動かすのに必要とするため、削除するとそれらのゲームが起動しなくなることがあります。X7DATA/bios にあります。
+Black	黒
+Block	ブロック
+Block selected	選んだものをブロック
+Blocked apps	ブロックするアプリ
+Blocked games	ブロックするゲーム
+Blocked systems	ブロックするシステム
+Blue	青
+Blue light care	ブルーライト対策
+Bonk	ゴツン
+Books	電子書籍
+Boot and shutdown text	起動・終了時のテキスト
+Bug report saved: %s	バグレポートを保存しました：%s
+Build number	ビルド番号
+Button sounds and their volume	ボタンの音と音量
+Buttons	ボタン
+Cache cleared: %s freed	キャッシュを消去しました：%s 解放
+CANCEL	キャンセル
+Cancel	キャンセル
+Carousel	カルーセル
+Cartridge	カートリッジ
+Cartridge colors	カートリッジの色
+Cartridge Colors	カートリッジの色
+Cartridge colors reset	カートリッジの色をリセットしました
+Cartridges	カートリッジ
+Catch the lightning bolts to charge up.	稲妻をつかんで充電しよう。
+CATEGORY	カテゴリー
+CHANGE	変更
+Change cartridge color	カートリッジの色を変更
+Change PIN	PINを変更
+Change tab	タブ切り替え
+Charge cycles	充電サイクル
+Charge Hop	Charge Hop
+Charger	充電器
+Charging	充電中
+Charging · about %s to full	充電中 · フル充電まで約 %s
+Cheat files go here:	チートファイルの場所：
+Cheats	チート
+Check and repair it now? It takes about a minute on a big card.	今すぐ確認して修復しますか？大容量のカードでは約1分かかります。
+Checking the card...	カードを確認中...
+Checking the card... %d%%	カードを確認中... %d%%
+Child mode	子供モード
+Child mode hides it. Nothing is deleted from the card.	子供モードで非表示になります。カードからは何も削除されません。
+Child mode is turned off too, and the console no longer locks at start-up.	子供モードもオフになり、起動時のロックもなくなります。
+Child mode saves deleted: %s freed	子供モードのセーブを削除しました：%s 解放
+Chime	チャイム
+Chip	チップ
+Circle	丸
+Clack	カタッ
+Clear	消去
+Clear the cache	キャッシュを消去
+Clear the cache?	キャッシュを消去しますか？
+Click	カチャ
+Clock speed	クロック周波数
+CLOSE	閉じる
+Clunk	ガコン
+Coin	コイン
+Collect	アイテム取得
+Color depth	色深度
+Color profiles	カラープロファイル
+Colors	カラー
+Coming soon	近日公開
+CONFIRM	確認
+CONTINUE	続ける
+Continue	続ける
+Continuing where you left off	前回の続きから再開します
+Controller daemon	コントローラーデーモン
+Controls	操作
+Copy each game into the folder for its system on the SD card.	各ゲームを SD カード上のそのシステムのフォルダーにコピーしてください。
+Copy these files into %s on the card:	次をカードの %s にコピー：
+Cores	コア数
+Could not clear everything: %s freed	すべては消去できませんでした：%s 解放
+Could not create the bug report	バグレポートを作成できませんでした
+Could not delete %s	%sを削除できませんでした
+Could not delete every child mode save: %s freed	子供モードのセーブをすべては削除できませんでした：%s 解放
+Could not delete every old save state: %s freed	古いステートセーブをすべては削除できませんでした：%s 解放
+Could not delete every save state: %s freed	ステートセーブをすべては削除できませんでした：%s 解放
+Could not delete every save: %s freed	セーブの削除に一部失敗：%s 解放
+Could not delete everything of %s	%s をすべて削除できませんでした
+Could not delete the game.	ゲームを削除できませんでした。
+Could not reset the cartridge colors	カートリッジの色をリセットできませんでした
+Could not reset the RetroArch settings	RetroArch の設定をリセットできませんでした
+Could not reset the RetroArch settings (error %d)	RetroArch の設定をリセットできませんでした（エラー %d）
+Could not save the name	名前を保存できませんでした
+Could not save the name.	名前を保存できませんでした。
+Could not save the name: the card refused the write.	名前を保存できませんでした：カードが書き込みを拒否しました。
+Could not save the setting	設定を保存できませんでした
+Could not save the setting.	設定を保存できませんでした。
+Could not set the clock	時計を設定できませんでした
+Could not start the app.	アプリを起動できませんでした。
+Could not start the emulator.	エミュレーターを起動できませんでした。
+Could not start the port.	移植版を起動できませんでした。
+Counting...	計算中...
+CPU	CPU
+Crack	バキッ
+Crash!	ぶつかった！
+Create bug report	バグレポートを作成
+Creating the report...	レポートを作成中...
+Cross	バツ
+Customization	カスタマイズ
+Damaged port	破損した移植版
+Dark mode	ダークモード
+Dark mode, sleep, brightness	ダークモード、スリープ、明るさ
+Date	日付
+Date set	日付を設定しました
+Day	日
+DEFAULT ORDER	標準の順序
+DELETE	削除
+Delete	削除
+Delete %s?	%s を削除しますか？
+Delete all child mode saves	子供モードのセーブをすべて削除
+Delete all child mode saves?	子供モードのセーブをすべて削除しますか？
+Delete its save states	ステートセーブを削除
+Delete its save states?	ステートセーブを削除しますか？
+Delete its saves	セーブを削除
+Delete its saves?	セーブを削除しますか？
+Delete old save states	古いステートセーブを削除
+Delete old save states?	古いステートセーブを削除しますか？
+Delete the game, its saves and states?	ゲームとセーブ、ステートセーブを削除しますか？
+Delete the game, keep its saves	ゲームを削除（セーブは残す）
+Delete the game, saves and states	ゲーム・セーブ・ステートセーブを削除
+Delete the security files in X7GAME/x7game on a PC.	PCで X7GAME/x7game のセキュリティファイルを削除してください。
+Delete this file	このファイルを削除
+Delete this file?	このファイルを削除しますか？
+Delete this game?	このゲームを削除しますか？
+Delete?	削除しますか？
+Deleted %s	%s を削除しました
+Deleted %s (gamelist.xml not updated)	%s を削除しました（gamelist.xml は未更新）
+Deleted %s (gamelist.xml not updated), but not every save could be deleted: %s freed	%s を削除しましたが（gamelist.xml は未更新）、一部のセーブを削除できませんでした：%s 解放
+Deleted %s, but not every save could be deleted: %s freed	%s を削除しましたが、一部のセーブを削除できませんでした：%s 解放
+Deleted %s, its saves and states (gamelist.xml not updated): %s freed	%s とセーブ、ステートセーブを削除しました（gamelist.xml は未更新）：%s 解放
+Deleted %s, its saves and states: %s freed	%s とセーブ、ステートセーブを削除しました：%s 解放
+Deleted %s: %s freed	%sを削除しました：%s空きました
+Deleting...	削除中...
+Developer	開発元
+Developer options	開発者向けオプション
+Developer options are off	開発者向けオプションはオフです
+Device facts	デバイス情報
+Device lock, child mode	デバイスロック、子供モード
+Device name	デバイス名
+Dial	ダイヤル
+Discharging	放電中
+Discharging · about %s left	放電中 · 残り約 %s
+Display	ディスプレイ
+DONE	完了
+Done	完了
+Downloads	ダウンロード
+Drop	ドロップ
+Empty	空き
+Emulator: %s	エミュレーター：%s
+Emulator: < %s >	エミュレーター：< %s >
+Emulator: < System default (%s) >	エミュレーター：< システム既定 (%s) >
+End of a list	リストの端
+Entries the scraper marked as not a game	スクレイパーがゲームではないとした項目
+Estimated battery use	推定バッテリー使用量
+Estimated over the last 24 hours switched on	電源オンの直近 24 時間で推定
+Every file in X7DATA/saves-child goes: %d file, %s (child mode's saves, save states and screenshots). The folder stays; the folders in it go once empty. Saves made outside child mode stay. This cannot be undone.	X7DATA/saves-child のファイルをすべて削除します：%d 個、%s（子供モードのセーブ、ステートセーブ、スクリーンショット）。フォルダーは残り、中のフォルダーは空になると消えます。子供モード以外で作ったセーブは残ります。元に戻せません。
+Everything except what is blocked	ブロックしたもの以外すべて
+Everything moves as designed	すべて設計どおりに動きます
+Exit App	アプリを終了
+Exit Game	ゲームを終了
+fast forward	早送り
+FASTER	速く
+File cache	ファイルキャッシュ
+File folder	ファイル フォルダー
+File name	ファイル名
+File: %s	ファイル：%s
+Files not matched to a game	どのゲームのものでもないファイル
+First, set the date	まず日付を設定してください
+Flick	ピン
+Flip	フリップ
+FN (tap)	FN（タップ）
+FN + B	FN + B
+FN + L1	FN + L1
+FN + left / right	FN + 左 / 右
+FN + R1	FN + R1
+FN + R2	FN + R2
+FN + SELECT	FN + SELECT
+FN + START	FN + START
+FN + X	FN + X
+FN + Y	FN + Y
+Folder: %s	フォルダー：%s
+For every game the newest %d save states stay and the older ones go: %d file, %s. Saves and child mode's saves stay.	各ゲームで最新の %d 個のステートセーブを残し、それより古いものを削除します：%d 個のファイル、%s。セーブと子供モードのセーブは残ります。
+Forget the colors picked for single games	個々のゲームで選んだ色を忘れる
+Forgot the PIN?	PINを忘れましたか？
+Free	空き
+Free memory	空きメモリ
+Free up space	空き容量を増やす
+frees %s	%s 解放
+Fully charged	充電完了
+Game files	ゲームファイル
+Game info	ゲーム情報
+Game over	ゲームオーバー
+gamelist.xml is damaged: rename not saved	gamelist.xml が破損しています：名前の変更は保存されません
+gamelist.xml is too big to edit	gamelist.xml が大きすぎて編集できません
+Games	ゲーム
+Games view	ゲームの表示
+Games View	ゲームの表示
+Games, saves, save states, screenshots and the emulators' own settings are not touched.	ゲーム、セーブ、ステートセーブ、スクリーンショット、エミュレーター自体の設定は変更されません。
+GB	GB
+Genre	ジャンル
+Given back when a game needs it	ゲームが必要とするときに解放されます
+Gold	ゴールド
+Graph	グラフ
+Graphite	グラファイト
+Green	緑
+Handheld color	本体の色
+Hardware monitor	ハードウェアモニター
+Hidden	非表示
+Hide Games	ゲームを表示しない
+Hide non-games	ゲームでない項目を表示しない
+Hide unscraped files	未取得のファイルを表示しない
+Hit	衝突
+Hooray! You are now a developer	やった！ これで開発者です
+HOP	ジャンプ
+Hour	時
+I want to play a game!	ゲームがしたい！
+In scraped systems, files the scraper didn't find	スクレイプ済みのシステムで、見つからなかったファイル
+In standby %s	スタンバイ %s
+Jack	ジャック
+Jump	ジャンプ
+KB	KB
+KEEP	決定
+Keep %s of app data.	アプリのデータを %s 保持する。
+Kernel	カーネル
+Kernel version	カーネルバージョン
+Key	キー
+KEYBOARD	キーボード
+Knock	コンコン
+L1 / R1	L1 / R1
+L2 / R2	L2 / R2
+Languages	言語
+Languages, buttons, time	言語、ボタン、時刻
+Last 24 hours switched on	電源オンの直近 24 時間
+Last full charge %s	最後のフル充電 %s
+Last game: %s	前回のゲーム：%s
+Last in standby	最後のスタンバイ
+Last used	最終使用
+Latch	ラッチ
+Left and Right pick a field, Up and Down change it	左右で項目を選び、上下で値を変更します
+Legal	法的情報
+Libretro port	libretro 移植版
+Lift	リフト
+Light mode	ライトモード
+List	リスト
+Load	ロード
+load state	ステートをロード
+Loading games...	ゲームを読み込み中...
+Lock at start-up	起動時にロック
+Low-battery warning	低残量の警告
+Max	最大
+MB	MB
+Memory	メモリ
+Mild	控えめ
+Minute	分
+Model	モデル
+Month	月
+MOVE	移動
+Move	移動
+Music	音楽
+Name	名前
+name too long	名前が長すぎます
+Native Menu	本体メニュー
+Native port	ネイティブ移植版
+Navigation	操作
+Needs game files	ゲームファイルが必要です
+Never	なし
+New best!	ベスト更新！
+No	いいえ
+No animation	アニメーションなし
+No apps yet	アプリはまだありません
+No battery history yet	まだ履歴がありません
+No books on the card	カードに本がありません
+No button pressed: standby comes soon.	ボタン操作がありません：まもなくスタンバイします。
+No button pressed: the console switches off soon.	ボタン操作がありません：まもなく電源が切れます。
+No cheats for this game	このゲームのチートはありません
+No child mode saves on the card	カードに子供モードのセーブはありません
+No description	説明なし
+No estimate yet	まだ推定がありません
+No full charge yet	まだフル充電していません
+No games found	ゲームが見つかりません
+No games on the card	カードにゲームがありません
+No games yet	ゲームはまだありません
+No music on the card	カードに音楽がありません
+No need, you are already a developer	不要です。すでに開発者です
+No other files on the card	カードにその他のファイルはありません
+No photos or screenshots on the card	カードに写真やスクリーンショットがありません
+No preview	プレビューなし
+No saves on the card	カードにセーブがありません
+No systems with games	ゲームのあるシステムがありません
+No videos on the card	カードに動画がありません
+Non-games, unscraped files	ゲームでない項目、未取得のファイル
+Not a port for this console	この本体用の移植版ではありません
+Not accounted for: %s	未集計：%s
+Not accounted for: %s. The last scan didn't finish or couldn't read some files, so this space is in no category.	未集計：%s。前回のチェックが終わらなかったか、一部のファイルを読み取れなかったため、この容量はどのカテゴリーにも入っていません。
+Not available	利用不可
+Not available in child mode	子供モードでは使えません
+Not available yet	まだ利用できません
+NOT NOW	後で
+Not on the card	カードにありません
+Not plugged in	未接続
+Not right now!	今はダメ！
+Not set	未設定
+Not supported on this console	この本体では動作しません
+Notch	ノッチ
+Nothing here	何もありません
+Nothing is allowed yet - add systems or games below	まだ何も許可されていません - 下でシステムやゲームを追加してください
+nothing to clear	消去するものなし
+nothing to delete	削除するものなし
+Now	現在
+now	現在
+Now set the time	次に時刻を設定してください
+of %s · %s free	%s 中 · 空き %s
+of the %s allowance played	プレイ済み（上限 %s）
+Off	オフ
+OK	OK
+Ok! Fine!	わかった！いいよ！
+On	オン
+On battery	バッテリー駆動
+Only what is allowed	許可したものだけ
+OPEN	開く
+Open	開く
+Open, confirm	開く・決定
+OPTIONS	オプション
+Options	オプション
+Orange	オレンジ
+Original	オリジナル
+Other	その他
+Other apps	その他のアプリ
+Overwrite slot %d?	スロット %d に上書きしますか？
+Ow! What was that for?	いたっ！なにするの？
+Pad	パッド
+Pages open and models switch instantly	ページとモデルがすぐに切り替わります
+pause	一時停止
+Per system	システムごと
+Photos	写真
+Pictures, lists and tracks no game names	画像、リスト、どのゲームにも使われていないトラック
+PID %d	PID %d
+PIN, %d digits	PIN、%d 桁
+Pink	ピンク
+PLAY	プレイ
+Play a random game from your library	ライブラリからランダムにゲームを遊ぶ
+Play time	プレイ時間
+Players	プレイヤー数
+Plugged in	接続済み
+PM	午後
+Pop	ポン
+Ports	移植版
+POWER puts it to sleep; hold POWER to switch off	POWER でスタンバイ、長押しで電源オフ
+Preparing memory, the game starts in a few seconds...	メモリを準備中です。数秒でゲームが始まります...
+Press	プッシュ
+Press A to hop	A でジャンプ
+Press A to start	A でスタート
+Press any button	どのボタンでも続けます
+Processes	プロセス
+protected	保護
+Publisher	発売元
+PUNCH	パンチ
+Punch	パンチ
+Purple	紫
+Quick save	クイックセーブ
+quit the game	ゲームを終了
+R36S	R36S
+R36SX (plain boot files)	R36SX（通常の起動ファイル）
+R36SX (V2.7 protected boot)	R36SX（V2.7 保護起動）
+Rail	レール
+Rating	評価
+Reading mode	読書モード
+Red	赤
+Reduce motion	モーションを減らす
+Released	発売日
+REMOVE	外す
+Remove	外す
+Remove PIN	PINを解除
+Remove the PIN?	PINを解除しますか？
+Remove?	外しますか？
+Rename	名前を変更
+REPAIR	修復
+reset	リセット
+Reset all settings	すべての設定をリセット
+Reset all settings?	すべての設定をリセットしますか？
+Reset cartridge colors	カートリッジの色をリセット
+Reset cartridge colors?	カートリッジの色をリセットしますか？
+Reset RetroArch settings	RetroArch の設定をリセット
+Reset RetroArch settings?	RetroArch の設定をリセットしますか？
+Reset, but not everything could be saved	リセットしましたが、すべてを保存できませんでした
+Resolution	解像度
+RESULTS	結果
+RetroArch menu	RetroArch メニュー
+RetroArch settings reset	RetroArch の設定をリセットしました
+RetroArch's cache and logs go: %d file, %s. They are made again when needed. Thumbnails, saves, save states and settings stay.	RetroArch のキャッシュとログを削除します：%d 個のファイル、%s。必要なときに再作成されます。サムネイル、セーブ、ステートセーブ、設定は残ります。
+RetroArch's settings go back to the ones the console came with: the controls, the hotkeys, the menu's options. The old file is kept as retroarch.cfg.old. Games, saves and core options are not touched.	RetroArch の設定を本体の出荷時の状態に戻します：操作、ホットキー、メニューのオプション。古いファイルは retroarch.cfg.old として残ります。ゲーム、セーブデータ、コアのオプションは変更されません。
+RetroArch: %s	RetroArch：%s
+Retry	もう一度
+Rocker	ロッカー
+RSS sizes: shared memory counts in each	RSS：共有メモリはそれぞれに含まれます
+Rubber	ゴム
+Rule	ルール
+SAVE	保存
+Save	セーブ
+Save file	セーブデータ
+Save here	ここに保存
+Save state	ステートセーブ
+save state	ステートをセーブ
+Save states	ステートセーブ
+Save states deleted: %s freed	ステートセーブを削除しました：%s 解放
+Save the battery when it sleeps long	長いスタンバイでバッテリーを節約
+Saved	保存済み
+Saves	セーブ
+Saves %s · save states %s	セーブ %s · ステートセーブ %s
+Saves and save states are kept.	セーブとステートセーブは保持されます。
+Saves deleted: %s freed	セーブを削除しました：%s 解放
+Saves of no game	ゲームのないセーブ
+Saves that match no game: disc-ID saves, those of deleted games, files directly in saves/	どのゲームにも合わないセーブ：ディスク ID 名のセーブ、削除したゲームのセーブ、saves/ 直下のファイル
+Saves: %u (%s)   Save states: %u (%s)	セーブ：%u（%s）   ステートセーブ：%u（%s）
+SCAN AGAIN	再スキャン
+Scanning for games...	ゲームをスキャン中...
+Score: %d   Best: %d	スコア：%d   ベスト：%d
+Screen brightness	画面の明るさ
+screenshot	スクリーンショット
+Screenshots and saves that match no game	ゲームのないスクリーンショットとセーブ
+SD card	SD カード
+SD card maker	SD カードの製造元
+SD card name	SD カード名
+SD card size	SD カード容量
+SEARCH	検索
+Search %s	%s を検索
+Search all games	すべてのゲームを検索
+Search this system	このシステムを検索
+Seat	はめ込み
+Security	セキュリティ
+Security settings could not be read	セキュリティ設定を読み込めませんでした
+SELECT	選択
+SET	設定
+Set	設定
+Set PIN	PINを設定
+Set the date	日付を設定
+Set the time	時刻を設定
+Set, but not saved for the next start	設定しましたが、次回起動用に保存されませんでした
+Settings	設定
+Settings reset	設定をリセットしました
+Setup guide	セットアップガイド
+Share of battery use	使用量の割合
+Shell	シェル
+SHIFT	シフト
+Shift	Shift
+Show frame time	フレーム時間を表示
+Show time in status bar	ステータスバーに時刻を表示
+Show the charge in the status bar	ステータスバーに残量を表示
+Show the system messages while starting and stopping	起動・終了時にシステムメッセージを表示します
+Shutter	シャッター
+Silent while the console's volume is 0	本体の音量が 0 の間は鳴りません
+Size	サイズ
+size, resolution	サイズ、解像度
+Size: %.1f MB	サイズ：%.1f MB
+Size: %lld KB	サイズ：%lld KB
+Size: ?	サイズ：？
+Slab %s · page tables %s	Slab %s · ページテーブル %s
+Slide	スライド
+Slide in	差し込み
+Slip through the gaps in the cartridge stacks!	カートリッジの山のすきまをすり抜けよう！
+Slot	スロット
+Slot %d	スロット %d
+slot 0	スロット 0
+Smoke	スモーク
+Snap	パチッ
+SNES purple	SNESパープル
+SORT	並べ替え
+Sound	サウンド
+SPACE	スペース
+Space	スペース
+Spin	スピン
+Spring	ビヨン
+Square	四角
+Standby	スタンバイ
+START	スタート
+Start from all systems, then remove	すべてのシステムから始めて外す
+state slot - / +	ステートスロット - / +
+Status	状態
+Step 1 of 2	ステップ 1 / 2
+Step 2 of 2	ステップ 2 / 2
+Still no games on the card	カードにはまだゲームがありません
+Stop	ストップ
+Storage	ストレージ
+Switch	スイッチ
+Switch off after standby	スタンバイ後に電源オフ
+System	システム
+System profiles	システムプロファイル
+System: %s	システム：%s
+Systems	システム
+Systems view	システムの表示
+Systems view, Games view	システムの表示、ゲームの表示
+Teal	ティール
+TF card	TFカード
+That name cannot be used	その名前は使えません
+The app crashed (signal %d). Log: /share/system/logs/last-game.log	アプリがクラッシュしました（シグナル %d）。ログ：/share/system/logs/last-game.log
+The app stopped with error %d. Log: /share/system/logs/last-game.log	アプリがエラー %d で終了しました。ログ：/share/system/logs/last-game.log
+The card could not be read.	カードを読み取れませんでした。
+The colors picked for single games are forgotten: those games show what the Cartridge colors setting gives them.	個々のゲームで選んだ色は消去され、それらのゲームには「カートリッジの色」設定の色が表示されます。
+The data partition (X7DATA) is not ready.	データ領域（X7DATA）の準備ができていません。
+The emulator crashed (signal %d). Log: /share/system/logs/last-game.log	エミュレーターがクラッシュしました（シグナル %d）。ログ：/share/system/logs/last-game.log
+The emulator stopped with error %d. Log: /share/system/logs/last-game.log	エミュレーターがエラー %d で停止しました。ログ：/share/system/logs/last-game.log
+The game can't take commands yet.	ゲームはまだコマンドを受け付けません。
+The game can't take commands: cheats unchanged.	ゲームがコマンドを受け付けません：チートは変更されていません。
+The game file and its picture are removed from X7DATA.	ゲームファイルとその画像が X7DATA から削除されます。
+The memory page could not be drawn.	メモリのページを表示できませんでした。
+The memory use could not be read.	メモリの使用状況を読み取れませんでした。
+The most it used, in %s	最大使用量（%s）
+The port crashed (signal %d). Log: /share/system/logs/last-game.log	移植版がクラッシュしました（シグナル %d）。ログ：/share/system/logs/last-game.log
+The port stopped with error %d. Log: /share/system/logs/last-game.log	移植版がエラー %d で終了しました。ログ：/share/system/logs/last-game.log
+The R36S in About	デバイス情報の R36S
+The setting itself, the emulators and the games stay.	設定自体、エミュレーター、ゲームは残ります。
+The storage page could not be drawn.	ストレージのページを表示できませんでした。
+There are no games in your library yet.	ライブラリにはまだゲームがありません。
+Third party licenses	サードパーティライセンス
+This app may not open that folder	このアプリはそのフォルダーを開けません
+this menu	このメニュー
+This PC	PC
+This port needs a newer X7 Game system.	この移植版には、より新しい X7 Game システムが必要です。
+This puts these back to what they were when the console was new:	これを元の新品時の状態に戻します：
+Thump	ドン
+Time	時刻
+Time & date	時刻と日付
+Time in standby	スタンバイ時間
+Time on battery	バッテリー駆動時間
+Time set	時刻を設定しました
+Time's up	時間切れ
+To leave child mode, press SELECT on the Games page and enter your PIN.	子供モードを終了するには、ゲームのページでSELECTを押してPINを入力します。
+TOGGLE	切り替え
+Too short (at least %d)	%d 文字以上にしてください
+Transparent black	クリアブラック
+Transparent blue	クリアブルー
+Transparent green	クリアグリーン
+Transparent orange	クリアオレンジ
+Transparent purple	クリアパープル
+Transparent red	クリアレッド
+Triangle	三角
+Turn off developer options	開発者向けオプションをオフにする
+Turn on	オンにする
+Turn on child mode?	子供モードをオンにしますか？
+Turns the console off	本体をオフにします
+Twang	ビョーン
+TYPE	入力
+Type	種類
+Type a name	名前を入力
+UI sounds	操作音
+unknown	不明
+Unplugged	取り外し
+Up time	稼働時間
+USB debug shell	USB デバッグシェル
+Use standby	スタンバイを使う
+Video	動画
+VIEW	表示
+View power management	電源管理を表示
+Visible	表示
+Warn before the battery runs out	バッテリー切れの前に警告
+Which systems have them	どのシステムにあるか
+White	白
+Wind-down	スローダウン
+X7 Game	X7 Game
+X7 Game menus	X7 Game のメニュー
+X7 Game version	X7 Game バージョン
+X7 Game's own files: the settings, the emulators' configurations, logs and caches in X7DATA/system, and the space the card's file system keeps for itself. To free space here, use Clear the cache in the Storage page's options (X).	X7 Game 自身のファイル：X7DATA/system にある設定、エミュレーターの構成、ログ、キャッシュ、およびカードのファイルシステムが自身のために確保している領域です。ここで空き容量を増やすには、ストレージページのオプション（X）の「キャッシュを消去」を使ってください。
+X7DATA (SD card)	X7DATA (SD カード)
+X7DATA (your games and saves) was not closed cleanly last time, for example because the battery ran out or the console hung. It may be damaged, and games may then fail to save.	X7DATA（ゲームとセーブデータ）は前回正しく閉じられませんでした（バッテリー切れや本体のフリーズなど）。破損している可能性があり、ゲームが保存できないことがあります。
+X7DATA free	X7DATA 空き
+X7DATA is almost full: games may not save.	X7DATA がほぼ満杯です：ゲームが保存できない可能性があります。
+X7DATA is read-only: games will not save. Check the card on a PC.	X7DATA が読み取り専用です：ゲームは保存されません。PC でカードを確認してください。
+X7DATA still has problems: check the card on a PC.	X7DATA にまだ問題があります：PC でカードを確認してください。
+X7DATA total	X7DATA 合計
+X7DATA used	X7DATA 使用
+Year	年
+Yellow	黄
+Yes	はい
+You are now %d steps away from being a developer	開発者まであと %d ステップです
+4, 5 or 6 digits?	4、5または6ケタ？
+Child mode - enter PIN to leave	子モード - PINを入力して終了
+Enter PIN	PINを入力
+Enter it again	もう一度入力してください
+Enter the PIN to start a new day	新しい日を開始するPINを入力してください
+New day	新しい日
+PIN	PIN
+Ask a parent to unlock	解除には保護者が必要です
+Play time is over for today	本日のプレイ時間は終了しました
+Only time in games and apps counts	ゲームとアプリの時間だけが数えられます
+The two PINs did not match	2つのPINが合いませんでした
+This arcade game needs another emulator; see last-game.log.	このアーケードゲームには別のエミュレーターが必要です。last-game.log を見てください。
+Try again in %d:%02d	リトライまで %d:%02d
+tries left: %d	残り回数：%d
+"%s": the game's own file, its CD tracks and its picture are removed from X7DATA, with %d save file or save state (%s). The rest of its folder, with its other games, stays. Child mode's saves stay. This cannot be undone.	"%s"：ゲームファイルそのもの、CDトラック、画像が X7DATA から削除されます。%d 個のセーブまたはステートセーブ（%s）も削除されます。フォルダーの残りと、その中の他のゲームは残ります。子供モードのセーブも残ります。元に戻せません。
+"%s": the game's own file, its CD tracks and its picture are removed from X7DATA. The rest of its folder, with its other games and their pictures, stays. Its saves and save states stay, and so do child mode's.	"%s"：ゲームファイルそのもの、CDトラック、画像が X7DATA から削除されます。フォルダーの残りと、その中の他のゲームとその画像は残ります。セーブとステートセーブは残ります。子供モードのセーブも残ります。
+Only its game file, its CD tracks and its picture are removed from X7DATA; the folder and its other games stay.	ゲームファイルそのもの、CDトラック、画像だけが X7DATA から削除されます。フォルダーと他のゲームは残ります。
+The folder "%s" and everything in it are removed from X7DATA.	フォルダー「%s」とその中身すべてが X7DATA から削除されます。
+Too many games to list in %s	%sのゲームが増えすぎてリスト表示できません
+Could not save (quick save)	保存できませんでした（クイックセーブ）
+Could not save to slot %d	スロット %d に保存できませんでした
+Saved (quick save)	保存しました（クイックセーブ）
+Saved to slot %d	スロット %d に保存しました
+%s wants full control of this console.	%s がこのゲーム機をすべて操作しようとしています。
+Access	アクセス
+All of this app's saved data goes. The app itself stays. This cannot be undone.	このアプリの保存データはすべて削除されます。アプリ本体は残ります。この操作は元に戻せません。
+Allow	許可
+App size	アプリのサイズ
+App uninstalled	アプリをアンインストールしました
+Built-in and card apps	本体のアプリとカードのアプリ
+Calculating…	計算中…
+Change brightness and volume	明るさと音量を変更
+Choose what this app may do.	このアプリにできることを選んでください。
+Clear data	データを消去
+Clear data?	データを消去しますか？
+Could not uninstall the app	アプリをアンインストールできませんでした
+Data cleared: %s freed	データを消去しました：%s 解放
+Data size	データのサイズ
+Draw on the screen	画面に描く
+Force stop	アプリを停止
+Full control of the console	本体の完全な操作
+Full control: granted	すべての操作：許可
+Full control: refused	すべての操作：拒否
+Grant full control…	すべての操作を許可…
+It can change your PIN, your settings and the console's own software.	PIN、設定、本体のプログラムを変更できます。
+It can read, change or delete every file: your games, saves, music, photos.	すべてのファイルを読み取り、変更、削除できます：ゲーム、セーブ、音楽、写真。
+More than %s	%s 以上
+No network: this console has none.	通信なし: この本体にはありません。
+Not in effect: the app changed	使えません: アプリが変わりました
+Not offered: an app runs only while it is on the screen.	提供されません: アプリは画面に表示されている間だけ動作します。
+Only give this to an app you trust completely. It is not checked by X7 Game.	安心できるアプリにだけ許可してください。X7 Game による確認はありません。
+Part of X7 Game	X7 Game の一部
+Permissions	権限
+Photos and screenshots	写真とスクリーンショット
+Play sound	音を再生
+Read and write	読み書き
+Read only	読み取り専用
+Saves and save states	セーブとステート
+Show in child mode	子供モードで表示
+Storage & cache	ストレージとキャッシュ
+The rest of the card	カードの残り
+Uninstall	アンインストール
+Uninstall %s?	%s をアンインストールしますか？
+Use the buttons	ボタンを使う
+Videos	動画
+Your games	あなたのゲーム
+App Info	アプリ情報
+Game Switcher	ゲームスイッチャー
+Resume after power off	電源オフ後に再開
+Hold FN on Home; hold FN 3 s in a game to save and switch	ホームでFNを長押し、ゲーム内でFNを3秒長押しすると保存して切り替え
+POWER in a game saves your place; the next start goes back to it	ゲーム内でPOWERを押すと現在地を保存し、次回起動時にそこに戻ります
+RESUME	再開
+This game is no longer on the card	このゲームはカードにありません
+%d days ago	%d 日前
+%d minutes ago	%d 分前
+%d hours ago	%d 時間前
+No saved positions yet. In a game, hold FN for 3 seconds.	保存済みのポジションはまだありません。ゲーム内でFNを3秒長押し。

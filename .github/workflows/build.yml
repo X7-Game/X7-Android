@@ -1,0 +1,72 @@
+# Builds the APK on every push to main and by hand, and keeps it as an
+# artifact. A pushed v* tag also publishes it as a release (the owner tags).
+#
+# Signing: the X7_KEYSTORE secret (a keystore, base64), with
+# X7_KEYSTORE_PASSWORD, X7_KEY_ALIAS and X7_KEY_PASSWORD. Without it the
+# APK is signed with a throwaway key (fine for testing; Android updates an
+# install only with a build signed by the same key).
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the version number is the commit count
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Signing key
+        env:
+          KEYSTORE: ${{ secrets.X7_KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/x7.keystore"
+            echo "X7_KEYSTORE=$RUNNER_TEMP/x7.keystore" >> "$GITHUB_ENV"
+          else
+            echo "::notice::X7_KEYSTORE is not set: a throwaway key signs the APK"
+          fi
+
+      - name: Build
+        env:
+          X7_KEYSTORE_PASSWORD: ${{ secrets.X7_KEYSTORE_PASSWORD }}
+          X7_KEY_ALIAS: ${{ secrets.X7_KEY_ALIAS }}
+          X7_KEY_PASSWORD: ${{ secrets.X7_KEY_PASSWORD }}
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-35" "ndk;27.2.12479018" "cmake;3.22.1" >/dev/null
+          ./gradlew assembleRelease --no-daemon
+          mkdir -p out
+          cp app/build/outputs/apk/release/*.apk "out/x7game-$(git rev-list --count HEAD).apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: x7game-apk
+          path: out/*.apk
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/*.apk --title "$GITHUB_REF_NAME" --generate-notes
