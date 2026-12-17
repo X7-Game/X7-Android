@@ -19,6 +19,13 @@ val commitCount: Int = runCatching {
 // its path. Without it the build uses this machine's debug key.
 val releaseKeystore: String? = System.getenv("X7_KEYSTORE")?.takeIf { File(it).isFile }
 
+// Optional ScreenScraper developer id/password, from the build environment
+// (CI: secrets SS_DEV_ID / SS_DEV_PASSWORD). Passed to CMake into a
+// generated header in the build dir; never committed or printed. Without
+// them the ScreenScraper source is disabled and the free sources still run.
+val ssDevId: String = System.getenv("SS_DEV_ID")?.trim() ?: ""
+val ssDevPassword: String = System.getenv("SS_DEV_PASSWORD")?.trim() ?: ""
+
 // python3 on Linux and macOS, python on Windows
 val pythonExe: String = System.getenv("PYTHON")
     ?: if (System.getProperty("os.name").lowercase().contains("windows")) "python" else "python3"
@@ -75,6 +82,14 @@ android {
         versionName = "0.1.$commitCount"
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
+        externalNativeBuild {
+            cmake {
+                arguments += listOf(
+                    "-DSS_DEV_ID=$ssDevId",
+                    "-DSS_DEV_PASSWORD=$ssDevPassword",
+                )
+            }
         }
     }
 

@@ -21,6 +21,25 @@ list(REMOVE_ITEM SRC_LIST fb.c input.c)
 list(APPEND SRC_LIST arcadedb.c appsdroid.c)
 list(TRANSFORM SRC_LIST PREPEND ${X7}/)
 
+# ScreenScraper developer credentials: passed from Gradle (environment
+# SS_DEV_ID / SS_DEV_PASSWORD) into a generated header in the build dir.
+# They are never committed or printed; empty disables the ScreenScraper
+# source (the others still work).
+set(SS_DEV_ID "" CACHE STRING "ScreenScraper developer id")
+set(SS_DEV_PASSWORD "" CACHE STRING "ScreenScraper developer password")
+function(ss_c_escape out in)
+	string(REPLACE "\\" "\\\\" t "${in}")
+	string(REPLACE "\"" "\\\"" t "${t}")
+	string(REPLACE "\n" "" t "${t}")
+	string(REPLACE "\r" "" t "${t}")
+	set(${out} "${t}" PARENT_SCOPE)
+endfunction()
+ss_c_escape(SS_ID_C "${SS_DEV_ID}")
+ss_c_escape(SS_PW_C "${SS_DEV_PASSWORD}")
+file(MAKE_DIRECTORY ${GEN})
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/scraper_credentials.h.in
+	${GEN}/scraper_credentials.h @ONLY)
+
 # the translation tables (tools/i18n/gen.py), as the Makefile makes them
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 file(GLOB I18N_TSV ${REPO}/assets/i18n/*.tsv)
@@ -43,8 +62,18 @@ target_compile_definitions(native_app_glue PRIVATE
 
 add_library(x7game SHARED
 	${SRC_LIST}
+	${X7}/scraper.c
+	${X7}/scraper_db.c
+	${X7}/scraper_hash.c
+	${X7}/scraper_json.c
+	${X7}/scraper_match.c
+	${X7}/scraper_page.c
+	${X7}/scraper_stream.c
+	${X7}/scraper_tgdb.c
 	${PLAT}/plat.c
 	${PLAT}/jnu.c
+	${PLAT}/http_android.c
+	${PLAT}/image_android.c
 	${PLAT}/fb_android.c
 	${PLAT}/input_android.c
 	${PLAT}/emu_android.c

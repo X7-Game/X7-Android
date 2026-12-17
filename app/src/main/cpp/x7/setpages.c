@@ -19,6 +19,7 @@
 #include "mirror.h"
 #include "nav.h"
 #include "secpage.h"
+#include "scraper.h"
 #include "setpages.h"
 #include "sndpage.h"
 #include "sysconf.h"
@@ -30,7 +31,7 @@
 /* ------------------------------------------------------ the list */
 
 enum { E_BATTERY = 1, E_STORAGE, E_MEMORY, E_DISPLAY, E_SOUND, E_CUSTOM,
-       E_APPS, E_SECURITY, E_SYSTEM, E_ABOUT };
+       E_APPS, E_SECURITY, E_SYSTEM, E_SCRAPER, E_ABOUT };
 
 #define ENTRY_H		92	/* wlist.c's ENTRY_H: this entry draws itself */
 #define PAD_X		20	/* the Settings list's left margin */
@@ -117,6 +118,8 @@ static void settings_build(struct page *p)
 		 T("Device lock, child mode"));
 	wl_entry(&p->wl, E_SYSTEM, ICON_SYSTEM, T("System"),
 		 T("Languages, buttons, time"));
+	wl_entry(&p->wl, E_SCRAPER, ICON_FACT_SD, T("Scraper"),
+		 T("Game pictures and box art"));
 	sysinfo_version(ver, sizeof(ver));
 	snprintf(sub, sizeof(sub), T("%s, X7 Game %s"), sysconf_device_name(),
 		 ver);
@@ -168,6 +171,9 @@ static void settings_act(struct page *p, int ev, int id)
 		break;
 	case E_SYSTEM:
 		nav_push(&pd_system, NULL);
+		break;
+	case E_SCRAPER:
+		nav_push(&pd_scraper, NULL);
 		break;
 	case E_SOUND:
 		nav_push(&pd_sound, NULL);

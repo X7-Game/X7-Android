@@ -59,6 +59,8 @@ jobs:
           X7_KEYSTORE_PASSWORD: ${{ secrets.X7_KEYSTORE_PASSWORD }}
           X7_KEY_ALIAS: ${{ secrets.X7_KEY_ALIAS }}
           X7_KEY_PASSWORD: ${{ secrets.X7_KEY_PASSWORD }}
+          SS_DEV_ID: ${{ secrets.SS_DEV_ID }}
+          SS_DEV_PASSWORD: ${{ secrets.SS_DEV_PASSWORD }}
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "platforms;android-35" "ndk;27.2.12479018" "cmake;3.22.1" >/dev/null
