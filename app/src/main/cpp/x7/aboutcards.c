@@ -45,6 +45,11 @@
 #include "sysinfo.h"
 #include "theme.h"
 #include "ui.h"
+#ifdef X7_ANDROID
+#include <strings.h>
+
+#include "sysinfo_android.h"
+#endif
 
 /* ------------------------------------------------------------- layout */
 
@@ -338,6 +343,7 @@ static struct {
 /* the processor's clock, from the kernel's command line: nzclk= is the
  * limit the boot gives it in MHz (docs/HARDWARE.md); 0 when it is not
  * there */
+#ifndef X7_ANDROID
 static int cpu_mhz(void)
 {
 	char p[600], line[1024];
@@ -359,6 +365,7 @@ static int cpu_mhz(void)
 	fclose(f);
 	return mhz >= 50 && mhz <= 5000 ? mhz : 0;
 }
+#endif
 
 #define BATTERY_MAH	3500	/* what the battery is sold as: the console
 				   cannot measure it, so this is the spec */
@@ -386,6 +393,35 @@ void aboutcards_fill(void)
 	unsigned long long total, avail;
 	struct sys_battery bat;
 	char a[32];
+
+#ifdef X7_ANDROID
+	{
+		char mk[48], md[48];
+		int cores, mhz;
+
+		sysinfo_android_chipset(mk, sizeof(mk), md, sizeof(md));
+		sysinfo_android_cpu(&cores, &mhz);
+		if (md[0])
+			snprintf(fc[FACT_CPU].value, sizeof(fc[0].value),
+				 "%s", md);
+		else if (mk[0])
+			snprintf(fc[FACT_CPU].value, sizeof(fc[0].value),
+				 "%s", mk);
+		else
+			snprintf(fc[FACT_CPU].value, sizeof(fc[0].value),
+				 "%s", T("Not available"));
+		if (mhz > 0)
+			snprintf(fc[FACT_CPU].small, sizeof(fc[0].small),
+				 T("%d MHz"), mhz);
+		else if (cores > 0)
+			snprintf(fc[FACT_CPU].small, sizeof(fc[0].small),
+				 T("%d cores"), cores);
+		else
+			snprintf(fc[FACT_CPU].small, sizeof(fc[0].small),
+				 "%s", T("Not available"));
+	}
+#else
+	{
 	int mhz = cpu_mhz();
 
 	/* rtl: same - technical names, as printed on the chip */
@@ -397,6 +433,8 @@ void aboutcards_fill(void)
 	else
 		snprintf(fc[FACT_CPU].small, sizeof(fc[0].small), "%s",
 			 T("Not available"));
+	}
+#endif
 
 	if (!sysinfo_ram(&avail, &total)) {
 		sysinfo_size(fc[FACT_MEMORY].value, sizeof(fc[0].value), total);
@@ -418,25 +456,66 @@ void aboutcards_fill(void)
 		snprintf(fc[FACT_STORAGE].value, sizeof(fc[0].value), "%s",
 			 T("Not available"));
 	}
+#ifdef X7_ANDROID
+	snprintf(fc[FACT_STORAGE].small, sizeof(fc[0].small), "%s",
+		 T("Shared storage"));
+#else
 	snprintf(fc[FACT_STORAGE].small, sizeof(fc[0].small), "%s",
 		 T("TF card"));
+#endif
 
+#ifdef X7_ANDROID
+	{
+		int w, h;
+		float hz;
+
+		sysinfo_android_display(&w, &h, &hz);
+		if (w > 0 && h > 0)
+			snprintf(fc[FACT_DISPLAY].value,
+				 sizeof(fc[0].value),
+				 LRM "%d" LRM "\xC3\x97" LRM "%d", w, h);
+		else
+			snprintf(fc[FACT_DISPLAY].value,
+				 sizeof(fc[0].value), "%s",
+				 T("Not available"));
+		if (hz > 0)
+			snprintf(fc[FACT_DISPLAY].small,
+				 sizeof(fc[0].small), T("%d Hz"),
+				 (int)(hz + 0.5f));
+		else
+			fc[FACT_DISPLAY].small[0] = 0;
+	}
+#else
 	/* the panel's size and pixels, not text */
 	snprintf(fc[FACT_DISPLAY].value, sizeof(fc[0].value),
 		 /* i18n: no */
 		 LRM "3.5\"" LRM " %d" LRM "\xC3\x97" LRM "%d", PANEL_PX_W, PANEL_PX_H);
 	snprintf(fc[FACT_DISPLAY].small, sizeof(fc[0].small), "%s",
 		 T("size, resolution"));
+#endif
 
+	sysinfo_battery(&bat);
+#ifdef X7_ANDROID
+	if (bat.pct >= 0) {
+		snprintf(fc[FACT_BATTERY].value, sizeof(fc[0].value),
+			 "%d%%", bat.pct);
+		snprintf(fc[FACT_BATTERY].small, sizeof(fc[0].small), "%s",
+			 bat.charging ? T("Charging") : T("On battery"));
+	} else {
+		snprintf(fc[FACT_BATTERY].value, sizeof(fc[0].value), "%s",
+			 T("Not available"));
+		fc[FACT_BATTERY].small[0] = 0;
+	}
+#else
 	snprintf(fc[FACT_BATTERY].value, sizeof(fc[0].value), T("%d mAh"),
 		 BATTERY_MAH);
-	sysinfo_battery(&bat);
 	if (bat.pct >= 0)
 		snprintf(fc[FACT_BATTERY].small, sizeof(fc[0].small),
 			 T("%d%% now"), bat.pct);
 	else
 		snprintf(fc[FACT_BATTERY].small, sizeof(fc[0].small), "%s",
 			 T("Not available"));
+#endif
 #ifdef X7_HEADLESS
 	{
 		static char last[FACT_N * 130];
@@ -554,6 +633,65 @@ struct fact_row {
 
 static int fact_rows(struct fact_row *r)
 {
+#ifdef X7_ANDROID
+	if (fact_which == FACT_CPU) {
+		char mk[48], md[48], arch[32];
+		int cores, mhz;
+
+		sysinfo_android_chipset(mk, sizeof(mk), md, sizeof(md));
+		sysinfo_android_cpu(&cores, &mhz);
+		sysinfo_android_arch(arch, sizeof(arch));
+		r[0].key = T("Model");
+		if (md[0] && mk[0] &&
+		    strncasecmp(md, mk, strlen(mk)))
+			snprintf(r[0].val, sizeof(r[0].val), "%s %s", mk, md);
+		else if (md[0])
+			snprintf(r[0].val, sizeof(r[0].val), "%s", md);
+		else if (mk[0])
+			snprintf(r[0].val, sizeof(r[0].val), "%s", mk);
+		else
+			snprintf(r[0].val, sizeof(r[0].val), "%s",
+				 T("Not available"));
+		r[1].key = T("Cores");
+		if (cores > 0)
+			snprintf(r[1].val, sizeof(r[1].val), "%d", cores);
+		else
+			snprintf(r[1].val, sizeof(r[1].val), "%s",
+				 T("Not available"));
+		r[2].key = T("Clock speed");
+		if (mhz > 0)
+			snprintf(r[2].val, sizeof(r[2].val), T("%d MHz"),
+				 mhz);
+		else
+			snprintf(r[2].val, sizeof(r[2].val), "%s",
+				 T("Not available"));
+		r[3].key = T("Architecture");
+		snprintf(r[3].val, sizeof(r[3].val), "%s",
+			 arch[0] ? arch : T("Not available"));
+		return 4;
+	}
+	{
+		int w, h;
+		float hz;
+
+		sysinfo_android_display(&w, &h, &hz);
+		r[0].key = T("Resolution");
+		if (w > 0 && h > 0)
+			snprintf(r[0].val, sizeof(r[0].val),
+				 LRM "%d" LRM "\xC3\x97" LRM "%d", w, h);
+		else
+			snprintf(r[0].val, sizeof(r[0].val), "%s",
+				 T("Not available"));
+		r[1].key = T("Refresh rate");
+		if (hz > 0)
+			snprintf(r[1].val, sizeof(r[1].val), T("%d Hz"),
+				 (int)(hz + 0.5f));
+		else
+			snprintf(r[1].val, sizeof(r[1].val), "%s",
+				 T("Not available"));
+		return 2;
+	}
+#else
 	int mhz;
 
 	if (fact_which == FACT_CPU) {
@@ -583,6 +721,7 @@ static int fact_rows(struct fact_row *r)
 	r[2].key = T("Color depth");
 	snprintf(r[2].val, sizeof(r[2].val), T("%d-bit"), 16);
 	return 3;
+#endif
 }
 
 static void fact_draw(struct page *p)

@@ -25,6 +25,9 @@ void emu_android_refresh(void);
 unsigned emu_android_stamp(void);
 /* main.c: the frontend is in front again (standby.c) */
 void android_resumed(void);
+/* the package is one of an emulator's recipes (any of its components): the
+ * Apps tab files it under Emulators */
+int  emu_android_pkg_is_emulator(const char *pkg);
 /* the name to show: "RetroArch (fceumm)", "DuckStation" */
 void emu_android_name(const char *token, char *dst, size_t n);
 /* Start the game file in the token's emulator. 0: the emulator was

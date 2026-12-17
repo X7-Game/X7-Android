@@ -43,12 +43,26 @@ enum { Y_LANG = 1, Y_BUTTONS, Y_PROFILES, Y_TIME, Y_SWITCH, Y_RESUME, Y_DEV,
 #define SC_SWAP_AB	"android_swap_ab"
 #endif
 
-/* the Languages page: every language in its own name */
-static const char *lang_names[16];
+/* the Languages page: every language in its own name (Android: "System"
+ * first, the default) */
+static const char *lang_names[17];
 
 static void lang_picked(int idx, void *ctx)
 {
 	(void)ctx;
+#ifdef X7_ANDROID
+	if (idx == 0) {
+		/* follow Android again: the key goes (its absence is the
+		 * System choice) */
+		if (sysconf_set(SC_LANGUAGE, NULL)) {
+			set_toast(T("Could not save the setting"));
+			return;
+		}
+		i18n_set_system();
+		return;
+	}
+	idx--;
+#endif
 	/* not saved: the language stays (a switch now would come undone at
 	 * the next start, and the boot partition's copy would disagree) */
 	if (sysconf_set(SC_LANGUAGE, i18n_id(idx))) {
@@ -62,13 +76,25 @@ static void lang_picked(int idx, void *ctx)
 
 static void open_languages(void)
 {
-	int i, n = i18n_count();
+#ifdef X7_ANDROID
+	int i, n = i18n_count(), off = 1;
+#else
+	int i, n = i18n_count(), off = 0;
+#endif
 
-	if (n > (int)(sizeof(lang_names) / sizeof(lang_names[0])))
-		n = (int)(sizeof(lang_names) / sizeof(lang_names[0]));
+	if (n + off > (int)(sizeof(lang_names) / sizeof(lang_names[0])))
+		n = (int)(sizeof(lang_names) / sizeof(lang_names[0])) - off;
+#ifdef X7_ANDROID
+	lang_names[0] = N_("System");
+#endif
 	for (i = 0; i < n; i++)
-		lang_names[i] = i18n_name(i);
-	radio_open(N_("Languages"), lang_names, n, i18n_current(),
+		lang_names[i + off] = i18n_name(i);
+	radio_open(N_("Languages"), lang_names, n + off,
+#ifdef X7_ANDROID
+		   i18n_system_mode() ? 0 : i18n_current() + 1,
+#else
+		   i18n_current(),
+#endif
 		   lang_picked, NULL);
 }
 

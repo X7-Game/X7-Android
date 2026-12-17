@@ -306,6 +306,16 @@ static long long meminfo(const char *key)
 int sysinfo_ram(unsigned long long *avail, unsigned long long *total)
 {
 	long long a = meminfo("MemAvailable"), t = meminfo("MemTotal");
+#ifdef X7_ANDROID
+	if (a < 0) {
+		/* older kernels: no MemAvailable */
+		long long fr = meminfo("MemFree"), bf = meminfo("Buffers"),
+			  ca = meminfo("Cached");
+
+		if (fr >= 0)
+			a = fr + (bf > 0 ? bf : 0) + (ca > 0 ? ca : 0);
+	}
+#endif
 
 	if (a < 0 || t <= 0)
 		return -1;

@@ -61,4 +61,14 @@ const char *i18n_name(int i);	/* the language's own name */
 /* the index of id, -1 when it is none of them */
 int i18n_find(const char *id);
 
+#ifdef X7_ANDROID
+/* the language follows Android's system language (the "System" choice) */
+void i18n_set_system(void);
+/* called when Android's configuration changes (the activity's cmd): a
+ * new system language is followed unless a specific one was picked */
+void i18n_system_changed(void);
+/* 1 while following the system language */
+int i18n_system_mode(void);
+#endif
+
 #endif

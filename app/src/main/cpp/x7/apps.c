@@ -32,6 +32,9 @@
 #include "appperm.h"
 #include "appstore.h"
 #include "apps.h"
+#ifdef X7_ANDROID
+#include "appsdroid.h"	/* the tab shows Android's own apps */
+#endif
 #include "bugrep.h"
 #include "dialog.h"
 #include "ease.h"
@@ -601,6 +604,9 @@ void apps_init(void)
 	apps_resort();
 	if (focus >= napps)
 		focus = napps ? napps - 1 : 0;
+#ifdef X7_ANDROID
+	droid_apps_refresh();	/* the tab's own list: installed apps */
+#endif
 }
 
 int apps_count(void)
@@ -664,6 +670,9 @@ void apps_vis_changed(void)
 			vis[nvis++] = i;
 	}
 	focus_fix();
+#ifdef X7_ANDROID
+	droid_apps_vis_changed();
+#endif
 }
 
 /* the app at full-list index i (0..apps_count()-1, hidden or not) */
@@ -739,6 +748,9 @@ int apps_icon_draw(int i, int x, int y, int size, uint16_t c)
 
 int apps_any_visible(void)
 {
+#ifdef X7_ANDROID
+	return droid_apps_any_visible();
+#endif
 	return nvis > 0;
 }
 
@@ -883,6 +895,9 @@ int apps_draw(void)
 					 N_("OPEN") };
 	int i, vf, off = (int)(scr + 0.5f);
 
+#ifdef X7_ANDROID
+	return droid_apps_draw();
+#endif
 	if (!nvis)
 		return 0;
 	drawer_mark(rtl_x(22, MARK_W), TITLE_Y + 8);
@@ -939,6 +954,9 @@ int apps_tick(double dt)
 {
 	static struct glide g;
 
+#ifdef X7_ANDROID
+	return droid_apps_tick(dt);
+#endif
 	if (motion_level() == MOTION_MAX) {
 		if (scr != target) {
 			scr = target;
@@ -1268,15 +1286,24 @@ void apps_panel_close(void)
 {
 	panel_on = confirm_on = 0;
 	psel = 0;
+#ifdef X7_ANDROID
+	droid_apps_close();
+#endif
 }
 
 int apps_modal(void)
 {
+#ifdef X7_ANDROID
+	return droid_apps_modal();
+#endif
 	return panel_on || appperm_modal_open();
 }
 
 int apps_mode(void)
 {
+#ifdef X7_ANDROID
+	return droid_apps_mode();
+#endif
 	if (appperm_modal_open())
 		return appperm_modal_mode();	/* 3: the grant prompt */
 	return !panel_on ? 0 : confirm_on ? 2 : 1;
@@ -1286,6 +1313,9 @@ int apps_key(int k)
 {
 	int v = vis_of(focus);
 
+#ifdef X7_ANDROID
+	return droid_apps_key(k);
+#endif
 	if (!nvis)
 		return 0;
 	if (appperm_modal_open())

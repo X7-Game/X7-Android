@@ -133,7 +133,15 @@ console's:
 4. **Settings for Android** - Display, System, About, Storage done;
    Battery in progress; Sound (Android's volume), Memory (what Android
    shows of it) to check.
-5. **Apps tab** - Android's launchable apps with their icons (to do).
+5. **Apps tab** - Android's launchable apps with their real icons, in
+   category chips (`android/apps_android.c`, `x7/appsdroid.c`); done, to be
+   checked on the device. The app list is the PackageManager's
+   (queryIntentActivities, MAIN + LAUNCHER). A package of an emulator
+   recipe is *Emulators*; else ApplicationInfo.category (Games, Audio,
+   Video, Images, Social, News, Maps, Productivity, Accessibility); an
+   app with none is *System* (FLAG_SYSTEM) or *Other*. The icons are drawn
+   by Android into a Bitmap (twice the size, halved in C), kept as RGB565
+   plus alpha, and cached in `cache/tmp/appicons`.
 6. **Wide pages** - every page's body using the width (to do).
 7. **Models** - a console and its media for every system without one,
    one system at a time (the Nintendo 64 first).

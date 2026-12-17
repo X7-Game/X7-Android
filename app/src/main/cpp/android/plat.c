@@ -23,6 +23,7 @@
 #include <unistd.h>
 
 #include "hwmon_android.h"
+#include "i18n.h"
 #include "jnu.h"
 #include "plat.h"
 #include "theme.h"
@@ -245,6 +246,7 @@ static void on_cmd(struct android_app *app, int32_t cmd)
 		/* Android's dark mode may have changed: followed when the theme is
 		 * System */
 		theme_system_changed();
+		i18n_system_changed();	/* the system language too */
 		/* fall through: the size may have changed too */
 	case APP_CMD_WINDOW_RESIZED:
 	case APP_CMD_CONTENT_RECT_CHANGED:

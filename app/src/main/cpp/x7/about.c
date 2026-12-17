@@ -37,12 +37,21 @@
 #include "sysinfo.h"
 #include "ui.h"
 #include "wlist.h"
+#ifdef X7_ANDROID
+#include <strings.h>
+
+#include "sysinfo_android.h"
+#endif
 
 enum {
 	A_NAME = 1, A_MODEL, A_VERSION, A_KERNEL, A_UPTIME, A_BUILD,
 	A_BAT, A_CHG, A_DUSED, A_DFREE, A_DTOTAL, A_SD, A_SDSIZE,
 	A_SDNAME, A_SDMAKER, A_RAM, A_LIC, A_ATTR,
 	A_FACTS,		/* the Device facts cards */
+#ifdef X7_ANDROID
+	A_MAKER, A_CHIP, A_CORES, A_MHZ, A_ANDROID, A_PATCH,
+	A_RES, A_HZ,
+#endif
 };
 
 static int card_sel;		/* the card picked (kept over a rebuild) */
@@ -58,6 +67,12 @@ static int vtaps;		/* the same on X7 Game version */
 /* what does not change while the system runs, read when the page opens
  * (not every second with the up time) */
 static char a_model[48], a_version[48], a_kernel[64], a_build[48];
+#ifdef X7_ANDROID
+static char a_maker[48], a_chip_maker[48], a_chip_model[48];
+static char a_android[32], a_patch[32];
+static int a_sdk, a_cores, a_mhz, a_res_w, a_res_h;
+static float a_hz;
+#endif
 
 /* the Build number row: A seven times turns the Developer options on. The
  * first presses say nothing, so a single stray press doesn't announce
@@ -131,10 +146,23 @@ static void about_build(struct page *p)
 		taps = 0;
 		vtaps = 0;
 		card_sel = 0;
-		sysinfo_model(a_model, sizeof(a_model));
 		sysinfo_version(a_version, sizeof(a_version));
 		sysinfo_kernel(a_kernel, sizeof(a_kernel));
+#ifdef X7_ANDROID
+		/* the real device, from Android's Build, Display and sysfs */
+		sysinfo_android_names(a_model, sizeof(a_model), a_maker,
+				      sizeof(a_maker));
+		sysinfo_android_chipset(a_chip_maker, sizeof(a_chip_maker),
+					a_chip_model, sizeof(a_chip_model));
+		sysinfo_android_android(a_android, sizeof(a_android), &a_sdk,
+					a_patch, sizeof(a_patch),
+					a_build, sizeof(a_build));
+		sysinfo_android_cpu(&a_cores, &a_mhz);
+		sysinfo_android_display(&a_res_w, &a_res_h, &a_hz);
+#else
+		sysinfo_model(a_model, sizeof(a_model));
 		sysinfo_build(a_build, sizeof(a_build));
+#endif
 	}
 	wl_begin(l, l->view_top);
 	/* the banner and the cards, read again with the rest every second */
@@ -145,11 +173,85 @@ static void about_build(struct page *p)
 	wl_row(l, A_NAME, T("Device name"), NULL, sysconf_device_name(),
 	       WF_CHEVRON);
 	wl_info(l, A_MODEL, T("Model"), a_model);
+#ifdef X7_ANDROID
+	wl_info(l, A_MAKER, T("Manufacturer"),
+		a_maker[0] ? a_maker : T("Not available"));
+	{
+		char chip[112];
+
+		if (a_chip_maker[0] && a_chip_model[0] &&
+		    strncasecmp(a_chip_model, a_chip_maker,
+				strlen(a_chip_maker)))
+			snprintf(chip, sizeof(chip), "%s %s", a_chip_maker,
+				 a_chip_model);
+		else if (a_chip_model[0])
+			snprintf(chip, sizeof(chip), "%s", a_chip_model);
+		else if (a_chip_maker[0])
+			snprintf(chip, sizeof(chip), "%s", a_chip_maker);
+		else
+			snprintf(chip, sizeof(chip), "%s", T("Not available"));
+		wl_info(l, A_CHIP, T("Chipset"), chip);
+	}
+	{
+		char cores[24];
+
+		if (a_cores > 0)
+			snprintf(cores, sizeof(cores), "%d", a_cores);
+		else
+			snprintf(cores, sizeof(cores), "%s",
+				 T("Not available"));
+		wl_info(l, A_CORES, T("Cores"), cores);
+	}
+	{
+		char mhz[48];
+
+		if (a_mhz > 0)
+			snprintf(mhz, sizeof(mhz), T("%d MHz"), a_mhz);
+		else
+			snprintf(mhz, sizeof(mhz), "%s", T("Not available"));
+		wl_info(l, A_MHZ, T("Clock speed"), mhz);
+	}
+#endif
 	wl_info(l, A_VERSION, T("X7 Game version"), a_version)->flags |=
 		WF_SECRET;
 	wl_info(l, A_KERNEL, T("Kernel version"), a_kernel);
 	sysinfo_uptime(a, sizeof(a));
 	wl_info(l, A_UPTIME, T("Up time"), a);
+#ifdef X7_ANDROID
+	{
+		char ver[96];
+
+		if (a_android[0])
+			snprintf(ver, sizeof(ver), T("Android %s (API %d)"),
+				 a_android, a_sdk);
+		else
+			snprintf(ver, sizeof(ver), T("API level %d"), a_sdk);
+		wl_info(l, A_ANDROID, T("Android version"), ver);
+	}
+	wl_info(l, A_PATCH, T("Security patch"),
+		a_patch[0] ? a_patch : T("Not available"));
+	{
+		char res[48];
+
+		if (a_res_w > 0 && a_res_h > 0)
+			snprintf(res, sizeof(res),
+				 "\xE2\x80\x8E%d\xE2\x80\x8E\xC3\x97"
+				 "\xE2\x80\x8E%d", a_res_w, a_res_h);
+		else
+			snprintf(res, sizeof(res), "%s", T("Not available"));
+		wl_info(l, A_RES, T("Resolution"), res);
+	}
+	{
+		char hz[32];
+
+		if (a_hz > 0)
+			snprintf(hz, sizeof(hz), T("%d Hz"),
+				 (int)(a_hz + 0.5f));
+		else
+			snprintf(hz, sizeof(hz), "%s", T("Not available"));
+		wl_info(l, A_HZ, T("Refresh rate"), hz);
+	}
+#endif
 	wl_info(l, A_BUILD, T("Build number"), a_build)->flags |= WF_ACTION;
 
 	wl_section(l, T("Status"));

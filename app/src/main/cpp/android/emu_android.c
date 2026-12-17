@@ -295,6 +295,20 @@ unsigned emu_android_stamp(void)
 	return pkg_stamp;
 }
 
+int emu_android_pkg_is_emulator(const char *pkg)
+{
+	size_t l = strlen(pkg);
+	int i, j;
+
+	load();
+	for (i = 0; i < nrec; i++)
+		for (j = 0; j < rec[i].ncomp; j++)
+			if (!strncmp(rec[i].comp[j], pkg, l) &&
+			    rec[i].comp[j][l] == '/')
+				return 1;
+	return 0;
+}
+
 /* the token's recipe; *core gets ra:'s core */
 static struct recipe *recipe_of(const char *token, const char **core)
 {

@@ -11,6 +11,9 @@
 #include "gfx.h"
 #include "i18n.h"
 #include "sysconf.h"
+#ifdef X7_ANDROID
+#include "sysinfo_android.h"
+#endif
 
 /* how a language picks a plural form */
 enum {
@@ -56,6 +59,48 @@ struct i18n_lang {
 
 static int cur;			/* the index; 0 is English */
 static int mirror = -1;		/* what the boot partition's copy says */
+#ifdef X7_ANDROID
+static int following;		/* 1: follow Android's system language */
+#endif
+
+#ifdef X7_ANDROID
+/* Android's locale as the closest supported language (English when none
+ * is close) */
+static int system_lang(void)
+{
+	char lang[12], country[12];
+	const char *code;
+	int i;
+
+	sysinfo_android_locale(lang, sizeof(lang), country, sizeof(country));
+	if (!strcmp(lang, "zh")) {
+		/* Traditional Chinese if the tables have it, else Simplified */
+		if (!strcmp(country, "TW") || !strcmp(country, "HK") ||
+		    !strcmp(country, "MO")) {
+			i = i18n_find("zh-TW");
+			if (i < 0)
+				i = i18n_find("zh-HK");
+			if (i >= 0)
+				return i;
+		}
+		i = i18n_find("zh-CN");
+		return i >= 0 ? i : 0;
+	}
+	if (!strcmp(lang, "pt")) {
+		i = i18n_find("pt-BR");
+		return i >= 0 ? i : 0;
+	}
+	code = lang;
+	if (!strcmp(code, "in"))	/* Android's old Indonesian code */
+		code = "id";
+	else if (!strcmp(code, "fil"))
+		code = "tl";
+	else if (!strcmp(code, "sr"))	/* closest South Slavic */
+		code = "cnr";
+	i = i18n_find(code);
+	return i >= 0 ? i : 0;
+}
+#endif
 
 /* the index of key in n sorted records of size sz whose first member is
  * the key, or -1 */
@@ -257,11 +302,18 @@ void i18n_boot(void)
 	while (n > 0 && strchr(" \t\r\n", buf[n - 1]))
 		buf[--n] = 0;
 	i = n > 0 ? i18n_find(buf) : -1;
+#ifdef X7_ANDROID
+	/* first start: the system language, not English */
+	if (i < 0)
+		i = system_lang();
+#endif
 	mirror = i < 0 ? 0 : i;
 	use(mirror);
 }
 
-void i18n_set(int i)
+/* the language alone, no setting or mode touched: a change is drawn
+ * again and the boot partition's copy follows */
+static void apply(int i)
 {
 	if (i < 0 || i >= NLANG)
 		i = 0;
@@ -276,6 +328,33 @@ void i18n_set(int i)
 	mirror_sync();
 }
 
+void i18n_set(int i)
+{
+#ifdef X7_ANDROID
+	following = 0;
+#endif
+	apply(i);
+}
+
+#ifdef X7_ANDROID
+void i18n_set_system(void)
+{
+	following = 1;
+	apply(system_lang());
+}
+
+void i18n_system_changed(void)
+{
+	if (following)
+		apply(system_lang());
+}
+
+int i18n_system_mode(void)
+{
+	return following;
+}
+#endif
+
 void i18n_set_silent(int i)
 {
 	use(i < 0 || i >= NLANG ? 0 : i);
@@ -289,6 +368,24 @@ void i18n_init(void)
 	 * stays the one the copy gave */
 	if (!sysconf_loaded())
 		return;
+#ifdef X7_ANDROID
+	{
+		/* unset or "system": Android's language, the fresh start */
+		const char *v = sysconf_get(SC_LANGUAGE, NULL);
+
+		if (!v || !v[0] || !strcmp(v, "system")) {
+			i18n_set_system();
+			return;
+		}
+		i = i18n_find(v);
+		i18n_set(i < 0 ? system_lang() : i);
+		if (i < 0) {
+			/* a value the tables do not know: system mode */
+			following = 1;
+		}
+		return;
+	}
+#endif
 	i = i18n_find(sysconf_get(SC_LANGUAGE, "en"));
 	i18n_set(i < 0 ? 0 : i);
 }

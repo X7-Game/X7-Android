@@ -18,7 +18,7 @@ math(EXPR SLEN "${S1} - ${S0}")
 string(SUBSTRING "${MK}" ${S0} ${SLEN} SRC_TEXT)
 string(REGEX MATCHALL "[a-z0-9_]+\\.c" SRC_LIST "${SRC_TEXT}")
 list(REMOVE_ITEM SRC_LIST fb.c input.c)
-list(APPEND SRC_LIST arcadedb.c)
+list(APPEND SRC_LIST arcadedb.c appsdroid.c)
 list(TRANSFORM SRC_LIST PREPEND ${X7}/)
 
 # the translation tables (tools/i18n/gen.py), as the Makefile makes them
@@ -49,7 +49,9 @@ add_library(x7game SHARED
 	${PLAT}/input_android.c
 	${PLAT}/emu_android.c
 	${PLAT}/display_android.c
-	${PLAT}/hwmon_android.c)
+	${PLAT}/hwmon_android.c
+	${PLAT}/apps_android.c
+	${PLAT}/sysinfo_android.c)
 target_include_directories(x7game PRIVATE ${X7} ${PLAT} ${GEN})
 target_compile_definitions(x7game PRIVATE X7_ANDROID)
 # main.c's main() is the frontend's: the platform calls it
@@ -60,7 +62,7 @@ set_source_files_properties(${X7}/main.c PROPERTIES
 target_compile_options(x7game PRIVATE -std=gnu11 -O2 -ffast-math
 	-fno-finite-math-only -Wall -Wextra -Wno-unused-parameter
 	-Wno-sign-compare -Wno-missing-field-initializers)
-target_link_libraries(x7game native_app_glue android log aaudio m)
+target_link_libraries(x7game native_app_glue android log aaudio jnigraphics m)
 # the glue's entry point must stay; 16 KB pages (Android 15+)
 target_link_options(x7game PRIVATE
 	-u ANativeActivity_onCreate
