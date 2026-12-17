@@ -36,28 +36,35 @@ void touch_add_keys(int x, int y, int w, int h, const int *kc, int n)
 	struct region *r;
 	int i;
 
+	struct region nr;
+
 	if (w <= 0 || h <= 0 || n <= 0)
 		return;
 	if (n > TOUCH_SEQ)
 		n = TOUCH_SEQ;
+	memset(&nr, 0, sizeof(nr));
+	nr.x0 = x;
+	nr.y0 = y;
+	nr.x1 = x + w;
+	nr.y1 = y + h;
+	for (i = 0; i < n; i++)
+		if (kc[2 * i] >= 0 && kc[2 * i + 1] > 0) {
+			nr.kc[2 * nr.n] = kc[2 * i];
+			nr.kc[2 * nr.n + 1] = kc[2 * i + 1];
+			nr.n++;
+		}
+	if (!nr.n)
+		return;		/* nothing to press: no region */
+	/* drawn again over rows that kept their region: once is enough */
+	for (i = nreg - 1; i >= 0; i--)
+		if (!memcmp(&reg[i], &nr, sizeof(nr)))
+			return;
 	if (nreg == REGIONS) {	/* full: the oldest goes */
 		memmove(reg, reg + 1, sizeof(reg[0]) * (REGIONS - 1));
 		nreg--;
 	}
 	r = &reg[nreg++];
-	r->x0 = x;
-	r->y0 = y;
-	r->x1 = x + w;
-	r->y1 = y + h;
-	r->n = 0;
-	for (i = 0; i < n; i++)
-		if (kc[2 * i] >= 0 && kc[2 * i + 1] > 0) {
-			r->kc[2 * r->n] = kc[2 * i];
-			r->kc[2 * r->n + 1] = kc[2 * i + 1];
-			r->n++;
-		}
-	if (!r->n)
-		nreg--;		/* nothing to press: no region */
+	*r = nr;
 }
 
 void touch_add(int x, int y, int w, int h, int key, int count)

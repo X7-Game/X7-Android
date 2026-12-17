@@ -447,6 +447,17 @@ void draw_ui(int textvis)
 		return;
 	}
 
+	/* the carousels by the finger (touch.h): the console or cartridge in
+	 * the middle opens or starts (A), one at a side comes to the middle
+	 * (the sideways keys are screen directions here, rtl or not) */
+	if ((state == ST_HOME && games_nshown() > 0 &&
+	     view_of(VIEW_SYSTEMS)->carousel) ||
+	    (state == ST_GAME && views_games_carousel())) {
+		touch_add(GFX_X0, 50, 220 - GFX_X0, 390, K_LEFT, 1);
+		touch_add(220, 50, 200, 390, K_A, 1);
+		touch_add(420, 50, GFX_X1 - 420, 390, K_RIGHT, 1);
+	}
+
 	/* the page text; textvis says whether it is on
 	 * screen yet (it appears when the items land, vanishes at once) */
 	if (textvis) {
