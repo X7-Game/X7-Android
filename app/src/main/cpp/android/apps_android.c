@@ -240,8 +240,10 @@ int apps_android_scan(void)
 		jobject ri, ai;
 		const char *c;
 
+		/* a failed push leaves no inner frame: leave the outer one
+		 * alone and stop, never pop a frame that was not pushed */
 		if (jnu_frame(e, 16))
-			continue;
+			break;
 		ri = (*e)->CallObjectMethod(e, lst, j.get, i);
 		ai = ri ? (*e)->GetObjectField(e, ri, j.f_ai) : NULL;
 		if (ai && (*e)->GetBooleanField(e, ai, j.f_exported) &&
@@ -284,8 +286,10 @@ int apps_android_scan(void)
 		char src[300];
 		int flags = 0, cat = -1;
 
+		/* a failed push leaves no inner frame: leave the outer one
+		 * alone and stop, never pop a frame that was not pushed */
 		if (jnu_frame(e, 32))
-			continue;
+			break;
 		ri = (*e)->CallObjectMethod(e, lst, j.get, ti[i]);
 		ai = ri ? (*e)->GetObjectField(e, ri, j.f_ai) : NULL;
 		app = ai ? (*e)->GetObjectField(e, ai, j.f_appinfo) : NULL;
@@ -448,10 +452,13 @@ static void icon_path(const struct aapp *a, char *dst, size_t n)
 }
 
 /* header: "X7IC", version, side, flags (1: opaque, no alpha plane), a pad,
- * the APK's stamp */
+ * the APK's stamp. A broken file must not leave a caller's slot half painted:
+ * gather the planes here, hand them over only once the whole file checks out */
 static int cache_read(const struct aapp *a, uint16_t *rgb, uint8_t *a32)
 {
 	unsigned char h[12];
+	uint16_t trgb[PX];
+	uint8_t ta32[PX];
 	char path[700];
 	FILE *f;
 	unsigned st;
@@ -466,10 +473,13 @@ static int cache_read(const struct aapp *a, uint16_t *rgb, uint8_t *a32)
 	    h[5] == AAPP_ICON) {
 		memcpy(&st, h + 8, 4);
 		if (st == a->stamp &&
-		    fread(rgb, 2, PX, f) == PX &&
-		    ((h[6] & 1) ? (memset(a32, 32, PX), 1) :
-				  fread(a32, 1, PX, f) == PX))
+		    fread(trgb, 2, PX, f) == PX &&
+		    ((h[6] & 1) ? (memset(ta32, 32, PX), 1) :
+				  fread(ta32, 1, PX, f) == PX)) {
+			memcpy(rgb, trgb, sizeof(trgb));
+			memcpy(a32, ta32, sizeof(ta32));
 			ok = 1;
+		}
 	}
 	fclose(f);
 	return ok ? 0 : -1;

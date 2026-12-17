@@ -105,6 +105,9 @@ static void fill_margins(int y0, int y1, uint16_t c)
 static void edge_bands(uint16_t bg)
 {
 	int y, foot = views_band_foot();
+	/* the rows below are the page's at the middle anchor: at another
+	 * they would run off the canvas */
+	int was = gfx_anchor(GFX_MID);
 
 	/* (the row of the same parity: a front's dither goes on) */
 	for (y = -gfx_oy; y < 0; y++)
@@ -122,6 +125,7 @@ static void edge_bands(uint16_t bg)
 			       gfx_hi[478 + (y & 1)] + GFX_X0,
 			       (size_t)gfx_cw * sizeof(uint16_t));
 	}
+	gfx_anchor(was);
 }
 
 /* the canvas's rows above and below the page, the whole width, in c: a

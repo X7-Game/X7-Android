@@ -28,6 +28,16 @@
 extern int ui_seq;
 
 static ANativeWindow *win;
+/* unlockAndPost failures since the window came: logged once, then rarely */
+static int present_fails;
+
+static void present_failed(const char *what)
+{
+	if (present_fails == 0 || present_fails % 120 == 0)
+		plat_log("fb: %s failed, %d since the window", what,
+			 present_fails + 1);
+	present_fails++;
+}
 
 /* the canvas for a w x h screen: 480 rows and the width its shape asks,
  * or, narrower than 4:3, 640 columns and the height */
@@ -45,7 +55,17 @@ void fb_android_window(ANativeWindow *w)
 {
 	int cw = gfx_cw, ch = gfx_ch;
 
-	win = w;
+	/* a reference of our own: the window (its Surface) is ours until the
+	 * next one comes or the window goes, whatever the platform does
+	 * with its own on the UI thread meanwhile */
+	if (w != win) {
+		if (w)
+			ANativeWindow_acquire(w);
+		if (win)
+			ANativeWindow_release(win);
+		win = w;
+		present_fails = 0;
+	}
 	if (!w)
 		return;
 	canvas_for(ANativeWindow_getWidth(w), ANativeWindow_getHeight(w));
@@ -95,10 +115,25 @@ void fb_present(const uint16_t *hi, int y0, int y1)
 	(void)hi;
 	if (!win || !gfx_hi || y0 >= y1)
 		return;		/* no row changed: no new frame */
-	if (ANativeWindow_lock(win, &buf, NULL))
+	if (ANativeWindow_lock(win, &buf, NULL)) {
+		present_failed("lock");
 		return;
+	}
 	w = buf.width < gfx_cw ? buf.width : gfx_cw;
 	h = buf.height < gfx_ch ? buf.height : gfx_ch;
+	if (w > buf.stride)
+		w = buf.stride;
+	/* a buffer of no pixels, or of a format this copy does not write (a
+	 * 3-byte one written as 4 would run off its end): posted unchanged */
+	if (!buf.bits || w <= 0 || h <= 0 ||
+	    (buf.format != WINDOW_FORMAT_RGB_565 &&
+	     buf.format != WINDOW_FORMAT_RGBA_8888 &&
+	     buf.format != WINDOW_FORMAT_RGBX_8888)) {
+		present_failed("buffer");
+		if (ANativeWindow_unlockAndPost(win))
+			present_failed("unlockAndPost");
+		return;
+	}
 	if (buf.format == WINDOW_FORMAT_RGB_565) {
 		for (y = 0; y < h; y++)
 			memcpy((uint16_t *)buf.bits + (size_t)y * buf.stride,
@@ -123,7 +158,10 @@ void fb_present(const uint16_t *hi, int y0, int y1)
 			}
 		}
 	}
-	ANativeWindow_unlockAndPost(win);
+	/* a failed post leaves the window's buffers out of step with the
+	 * system: say so in the log (it was silent before) */
+	if (ANativeWindow_unlockAndPost(win))
+		present_failed("unlockAndPost");
 }
 
 void fb_snapshot(const char *name)

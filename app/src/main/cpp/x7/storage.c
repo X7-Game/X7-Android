@@ -1002,6 +1002,12 @@ static int delete_game_files(int whole, int quiet)
 		return -1;
 	}
 	P.g_sys = -1;		/* the shown indices moved */
+	/* the list cur_games pointed at went with the game (the
+	 * delete freed it): drop the views keyed by it and the
+	 * pointer, as options.c does, before they are looked at */
+	views_release();
+	cur_games = NULL;
+	cur_ngames = 0;
 	games_page_fix(cur_folder, sel_folder);
 	if (d.rc == -3 || !quiet)
 		set_toast(d.msg);
@@ -3292,6 +3298,20 @@ void storage_release(void)
 	gidx = NULL;
 	gidx_seq = -1;
 	gl_games = 0;
+	/* D.seq went back to 0 above: a rows cache left keyed by the
+	 * old seq would hit again on the next visit's first refresh
+	 * (seq 1) and reuse rows made for the old scan */
+	st_free(cidx);
+	cidx = NULL;
+	cidx_seq = -1;
+	cl_games = 0;
+	cl_none = 0;
+	memset(&cl, 0, sizeof(cl));
+	st_free(cf);
+	cf = NULL;
+	cf_seq = -1;
+	cf_n = 0;
+	memset(&cfl, 0, sizeof(cfl));
 #ifdef X7_HEADLESS
 	if (had)
 		fprintf(stderr, "x7fe: storage released held=%ld shelf=%ld\n",

@@ -301,6 +301,10 @@ int rm_tree(const char *path, unsigned long long *freed)
 
 	if (freed)
 		*freed = 0;
+#ifdef X7_TEST_SAFE
+	TS_SKIP("rm_tree %s", path ? path : "(null)");
+	return 0;	/* "removed" */
+#endif
 	if (!path || !*path)
 		return -1;
 	memset(&r, 0, sizeof(r));

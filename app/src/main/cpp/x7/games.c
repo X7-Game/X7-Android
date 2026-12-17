@@ -1107,6 +1107,10 @@ static int rm_dir(DIR *d, dev_t root_dev, int *kept)
  * already be gone) */
 static int rm_tree(const char *path, dev_t root_dev)
 {
+#ifdef X7_TEST_SAFE
+	TS_SKIP("rm_tree %s", path);
+	return -1;
+#endif
 	struct stat st;
 	DIR *d;
 	int dfd, kept = 0, err;
@@ -1741,6 +1745,10 @@ int games_delete(int i, int g)
 	int sidx, rc = 0, tracks = 0, still_game = 0;
 	size_t j;
 
+#ifdef X7_TEST_SAFE
+	TS_SKIP("games_delete(%d, %d)", i, g);
+	return -2;	/* "could not delete": nothing was removed */
+#endif
 	if (i < 0 || i >= nshown)
 		return -2;
 	sidx = shown[i];
@@ -1861,6 +1869,11 @@ int games_delete_game(struct games_del *d)
 	if (!d)
 		return -2;
 	d->rc = -2;
+#ifdef X7_TEST_SAFE
+	TS_SKIP("games_delete_game");
+	snprintf(d->msg, sizeof(d->msg), "test-safe: delete skipped");
+	return -2;
+#endif
 	name = d->name ? d->name : "";
 	snprintf(d->msg, sizeof(d->msg), "%s",
 		 T("Could not delete the game."));

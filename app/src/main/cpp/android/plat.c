@@ -335,6 +335,13 @@ void plat_path(char *dst, size_t n, const char *path)
 
 	/* the card is the storage (the Storage page counts all of it); only
 	 * the frontend's own files go into a folder of their own */
+#ifdef X7_TEST_SAFE
+	/* the test build's frontend files (settings, positions, caches,
+	 * gamelists' work files ...) are its own, not the owner's on the card */
+	if (starts(path, "/share/system", &r))
+		snprintf(dst, n, "%s/share-system%s", files_dir, r);
+	else
+#endif
 	if (starts(path, "/share/system", &r))
 		snprintf(dst, n, "%s/X7Game/system%s", storage_dir, r);
 	else if (starts(path, "/share", &r))
@@ -379,6 +386,14 @@ void plat_share_dirs(void)
 	/* the volumes can be read now: the games may be on one of them
 	 * (an access just given at the setup screen) */
 	games_volume();
+#ifdef X7_TEST_SAFE
+	/* the frontend's files are the app's own (plat_path): the card's
+	 * X7Game folder is left alone */
+	snprintf(p, sizeof(p), "%s/share-system", files_dir);
+	mkdirs(p);
+	TS_SKIP("mkdir %s/X7Game/system", storage_dir);
+	return;
+#endif
 	snprintf(p, sizeof(p), "%s/X7Game/system", storage_dir);
 	mkdirs(p);
 }
@@ -767,6 +782,10 @@ int plat_open_settings(const char *action, int pkg_data)
 	jobject in;
 	int rc = -1;
 
+#ifdef X7_TEST_SAFE
+	TS_SKIP("open Android settings %s", action);
+	return -1;
+#endif
 	if (!e || jnu_frame(e, 16))
 		return -1;
 	ic = jnu_class(e, "android/content/Intent");
@@ -888,6 +907,10 @@ void plat_storage_ask(void)
 		return;
 	}
 	e = jnu_env();
+#ifdef X7_TEST_SAFE
+	TS_SKIP("requestPermissions (storage)");
+	return;
+#endif
 	if (!e || jnu_frame(e, 8))
 		return;
 	{
@@ -943,6 +966,10 @@ void plat_set_volume_pct(int pct)
 	jclass c;
 	jmethodID sv, gm;
 
+#ifdef X7_TEST_SAFE
+	TS_SKIP("set media volume %d%%", pct);
+	return;
+#endif
 	if (!e || jnu_frame(e, 8))
 		return;
 	am = jnu_service(e, "audio");
@@ -1005,6 +1032,10 @@ int plat_set_brightness_pct(int pct)
 	jmethodID can, put;
 	int rc = -1;
 
+#ifdef X7_TEST_SAFE
+	TS_SKIP("set system brightness %d%%", pct);
+	return 0;
+#endif
 	if (!e || jnu_frame(e, 16))
 		return -1;
 	c = jnu_class(e, "android/provider/Settings$System");
@@ -1085,6 +1116,10 @@ int plat_set_screen_timeout_s(int s)
 	jmethodID put;
 	int rc = -1;
 
+#ifdef X7_TEST_SAFE
+	TS_SKIP("set system screen timeout %d s", s);
+	return 0;
+#endif
 	if (!e || jnu_frame(e, 16))
 		return -1;
 	c = jnu_class(e, "android/provider/Settings$System");
@@ -1207,6 +1242,12 @@ void android_main(struct android_app *app)
 	mkdirs(p);
 	snprintf(p, sizeof(p), "%s/boot/x7game", files_dir);
 	mkdirs(p);
+#ifdef X7_TEST_SAFE
+	snprintf(p, sizeof(p), "%s/share-system", files_dir);	/* plat_path */
+	mkdirs(p);
+	plat_log("test-safe: ON (asan test build; destructive and outward "
+		 "actions are no-ops)");
+#endif
 	extract_assets();
 	plat_log("start: sdk %d, files %s, storage %s", sdk_int, files_dir,
 		 storage_dir);

@@ -206,6 +206,14 @@ int jnu_start(JNIEnv *e, jobject intent)
 				 "(Landroid/content/Intent;)V");
 	int rc = -1;
 
+#ifdef X7_TEST_SAFE
+	/* every launch of an emulator, a port, an Android app, Android's
+	 * settings or the uninstaller */
+	TS_SKIP("startActivity (intent)");
+	if (c)
+		(*e)->DeleteLocalRef(e, c);
+	return -1;
+#endif
 	if (m && intent) {
 		(*e)->CallVoidMethod(e, jnu_activity(), m, intent);
 		rc = jnu_fail(e, "startActivity") ? -1 : 0;

@@ -166,6 +166,10 @@ static int icons_load(void)
 		r = apps_android_icon(need[i], s->rgb, s->a32, 0);
 		if (r == 1) {
 			if (drawn >= DRAW_PER_TICK) {
+				/* the slot was taken but cannot finish this tick:
+				 * give it back so it keeps no app attached to a
+				 * half-loaded icon; need[] stays, redraw later */
+				s->state = 0;
 				left = 1;
 				continue;
 			}

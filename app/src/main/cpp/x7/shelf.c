@@ -1564,6 +1564,8 @@ void shelf_draw_lo_at(struct shelf *sh, struct r3d_item *items, int nitems,
 	c1 = c1 > 320 ? 320 : c1;
 	y0 = y0 < 0 ? 0 : y0;
 	y1 = y1 > 240 ? 240 : y1;
+	iy0 = iy0 < 0 ? 0 : iy0;
+	iy1 = iy1 > 240 ? 240 : iy1;
 	if (t >= 256 || !was)
 		was = NULL;
 	t = t < 0 ? 0 : t;

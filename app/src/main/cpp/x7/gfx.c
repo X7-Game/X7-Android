@@ -64,7 +64,10 @@ void gfx_canvas(int w, int h)
 
 uint16_t *gfx_canvas_row(int y)
 {
-	return &hi_mem[(size_t)(y + gfx_oy) * GFX_STRIDE];
+	/* the anchor's row y (gfx_hi[y]'s row): GFX_Y0 is the canvas's first
+	 * row whatever the anchor (gfx_oy here read past the canvas's end
+	 * when anchored to the top, before its start to the bottom) */
+	return &hi_mem[(size_t)(y + gfx_yo) * GFX_STRIDE];
 }
 
 /* the off-screen canvases: the page at a fixed offset that fits every

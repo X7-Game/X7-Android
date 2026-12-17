@@ -107,6 +107,30 @@ target_compile_options(x7game PRIVATE -std=gnu11 -O2 -ffast-math
 	-fno-finite-math-only -Wall -Wextra -Wno-unused-parameter
 	-Wno-sign-compare -Wno-missing-field-initializers)
 target_link_libraries(x7game native_app_glue android log aaudio jnigraphics m)
+
+# The "asan" build type's test build (app/build.gradle.kts): never set by
+# the normal builds, which are unchanged.
+option(X7_ASAN "AddressSanitizer (the asan build type)" OFF)
+option(X7_TEST_SAFE "destructive and outward actions are logged no-ops (the asan build type)" OFF)
+if(X7_ASAN)
+	message(STATUS "X7_ASAN: AddressSanitizer on")
+	target_compile_options(x7game PRIVATE -fsanitize=address -fno-omit-frame-pointer)
+	target_compile_options(native_app_glue PRIVATE -fsanitize=address -fno-omit-frame-pointer)
+	target_link_options(x7game PRIVATE -fsanitize=address -fno-omit-frame-pointer)
+endif()
+if(X7_TEST_SAFE)
+	message(STATUS "X7_TEST_SAFE: destructive and outward actions are no-ops")
+	target_sources(x7game PRIVATE ${PLAT}/test_safe.c)
+	target_compile_definitions(x7game PRIVATE X7_TEST_SAFE)
+	# test_safe.h: plat_log() and the guard's log line, in every file
+	target_compile_options(x7game PRIVATE -include ${PLAT}/test_safe.h)
+	# every file-changing libc call goes through test_safe.c: on the shared
+	# storage (/storage, /sdcard) it is refused and logged
+	foreach(fn fopen freopen open openat creat unlink unlinkat rmdir rename
+		   renameat remove mkdir mkdirat truncate symlink link)
+		target_link_options(x7game PRIVATE -Wl,--wrap=${fn})
+	endforeach()
+endif()
 # the glue's entry point must stay; 16 KB pages (Android 15+)
 target_link_options(x7game PRIVATE
 	-u ANativeActivity_onCreate

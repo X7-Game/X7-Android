@@ -26,6 +26,13 @@ val releaseKeystore: String? = System.getenv("X7_KEYSTORE")?.takeIf { File(it).i
 val ssDevId: String = System.getenv("SS_DEV_ID")?.trim() ?: ""
 val ssDevPassword: String = System.getenv("SS_DEV_PASSWORD")?.trim() ?: ""
 
+// Only the asan test build is asked for (assembleAsan, installAsan ...):
+// arm64-v8a alone, as AddressSanitizer's wrap.sh and runtime are packaged
+// for it only.
+val asanOnly: Boolean = gradle.startParameter.taskNames.any {
+    it.substringAfterLast(':').contains("Asan", ignoreCase = false)
+}
+
 // python3 on Linux and macOS, python on Windows
 val pythonExe: String = System.getenv("PYTHON")
     ?: if (System.getProperty("os.name").lowercase().contains("windows")) "python" else "python3"
@@ -56,6 +63,28 @@ abstract class MkAssets @Inject constructor(private val execOps: ExecOperations)
     }
 }
 
+/** The "asan" build type's AddressSanitizer runtime (the NDK's
+ * libclang_rt.asan-aarch64-android.so), packaged next to the app's library
+ * so wrap.sh can preload it. */
+abstract class CopyAsanRuntime @Inject constructor(private val fs: FileSystemOperations) : DefaultTask() {
+    @get:Internal
+    abstract val ndkDir: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun run() {
+        val rt = project.fileTree(ndkDir.dir("toolchains/llvm/prebuilt")) {
+            include("**/lib/clang/*/lib/linux/libclang_rt.asan-aarch64-android.so")
+        }.files.firstOrNull() ?: throw GradleException("NDK ASan runtime not found in ${ndkDir.get()}")
+        fs.copy {
+            from(rt)
+            into(outputDir.dir("arm64-v8a"))
+        }
+    }
+}
+
 val mkAssets = tasks.register<MkAssets>("mkAssets") {
     python.set(pythonExe)
     script.set(rootProject.file("tools/android/mkassets.py"))
@@ -81,7 +110,10 @@ android {
         versionCode = commitCount
         versionName = "0.1.$commitCount"
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            // the asan test build is arm64-v8a only (a build type's own
+            // abiFilters are added to these, not replacing them)
+            abiFilters += if (asanOnly) listOf("arm64-v8a")
+                else listOf("arm64-v8a", "armeabi-v7a")
         }
         externalNativeBuild {
             cmake {
@@ -113,6 +145,24 @@ android {
             // release build with debug symbols, not a slower one
             isJniDebuggable = true
         }
+        // A test build for stress-testing the UI (adb shell monkey):
+        // AddressSanitizer on the native library (arm64 only) and
+        // X7_TEST_SAFE, which turns every destructive or outward action into
+        // a logged no-op. Its own package (installs beside the real app) and
+        // no HOME category (src/asan/AndroidManifest.xml).
+        // Build: .\gradlew.bat assembleAsan
+        create("asan") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".asan"
+            versionNameSuffix = "-asan"
+            isDebuggable = true
+            isJniDebuggable = true
+            externalNativeBuild {
+                cmake {
+                    arguments += listOf("-DX7_ASAN=ON", "-DX7_TEST_SAFE=ON")
+                }
+            }
+        }
     }
 
     externalNativeBuild {
@@ -137,6 +187,16 @@ android {
 }
 
 androidComponents {
+    // asan: the runtime is packaged, and the libraries are extracted onto
+    // the device (wrap.sh runs from there and preloads the runtime)
+    onVariants(selector().withBuildType("asan")) { variant ->
+        variant.packaging.jniLibs.useLegacyPackaging.set(true)
+        variant.packaging.jniLibs.excludes.add("**/armeabi-v7a/**")
+        val copyRt = tasks.register<CopyAsanRuntime>("copyAsanRuntime") {
+            ndkDir.set(androidComponents.sdkComponents.ndkDirectory)
+        }
+        variant.sources.jniLibs?.addGeneratedSourceDirectory(copyRt, CopyAsanRuntime::outputDir)
+    }
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(mkAssets, MkAssets::outputDir)
     }

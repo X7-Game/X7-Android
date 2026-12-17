@@ -87,21 +87,23 @@ static void set_source(int r, int s)
 static void main_build(struct page *p)
 {
 	struct wlist *l = &p->wl;
+	struct scrape_snapshot snap;
 	char v[96];
 	int i;
 
 	ensure_loaded();
+	scraper_snapshot(&snap);
 	wl_begin(l, l->view_top);
-	if (scraper.running) {
+	if (snap.running) {
 		wl_section(l, T("Scraping game media"));
-		snprintf(v, sizeof(v), "%d / %d", scraper.done, scraper.total);
+		snprintf(v, sizeof(v), "%d / %d", snap.done, snap.total);
 		wl_info(l, R_PROGRESS, T("Games"), v);
-		snprintf(v, sizeof(v), "%d", scraper.found);
+		snprintf(v, sizeof(v), "%d", snap.found);
 		wl_info(l, R_COUNTS, T("Found"), v);
-		if (scraper.current[0])
-			wl_info(l, R_CURRENT, T("Now"), scraper.current);
-		if (scraper.message[0])
-			wl_text(l, scraper.message);
+		if (snap.current[0])
+			wl_info(l, R_CURRENT, T("Now"), snap.current);
+		if (snap.message[0])
+			wl_text(l, snap.message);
 		wl_row(l, R_CANCEL, T("Cancel"), NULL, NULL, 0);
 		wl_end(l);
 		return;
@@ -135,8 +137,8 @@ static void main_build(struct page *p)
 				     "\xE2\x80\xA2\xE2\x80\xA2\xE2\x80\xA2" :
 				     T("Not set"), WF_CHEVRON);
 	wl_spacer(l, 8, 0);
-	if (scraper.status[0])
-		wl_text(l, scraper.status);
+	if (snap.status[0])
+		wl_text(l, snap.status);
 	wl_row(l, R_START, T("Start scraping"),
 	       scraper.all_systems || active_systems() ? NULL :
 		       T("Choose the systems first"),
@@ -186,27 +188,29 @@ static char last_msg[64], last_cur[64];
 
 static int main_poll(struct page *p)
 {
+	struct scrape_snapshot snap;
 	int ch = 0;
 
 	(void)p;
 	ensure_loaded();
 	scraper_tick();
-	if (last_running == 1 && !scraper.running) {
+	scraper_snapshot(&snap);
+	if (last_running == 1 && !snap.running) {
 		int i;
 
 		/* the new pictures: the labels are read again */
 		for (i = 0; i < games_nshown(); i++)
 			games_label_forget(i);
 	}
-	if (scraper.running != last_running || scraper.done != last_done ||
-	    scraper.found != last_found ||
-	    strncmp(scraper.message, last_msg, sizeof(last_msg) - 1) ||
-	    strncmp(scraper.current, last_cur, sizeof(last_cur) - 1)) {
-		last_running = scraper.running;
-		last_done = scraper.done;
-		last_found = scraper.found;
-		snprintf(last_msg, sizeof(last_msg), "%s", scraper.message);
-		snprintf(last_cur, sizeof(last_cur), "%s", scraper.current);
+	if (snap.running != last_running || snap.done != last_done ||
+	    snap.found != last_found ||
+	    strncmp(snap.message, last_msg, sizeof(last_msg) - 1) ||
+	    strncmp(snap.current, last_cur, sizeof(last_cur) - 1)) {
+		last_running = snap.running;
+		last_done = snap.done;
+		last_found = snap.found;
+		snprintf(last_msg, sizeof(last_msg), "%s", snap.message);
+		snprintf(last_cur, sizeof(last_cur), "%s", snap.current);
 		ch = 1;
 	}
 	return ch;

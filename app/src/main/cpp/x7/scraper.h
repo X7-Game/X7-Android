@@ -4,8 +4,10 @@
 #include <stdint.h>
 #include <stddef.h>
 /* The scraper's state: settings the page edits and the worker reads, and
- * the live progress the page draws (single worker thread, lock-free
- * fields: ints and NUL-terminated strings). */
+ * the live progress the page draws. The progress fields (the counters and
+ * the current/message/status strings) are written by the worker and read
+ * by the page: the worker writes them under a lock and the page copies
+ * them out with scraper_snapshot() instead of reading them directly. */
 struct scrape {
 	volatile int running, cancel;
 	int priority[5];	/* SS, libretro, TheGamesDB, GameTDB, LaunchBox */
@@ -17,6 +19,12 @@ struct scrape {
 	char current[256], message[512], status[256];
 };
 extern struct scrape scraper;
+/* a copy of the live progress, taken under the lock: the page reads this */
+struct scrape_snapshot {
+	char current[256], message[512], status[256];
+	int running, total, done, found, missing, skipped, errors;
+};
+void scraper_snapshot(struct scrape_snapshot *out);
 struct page_def;
 extern const struct page_def pd_scraper, pd_scraper_systems, pd_scraper_edit;
 void scraper_start(void);

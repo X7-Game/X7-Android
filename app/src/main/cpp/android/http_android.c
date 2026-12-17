@@ -98,12 +98,17 @@ int http_android_get(const char *url, const char *const *headers,
 {
 	JNIEnv *e = jnu_env();
 	jobject h = NULL, s = NULL;
+	jbyteArray a;
 	jclass ic;
 	jmethodID read;
 	int code = -1, rc = -1;
 	size_t used = 0, cap = 8192;
 	unsigned char *b;
 	*out = NULL; *n = 0;
+#ifdef X7_TEST_SAFE
+	TS_SKIP("http GET %s", url);
+	return -1;
+#endif
 	if (!e) return -1;
 	if (jnu_frame(e, 32)) return -1;
 	b = malloc(cap);
@@ -115,10 +120,13 @@ int http_android_get(const char *url, const char *const *headers,
 	ic = jnu_class(e, "java/io/InputStream");
 	read = jnu_method(e, ic, "read", "([B)I");
 	if (!s || !read || code < 0) goto done;
+	/* one array for the whole read: a new one per iteration filled the
+	 * 32-slot local frame when read() returned 0 or failed */
+	a = (*e)->NewByteArray(e, 8192);
+	if (!a) goto done;
 	for (;;) {
-		jbyteArray a = (*e)->NewByteArray(e, 8192);
 		int got;
-		if (!a) break;
+
 		got = (*e)->CallIntMethod(e, s, read, a);
 		if (jnu_fail(e, "HTTP read")) break;
 		if (got < 0) { rc = code; break; }
@@ -133,8 +141,8 @@ int http_android_get(const char *url, const char *const *headers,
 		}
 		(*e)->GetByteArrayRegion(e, a, 0, got, (jbyte *)(b + used));
 		used += (size_t)got;
-		(*e)->DeleteLocalRef(e, a);
 	}
+	(*e)->DeleteLocalRef(e, a);
 	b[used] = 0;
 done:
 	if (rc == code && code >= 0) { *out = b; *n = used; b = NULL; }
@@ -175,6 +183,10 @@ int http_android_download(const char *url, const char *dest,
 	FILE *f = NULL;
 	int code, rc = -1;
 	size_t n = 0;
+#ifdef X7_TEST_SAFE
+	TS_SKIP("http download %s -> %s", url, dest);
+	return -1;
+#endif
 	if (!e) return -1;
 	if (jnu_frame(e, 32)) return -1;
 	h = connect(e, url, timeout_ms, headers);
@@ -258,6 +270,10 @@ int http_android_zip_url_entry(const char *url, const char *entry,
 	jmethodID ctor, next, name, close;
 	int rc = -1;
 	FILE *f = NULL;
+#ifdef X7_TEST_SAFE
+	TS_SKIP("http zip download %s", url);
+	return -1;
+#endif
 	if (!e) return -1;
 	if (jnu_frame(e, 32)) return -1;
 	h = connect(e, url, timeout_ms, NULL);
@@ -294,6 +310,7 @@ done:
 	if (f) fclose(f);
 	if (rc) unlink(dest);
 	if (zi && close) (*e)->CallVoidMethod(e, zi, close);
+	close_http(e, s, h);
 	jnu_fail(e, "ZIP url entry");
 	jnu_unframe(e);
 	return rc;

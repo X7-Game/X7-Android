@@ -75,7 +75,8 @@ int x7s_load(const char *path, struct x7_system *s)
 	s->view_yaw = bin_f32(&r);
 	s->view_pitch = bin_f32(&r);
 	nparts = bin_u32(&r);
-	if (bin_err(&r) || nparts > 8) {
+	if (bin_err(&r) || !isfinite(s->view_yaw) ||
+	    !isfinite(s->view_pitch) || nparts > 8) {
 		free(buf);
 		return -1;
 	}
@@ -100,6 +101,16 @@ int x7s_load(const char *path, struct x7_system *s)
 		p->angle = bin_f32(&r);
 		for (int k = 0; k < 3; k++)
 			p->slide[k] = bin_f32(&r);
+		if (!isfinite(p->angle)) {
+			free(buf);
+			return -1;
+		}
+		for (int k = 0; k < 3; k++)
+			if (!isfinite(p->pivot[k]) || !isfinite(p->axis[k]) ||
+			    !isfinite(p->slide[k])) {
+				free(buf);
+				return -1;
+			}
 	}
 	npath = bin_u32(&r);
 	if (bin_err(&r) || npath > 8) {
@@ -114,6 +125,11 @@ int x7s_load(const char *path, struct x7_system *s)
 			po->pos[k] = bin_f32(&r);
 		for (int k = 0; k < 3; k++)
 			po->rot[k] = bin_f32(&r);
+		for (int k = 0; k < 3; k++)
+			if (!isfinite(po->pos[k]) || !isfinite(po->rot[k])) {
+				free(buf);
+				return -1;
+			}
 	}
 	nsteps = bin_u32(&r);
 	if (bin_err(&r) || nsteps > 8) {
@@ -130,7 +146,7 @@ int x7s_load(const char *path, struct x7_system *s)
 		st->mb = bin_i32(&r);
 		st->open = bin_u32(&r);
 		st->close = bin_u32(&r);
-		if (bin_err(&r)) {
+		if (bin_err(&r) || !isfinite(st->time)) {
 			free(buf);
 			return -1;
 		}

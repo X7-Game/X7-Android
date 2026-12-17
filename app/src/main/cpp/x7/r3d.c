@@ -1528,6 +1528,11 @@ void r3d_draw(struct r3d_item *it, int sy0, int sy1)
 	const uint16_t *tex;
 	int t;
 
+	/* the caller's scissor, clamped to the 240 rows gfx_lo/gfx_zb have */
+	if (sy0 < 0)
+		sy0 = 0;
+	if (sy1 > 240)
+		sy1 = 240;
 	if (!m || m->nverts == 0 || m->nverts > MAXV || sy1 <= sy0)
 		return;
 	transform(it);
@@ -1564,6 +1569,10 @@ void r3d_draw(struct r3d_item *it, int sy0, int sy1)
 			continue;
 		if (sd[ia] <= 0 || sd[ib] <= 0 || sd[ic] <= 0)
 			continue;
+		if (!isfinite(sx[ia]) || !isfinite(sy[ia]) || !isfinite(sd[ia]) ||
+		    !isfinite(sx[ib]) || !isfinite(sy[ib]) || !isfinite(sd[ib]) ||
+		    !isfinite(sx[ic]) || !isfinite(sy[ic]) || !isfinite(sd[ic]))
+			continue;	/* NaN slips past sd <= 0 to the casts below */
 		/* the normal from the world vertices, before the camera */
 		e1[0] = wx[ib] - wx[ia];
 		e1[1] = wy[ib] - wy[ia];

@@ -7,6 +7,7 @@
  */
 #define _GNU_SOURCE
 #include <float.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -159,7 +160,8 @@ int bin_mesh(struct bin_reader *r, struct x7_mesh *m, unsigned max_verts,
 	m->aspect = bin_f32(r);
 	m->fallback = bin_u16(r);
 	(void)bin_u16(r);		/* pad */
-	if (bin_err(r) || nverts > max_verts || ntris > max_tris)
+	if (bin_err(r) || !isfinite(m->aspect) || nverts > max_verts ||
+	    ntris > max_tris)
 		return -1;
 	m->nverts = (int)nverts;
 	m->ntris = (int)ntris;
@@ -208,6 +210,16 @@ int bin_mesh(struct bin_reader *r, struct x7_mesh *m, unsigned max_verts,
 		    (uint32_t)m->t[i].b >= nverts ||
 		    (uint32_t)m->t[i].c >= nverts)
 			return -1;
+	/* a non-finite float would poison the bounding box below and the
+	 * rasteriser's casts, so the mesh is rejected, as its counts are */
+	for (i = 0; i < m->nverts; i++)
+		for (int k = 0; k < 3; k++)
+			if (!isfinite(m->v[i].p[k]))
+				return -1;
+	for (i = 0; i < m->ntris; i++)
+		for (int k = 0; k < 6; k++)
+			if (!isfinite(m->t[i].uv[k]))
+				return -1;
 	/* the bounding box, computed here for both formats. FLT_MAX is the
 	 * sentinel, so any finite coordinate wins; a mesh with no vertices
 	 * has no extent */

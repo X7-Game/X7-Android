@@ -2694,6 +2694,11 @@ int storscan_clear_cache(struct storscan *s, int dry_run,
 	struct stors_free f = { 0, 0 };
 	int rc = 0, i;
 
+#ifdef X7_TEST_SAFE
+	if (!dry_run)
+		TS_SKIP("storscan_clear_cache (counted only)");
+	dry_run = 1;
+#endif
 	if (freed)
 		*freed = f;
 	if (!s || !s->have_root)
@@ -2796,6 +2801,11 @@ int storscan_delete_old_states(struct storscan *s, int keep, int dry_run,
 	struct st_state *v;
 	int n = 0, i, rc = 0;
 
+#ifdef X7_TEST_SAFE
+	if (!dry_run)
+		TS_SKIP("storscan_delete_old_states (counted only)");
+	dry_run = 1;
+#endif
 	if (freed)
 		*freed = f;
 	if (!s || !s->have_root)
@@ -2963,6 +2973,11 @@ int storscan_delete_game_saves(struct storscan *s, const struct stors_game *g,
 	struct stat st;
 	DIR *d;
 	int rc;
+#ifdef X7_TEST_SAFE
+	if (!dry_run)
+		TS_SKIP("storscan_delete_game_saves (counted only)");
+	dry_run = 1;
+#endif
 	/* the parent's saves/ or, asked for, the child's saves-child/:
 	 * never both, so the parent's actions never touch the child's */
 	const char *base = what & STORS_DEL_CHILD ? "saves-child" : "saves";
@@ -3168,6 +3183,11 @@ int storscan_delete_child_all(struct storscan *s, int dry_run,
 	struct stat st;
 	int rc;
 
+#ifdef X7_TEST_SAFE
+	if (!dry_run)
+		TS_SKIP("storscan_delete_child_all (counted only)");
+	dry_run = 1;
+#endif
 	if (freed)
 		*freed = f;
 	if (!s || !s->have_root)
@@ -3273,6 +3293,11 @@ int storscan_delete_item(struct storscan *s, int cat, const char *rel,
 	int dfd, rc = -1, first = 1;
 	size_t l;
 
+#ifdef X7_TEST_SAFE
+	if (!dry_run)
+		TS_SKIP("storscan_delete_item %s (counted only)", rel ? rel : "");
+	dry_run = 1;
+#endif
 	if (freed)
 		*freed = f;
 	if (!s || !s->have_root || !rel)

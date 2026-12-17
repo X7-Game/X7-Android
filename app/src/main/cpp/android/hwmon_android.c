@@ -350,9 +350,12 @@ static void log_write(void)
 	for (i = 0; i < nsg; i++) {
 		if (!sg[i].n)
 			continue;	/* nothing of it kept */
+		/* snprintf counts what did not fit too: o stays inside buf */
+		if (o >= sizeof(buf) - 64)
+			break;
 		o += (size_t)snprintf(buf + o, sizeof(buf) - o,
 				"seg=%lld %lld", sg[i].on0, sg[i].wall);
-		for (j = 0; j < sg[i].n && o < sizeof(buf) - 8; j++) {
+		for (j = 0; j < sg[i].n && o < sizeof(buf) - 16; j++) {
 			struct samp *s = &sm[sg[i].first + j];
 
 			o += (size_t)snprintf(buf + o, sizeof(buf) - o,
@@ -454,7 +457,8 @@ static void apps_write(long long now, int screen_on)
 			}
 	o += (size_t)snprintf(buf + o, sizeof(buf) - o,
 			"v=1\nspan=%d\ntotal_m=%lld\n", SPAN, total);
-	for (i = 0; i < n && o < sizeof(buf) - 80; i++) {
+	/* a line is at most 7 + 31 + 4 numbers of 11 + 6: 128 left is room */
+	for (i = 0; i < n && o < sizeof(buf) - 128; i++) {
 		struct app *a = &apps[ord[i]];
 		long long ago = now - a->seen;
 		int act, dr, sh;

@@ -43,6 +43,36 @@ void scraper_log(const char *fmt, ...)
 	pthread_mutex_unlock(&loglock);
 }
 
+/* the log file, opened once: under the same lock scraper_log() writes with */
+static void ensure_logfile(void)
+{
+	pthread_mutex_lock(&loglock);
+	if (!logfile) {
+		char path[600], dir[600];
+		snprintf(dir, sizeof(dir), "%s", plat_cache_dir()); scraper_mkdirs(dir);
+		snprintf(path, sizeof(path), "%s/scraper.log", plat_cache_dir());
+		logfile = fopen(path, "a");
+	}
+	pthread_mutex_unlock(&loglock);
+}
+
+void scraper_snapshot(struct scrape_snapshot *out)
+{
+	if (!out) return;
+	pthread_mutex_lock(&loglock);
+	snprintf(out->current, sizeof(out->current), "%s", scraper.current);
+	snprintf(out->message, sizeof(out->message), "%s", scraper.message);
+	snprintf(out->status, sizeof(out->status), "%s", scraper.status);
+	out->running = scraper.running;
+	out->total = scraper.total;
+	out->done = scraper.done;
+	out->found = scraper.found;
+	out->missing = scraper.missing;
+	out->skipped = scraper.skipped;
+	out->errors = scraper.errors;
+	pthread_mutex_unlock(&loglock);
+}
+
 void scraper_cache_path(char *dst, size_t n, const char *rel)
 {
 	snprintf(dst, n, "%s/scraper", plat_cache_dir());
@@ -664,15 +694,119 @@ static int system_supported(const char *folder, int want_ss, int want_lr, int wa
 	return 0;
 }
 
-static void set_msg(const char *s)
+/* what the worker scrapes, copied on the main thread in scraper_start():
+ * the shared game lists (and models) can be freed while the worker is on
+ * the network (a game launch, a rescan), so it must never hold pointers
+ * into them across a download */
+struct scrape_gamecopy {
+	char name[128];
+	char file[512];
+};
+
+struct scrape_syscopy {
+	char folder[32];
+	char name[64];
+	float aspect;
+	uint16_t bg;
+	struct scrape_gamecopy *games;
+	int ng;
+};
+
+struct scrape_plan {
+	struct scrape_syscopy *sys;
+	int nsys;
+	int total;
+};
+
+static void plan_free(struct scrape_plan *plan)
 {
-	snprintf(scraper.message, sizeof(scraper.message), "%s", s);
+	if (!plan) return;
+	for (int i = 0; i < plan->nsys; i++) free(plan->sys[i].games);
+	free(plan->sys);
+	free(plan);
 }
 
-static void *worker(void *unused)
+/* the systems and games to scrape, copied off the shared lists (main
+ * thread only, before the worker starts); NULL when out of memory */
+static struct scrape_plan *plan_build(const int want[5])
 {
-	(void)unused;
-	int nsystems = games_nshown();
+	struct scrape_plan *plan = calloc(1, sizeof(*plan));
+	int nshown = games_nshown();
+
+	if (!plan) return NULL;
+	if (nshown > 0) {
+		plan->sys = calloc((size_t)nshown, sizeof(*plan->sys));
+		if (!plan->sys) { free(plan); return NULL; }
+	}
+	for (int i = 0; i < nshown; i++) {
+		const struct gsystem *sys = games_get(i);
+		struct scrape_syscopy *copy;
+		struct x7_system *model;
+		const struct ggame *games;
+		int ng = 0;
+
+		if (!sys) continue;
+		if (!scraper.all_systems && !scraper.systems[i]) continue;
+		if (!system_supported(sys->folder, want[0], want[1], want[2], want[3], want[4])) continue;
+		games = games_list(i, &ng);
+		if (!games || ng <= 0) continue;
+		copy = &plan->sys[plan->nsys];
+		copy->games = calloc((size_t)ng, sizeof(*copy->games));
+		if (!copy->games) { plan_free(plan); return NULL; }
+		snprintf(copy->folder, sizeof(copy->folder), "%s", sys->folder);
+		snprintf(copy->name, sizeof(copy->name), "%s", sys->name);
+		copy->aspect = 1.0f;
+		copy->bg = 0;
+		model = games_model(i);
+		if (model && model->media.aspect > 0) copy->aspect = model->media.aspect;
+		if (model) copy->bg = model->media.fallback;
+		for (int g = 0; g < ng; g++) {
+			snprintf(copy->games[g].name, sizeof(copy->games[g].name), "%s", games[g].name);
+			snprintf(copy->games[g].file, sizeof(copy->games[g].file), "%s", games[g].file);
+		}
+		copy->ng = ng;
+		plan->nsys++;
+		plan->total += ng;
+	}
+	return plan;
+}
+
+/* the progress fields: written under loglock, read via scraper_snapshot() */
+static void set_msg(const char *s)
+{
+	pthread_mutex_lock(&loglock);
+	snprintf(scraper.message, sizeof(scraper.message), "%s", s);
+	pthread_mutex_unlock(&loglock);
+}
+
+static void set_msgf(const char *fmt, ...)
+{
+	va_list ap;
+
+	pthread_mutex_lock(&loglock);
+	va_start(ap, fmt);
+	vsnprintf(scraper.message, sizeof(scraper.message), fmt, ap);
+	va_end(ap);
+	pthread_mutex_unlock(&loglock);
+}
+
+static void set_current(const char *sys, const char *game)
+{
+	pthread_mutex_lock(&loglock);
+	snprintf(scraper.current, sizeof(scraper.current), "%s: %s", sys, game);
+	pthread_mutex_unlock(&loglock);
+}
+
+static void set_running(int running)
+{
+	pthread_mutex_lock(&loglock);
+	scraper.running = running;
+	pthread_mutex_unlock(&loglock);
+}
+
+static void *worker(void *arg)
+{
+	struct scrape_plan *plan = arg;
 	char root[1200], sub[1200];
 	int want[5] = {0, 0, 0, 0, 0};
 	for (int i = 0; i < 5; i++) if (scraper.priority[i] >= 0 && scraper.priority[i] < 5) want[scraper.priority[i]] = 1;
@@ -683,14 +817,10 @@ static void *worker(void *unused)
 	scraper_cache_path(sub, sizeof(sub), "tmp"); scraper_mkdirs(sub);
 	scraper_log("start: %s", scraper.all_systems ? "all systems" : "chosen systems");
 	set_msg("Collecting games...");
-	scraper.total = 0;
-	for (int i = 0; i < nsystems && !scraper.cancel; i++) {
-		const struct gsystem *sys = games_get(i); int ng = 0;
-		if (!scraper.all_systems && !scraper.systems[i]) continue;
-		if (!system_supported(sys->folder, want[0], want[1], want[2], want[3], want[4])) continue;
-		if (games_list(i, &ng)) scraper.total += ng;
-	}
-	if (!scraper.total) { set_msg("Nothing to scrape"); scraper.running = 0; return NULL; }
+	pthread_mutex_lock(&loglock);
+	scraper.total = plan ? plan->total : 0;
+	pthread_mutex_unlock(&loglock);
+	if (!plan || !plan->total) { set_msg("Nothing to scrape"); set_running(0); plan_free(plan); return NULL; }
 	if (want[2] && !scraper.cancel) {
 		set_msg("Downloading TheGamesDB index...");
 		scrape_tgdb_index(&scraper);
@@ -699,67 +829,85 @@ static void *worker(void *unused)
 		set_msg("Downloading LaunchBox index...");
 		scrape_lb_build(&scraper);
 	}
-	for (int i = 0; i < nsystems && !scraper.cancel; i++) {
-		const struct gsystem *sys = games_get(i); int ng = 0;
-		const struct ggame *games = games_list(i, &ng);
+	for (int i = 0; i < plan->nsys && !scraper.cancel; i++) {
+		const struct scrape_syscopy *sys = &plan->sys[i];
 		char base[600], lbase[600], key[512], dest[1400];
-		struct x7_system *model;
-		float aspect = 1.0f; uint16_t bg = 0;
-		if (!games || ng <= 0) continue;
-		if (!scraper.all_systems && !scraper.systems[i]) continue;
-		if (!system_supported(sys->folder, want[0], want[1], want[2], want[3], want[4])) continue;
 		if (want[1] && !scraper.cancel) {
 			set_msg(sys->name);
 			scrape_prepare(sys->folder, &scraper);
 		}
-		model = games_model(i);
-		if (model && model->media.aspect > 0) aspect = model->media.aspect;
-		if (model) bg = model->media.fallback;
 		/* the games' paths are already the real ones: the folder is
 		 * mapped into its own buffer (path_of may not map in place) */
 		snprintf(lbase, sizeof(lbase), "%s/%s", ROMS, sys->folder);
 		path_of(base, sizeof(base), lbase);
 		snprintf(dest, sizeof(dest), "%s/media/x7", base);
 		scraper_mkdirs(dest);
-		for (int g = 0; g < ng && !scraper.cancel; g++) {
-			const struct ggame *game = &games[g];
+		for (int g = 0; g < sys->ng && !scraper.cancel; g++) {
+			const struct scrape_gamecopy *game = &sys->games[g];
 			const char *rel;
 			char file[1200];
 			int ok;
 			if (strncmp(game->file, base, strlen(base)) || game->file[strlen(base)] != '/') {
 				scraper_log("%s: not under %s", game->file, base);
-				scraper.done++; scraper.missing++; continue;
+				pthread_mutex_lock(&loglock);
+				scraper.done++; scraper.missing++;
+				pthread_mutex_unlock(&loglock);
+				continue;
 			}
 			rel = game->file + strlen(base) + 1;
 			snprintf(key, sizeof(key), "%.*s", strchr(rel, '/') ? (int)(strchr(rel, '/') - rel) : (int)strlen(rel), rel);
 			snprintf(dest, sizeof(dest), "%s/media/x7/%s.x7l", base, key);
 			snprintf(file, sizeof(file), "%s", game->file);
-			snprintf(scraper.current, sizeof(scraper.current), "%s: %s", sys->name, game->name);
-			if (scraper.only_missing && !access(dest, F_OK)) { scraper.skipped++; scraper.done++; continue; }
-			ok = art_for(file, sys->folder, aspect, bg, dest);
+			set_current(sys->name, game->name);
+			if (scraper.only_missing && !access(dest, F_OK)) {
+				pthread_mutex_lock(&loglock);
+				scraper.skipped++; scraper.done++;
+				pthread_mutex_unlock(&loglock);
+				continue;
+			}
+			ok = art_for(file, sys->folder, sys->aspect, sys->bg, dest);
+			pthread_mutex_lock(&loglock);
 			if (ok) scraper.found++; else scraper.missing++;
 			scraper.done++;
+			pthread_mutex_unlock(&loglock);
 			scraper_log("%s/%s: %s", sys->folder, key, ok ? "found" : "missing");
 		}
 	}
 	if (scraper.cancel) set_msg("Cancelled");
-	else snprintf(scraper.message, sizeof(scraper.message), "Done: %d found, %d missing, %d skipped", scraper.found, scraper.missing, scraper.skipped);
-	scraper_log("end: %s", scraper.message);
-	scraper.running = 0;
+	else set_msgf("Done: %d found, %d missing, %d skipped", scraper.found, scraper.missing, scraper.skipped);
+	{
+		struct scrape_snapshot done;
+
+		scraper_snapshot(&done);
+		scraper_log("end: %s", done.message);
+	}
+	set_running(0);
+	plan_free(plan);
 	return NULL;
 }
 
 void scraper_start(void)
 {
+	int want[5] = {0, 0, 0, 0, 0};
+	struct scrape_plan *plan;
+
 	if (scraper.running) return;
 	scraper_settings_load();
 	defaults();
-	if (!logfile) scraper_tick();
+	ensure_logfile();
+	for (int i = 0; i < 5; i++) if (scraper.priority[i] >= 0 && scraper.priority[i] < 5) want[scraper.priority[i]] = 1;
+	/* on this thread, before the worker starts: games_list() and the
+	 * models are the main thread's, and the lists can be freed under
+	 * the worker, so the worker gets its own copy */
+	plan = plan_build(want);
+	if (!plan) { set_msg("Could not start"); return; }
 	scraper.running = 1;
 	scraper.cancel = 0;
+	pthread_mutex_lock(&loglock);
 	scraper.done = scraper.found = scraper.missing = scraper.skipped = scraper.errors = 0;
 	scraper.total = 0;
 	scraper.current[0] = 0;
+	pthread_mutex_unlock(&loglock);
 	set_msg("Starting...");
 	/* a plain mark of the build (the key itself is never logged) */
 #if SS_KEY_PRESENT
@@ -770,7 +918,7 @@ void scraper_start(void)
 	scraper_log("run: priority %d,%d,%d,%d,%d only_missing=%d ss=%s user=%s",
 		scraper.priority[0], scraper.priority[1], scraper.priority[2], scraper.priority[3], scraper.priority[4],
 		scraper.only_missing, (SS_DEV_ID[0] && SS_DEV_PASSWORD[0]) ? "dev" : "off", scraper.user[0] ? "set" : "anonymous");
-	if (pthread_create(&thread, NULL, worker, NULL)) { scraper.running = 0; set_msg("Could not start"); return; }
+	if (pthread_create(&thread, NULL, worker, plan)) { set_running(0); plan_free(plan); set_msg("Could not start"); return; }
 	pthread_detach(thread);
 }
 
@@ -781,10 +929,5 @@ void scraper_cancel(void)
 
 void scraper_tick(void)
 {
-	if (!logfile) {
-		char path[600], dir[600];
-		snprintf(dir, sizeof(dir), "%s", plat_cache_dir()); scraper_mkdirs(dir);
-		snprintf(path, sizeof(path), "%s/scraper.log", plat_cache_dir());
-		logfile = fopen(path, "a");
-	}
+	ensure_logfile();
 }

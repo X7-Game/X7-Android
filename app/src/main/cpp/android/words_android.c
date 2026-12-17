@@ -13,6 +13,7 @@
  * One table instead of the same #ifdef in thirty places; the sentences
  * are matched whole, as T() is.
  */
+#include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -185,17 +186,21 @@ static int by_key(const void *a, const void *b)
 		      ((const struct word *)b)->key);
 }
 
+static pthread_once_t words_once = PTHREAD_ONCE_INIT;
+
+static void sort_words(void)
+{
+	/* the scraper and thumbnail threads ask for translated text too */
+	qsort(words, NWORDS, sizeof(words[0]), by_key);
+}
+
 const char *words_android(const char *key, int plural, long n)
 {
-	static int sorted;
 	int lo = 0, hi = NWORDS - 1;
 
 	if (!key)
 		return NULL;
-	if (!sorted) {
-		qsort(words, NWORDS, sizeof(words[0]), by_key);
-		sorted = 1;
-	}
+	pthread_once(&words_once, sort_words);
 	while (lo <= hi) {
 		int mid = (lo + hi) / 2, c = strcmp(key, words[mid].key);
 
