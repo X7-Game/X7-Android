@@ -72,6 +72,8 @@ pico, msx1, msx2, zxspectrum, amstradcpc.
 - No text, logos or trademarks.
 - The shapes and proportions are taken from photos of the real hardware on
   Wikimedia Commons.
+- How to make a model look 1:1 like the real console, and how to check it:
+  [MODELLING.md](MODELLING.md).
 
 ## The game's picture
 
