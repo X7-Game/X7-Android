@@ -9,6 +9,9 @@
 
 #include "about.h"
 #include "appspage.h"
+#ifdef X7_ANDROID
+#include "apps_android.h"
+#endif
 #include "batpage.h"
 #include "custpage.h"
 #include "dispage.h"
@@ -108,9 +111,25 @@ static void settings_build(struct page *p)
 	 * the Apps row draws the flat 2 x 2 drawer mark itself instead of
 	 * borrowing Memory's System icon */
 	{
-		struct wrow *apps = wl_entry(&p->wl, E_APPS, WL_NOICON,
-					     T("Apps"), T("Built-in and card apps"));
+		char apps_sub[88];
+		struct wrow *apps;
+#ifdef X7_ANDROID
+		/* the device's launchable apps, X7 Game itself left out */
+		int n;
 
+		/* the Apps tab's list (it reads it again on every return
+		 * to the frontend); read here only when never read yet */
+		if (!apps_android_count())
+			apps_android_scan();
+		n = apps_android_count();
+		snprintf(apps_sub, sizeof(apps_sub), i18n_ntr("%d apps", n),
+			 n);
+#else
+		snprintf(apps_sub, sizeof(apps_sub), "%s",
+			 T("Built-in and card apps"));
+#endif
+		apps = wl_entry(&p->wl, E_APPS, WL_NOICON, T("Apps"),
+				apps_sub);
 		apps->h = ENTRY_H;
 		apps->draw = apps_entry_draw;
 	}

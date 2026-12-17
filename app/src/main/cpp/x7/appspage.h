@@ -24,4 +24,10 @@ extern const struct page_def pd_app;
  * name for the breadcrumb, NULL when no app has that id */
 const char *appspage_select(const char *id);
 
+#ifdef X7_ANDROID
+/* draw Android app index app's cached icon into a size x size box at the
+ * caller's (already mirrored) x, y; 0 when there is none (draw a letter) */
+int appspage_icon_draw(int app, int x, int y, int size);
+#endif
+
 #endif

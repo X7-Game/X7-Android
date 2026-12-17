@@ -32,8 +32,10 @@ struct aapp {
 	char *pkg;		/* "org.ppsspp.ppsspp" */
 	char *cls;		/* its launcher activity */
 	char label[64];		/* the name the launcher shows */
+	char ver[40];		/* PackageInfo.versionName, "" when none */
 	unsigned char cat;	/* AC_* */
 	unsigned char system;	/* FLAG_SYSTEM */
+	unsigned long long apk;	/* ApplicationInfo.sourceDir's size, 0 unknown */
 	unsigned stamp;		/* the APK's mtime and size: the icon's key */
 	uint64_t key;		/* hash of pkg and cls: the icon's file name */
 };
@@ -48,6 +50,31 @@ struct aapp {
 int apps_android_scan(void);
 int apps_android_count(void);
 const struct aapp *apps_android_get(int i);
+/* the index of the app with this package name, -1 when none */
+int apps_android_find(const char *pkg);
+/* the app's versionName ("" when none or i is not an app) */
+const char *apps_android_version(int i);
+
+/* a requested permission and whether Android grants it to the app */
+#define AAPP_PERM_NAME	80
+struct aapp_perm {
+	char name[AAPP_PERM_NAME];
+	unsigned char granted;
+};
+/* fill out[0..max) with app i's requested permissions and their grant
+ * state (PackageInfo.requestedPermissions / requestedPermissionsFlags):
+ * the count, or -1 when Android could not be asked */
+int apps_android_perms(int i, struct aapp_perm *out, int max);
+
+/* the app's storage: its APK's size (ApplicationInfo.sourceDir, from the
+ * scan) and, when StorageStatsManager lets this app read it (needs
+ * PACKAGE_USAGE_STATS), the app and data bytes; stats 0: only apk is
+ * filled. 0 ok, -1 no such app. */
+struct aapp_size {
+	unsigned long long apk, app, data;
+	int stats;
+};
+int apps_android_size(int i, struct aapp_size *out);
 
 /* App i's icon: rgb[AAPP_ICON * AAPP_ICON] (RGB565, not premultiplied)
  * and a32[...] (0 clear .. 32 opaque). From the disk cache; when render

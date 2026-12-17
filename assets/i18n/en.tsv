@@ -5,6 +5,7 @@
 # key	one | other
 %d Games	1 Game | %d Games
 %d games	1 game | %d games
+%d apps	1 app | %d apps
 You are now %d steps away from being a developer	You are now 1 step away from being a developer | You are now %d steps away from being a developer
 %d files	1 file | %d files
 %d saves	1 save | %d saves

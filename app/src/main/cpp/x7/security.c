@@ -85,11 +85,17 @@ static void usb_shell_off(void)
 #define HASH_LEN	32
 #define HEX_HASH	(HASH_LEN * 2)
 #define FOLDER_MAX	32		/* games.h's gsystem.folder */
+#ifdef X7_ANDROID
+#define APP_ID_MAX	160		/* Android: an app's id is its package
+					   name, longer than the console's
+					   app ids */
+#else
 #define APP_ID_MAX	32		/* an app id is at most 31 characters
 					   (apps.c reads it with %31s), plus
 					   the NUL. The systems' bound above
 					   is a different thing; that the two
 					   agreed was luck */
+#endif
 #define ITEM_MAX	340		/* folder + '/' + a game entry */
 #define LIST_MAX	4096		/* entries per list */
 #define WALL_MIN	1735689600LL	/* 2025-01-01 UTC: the clock was set */
@@ -1673,6 +1679,18 @@ int sec_app_never_child(const char *id)
  * extension for an app started another way). Only what the parent chose:
  * in child mode the Apps tab is there while at least one app passes this;
  * the page counts its entries with it and hides the tab when none does. */
+#ifdef X7_ANDROID
+/* an Android app's id is its package name (it has a dot; the console's
+ * app ids have none). Those are the device's own apps - a browser, the
+ * Play Store, Android's Settings - so a child sees one only when the
+ * parent allowed it by name, whatever the mode: their rule is the allow
+ * list's, never block mode's "all but the blocked" */
+static int android_app(const char *id)
+{
+	return strchr(id, '.') != NULL;
+}
+#endif
+
 int sec_app_visible(const char *id)
 {
 	if (!child || !id)
@@ -1681,6 +1699,10 @@ int sec_app_visible(const char *id)
 	 * when the parent allowed them (the owner's decision) */
 	if (sec_app_never_child(id))
 		return 0;
+#ifdef X7_ANDROID
+	if (android_app(id))
+		return list_find(&l_allow_app, id) >= 0;
+#endif
 	if (mode == SEC_MODE_ALLOW)
 		return list_find(&l_allow_app, id) >= 0;
 	return list_find(&l_block_app, id) < 0;
@@ -1908,6 +1930,10 @@ int sec_app_rule(const char *id)
 {
 	if (!id)
 		return 1;
+#ifdef X7_ANDROID
+	if (android_app(id))
+		return list_find(&l_allow_app, id) >= 0;
+#endif
 	if (mode == SEC_MODE_ALLOW)
 		return list_find(&l_allow_app, id) >= 0;
 	return list_find(&l_block_app, id) < 0;
@@ -1917,14 +1943,18 @@ int sec_app_set(const char *id, int on)
 {
 	struct sec_snap s;
 	unsigned mask;
-	int rc;
+	int rc, allow = mode == SEC_MODE_ALLOW;
 
 	if (!id || !*id || strlen(id) >= APP_ID_MAX)
 		return -1;
-	mask = mode == SEC_MODE_ALLOW ? SNAP_ALLOW_APP : SNAP_BLOCK_APP;
+#ifdef X7_ANDROID
+	if (android_app(id))
+		allow = 1;	/* sec_app_visible(): the allow list's */
+#endif
+	mask = allow ? SNAP_ALLOW_APP : SNAP_BLOCK_APP;
 	if (snap_take(&s, mask))
 		return SEC_IO;
-	if (mode == SEC_MODE_ALLOW) {
+	if (allow) {
 		if (on) {
 			rc = list_add(&l_allow_app, id);
 		} else {

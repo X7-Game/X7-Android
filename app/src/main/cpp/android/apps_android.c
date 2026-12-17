@@ -115,10 +115,10 @@ static void free_list(struct aapp *l, int n)
 /* ---------------------------------------------------------------- scan */
 
 struct jids {
-	jclass cc, pmc, lc, ric, aic, apc, csc;
-	jmethodID gpm, gpn, qia, size, get, load_label, to_string;
+	jclass cc, pmc, lc, ric, aic, apc, csc, pic;
+	jmethodID gpm, gpn, qia, size, get, load_label, to_string, get_pi;
 	jfieldID f_ai, f_pkg, f_name, f_exported, f_appinfo, f_flags, f_cat,
-		 f_src;
+		 f_src, f_ver;
 };
 
 static int jids_get(JNIEnv *e, struct jids *j)
@@ -131,8 +131,9 @@ static int jids_get(JNIEnv *e, struct jids *j)
 	j->aic = jnu_class(e, "android/content/pm/ActivityInfo");
 	j->apc = jnu_class(e, "android/content/pm/ApplicationInfo");
 	j->csc = jnu_class(e, "java/lang/CharSequence");
+	j->pic = jnu_class(e, "android/content/pm/PackageInfo");
 	if (!j->cc || !j->pmc || !j->lc || !j->ric || !j->aic || !j->apc ||
-	    !j->csc)
+	    !j->csc || !j->pic)
 		return -1;
 	j->gpm = jnu_method(e, j->cc, "getPackageManager",
 			    "()Landroid/content/pm/PackageManager;");
@@ -146,6 +147,8 @@ static int jids_get(JNIEnv *e, struct jids *j)
 		"(Landroid/content/pm/PackageManager;)Ljava/lang/CharSequence;");
 	j->to_string = jnu_method(e, j->csc, "toString",
 				  "()Ljava/lang/String;");
+	j->get_pi = jnu_method(e, j->pmc, "getPackageInfo",
+		"(Ljava/lang/String;I)Landroid/content/pm/PackageInfo;");
 	j->f_ai = (*e)->GetFieldID(e, j->ric, "activityInfo",
 				   "Landroid/content/pm/ActivityInfo;");
 	j->f_pkg = (*e)->GetFieldID(e, j->aic, "packageName",
@@ -158,10 +161,13 @@ static int jids_get(JNIEnv *e, struct jids *j)
 	j->f_cat = (*e)->GetFieldID(e, j->apc, "category", "I");
 	j->f_src = (*e)->GetFieldID(e, j->apc, "sourceDir",
 				    "Ljava/lang/String;");
+	j->f_ver = (*e)->GetFieldID(e, j->pic, "versionName",
+				    "Ljava/lang/String;");
 	if (jnu_fail(e, "apps ids") || !j->gpm || !j->gpn || !j->qia ||
 	    !j->size || !j->get || !j->load_label || !j->to_string ||
-	    !j->f_ai || !j->f_pkg || !j->f_name || !j->f_exported ||
-	    !j->f_appinfo || !j->f_flags || !j->f_cat || !j->f_src)
+	    !j->get_pi || !j->f_ai || !j->f_pkg || !j->f_name ||
+	    !j->f_exported || !j->f_appinfo || !j->f_flags || !j->f_cat ||
+	    !j->f_src || !j->f_ver)
 		return -1;
 	return 0;
 }
@@ -278,12 +284,14 @@ int apps_android_scan(void)
 		char src[300];
 		int flags = 0, cat = -1;
 
-		if (jnu_frame(e, 24))
+		if (jnu_frame(e, 32))
 			continue;
 		ri = (*e)->CallObjectMethod(e, lst, j.get, ti[i]);
 		ai = ri ? (*e)->GetObjectField(e, ri, j.f_ai) : NULL;
 		app = ai ? (*e)->GetObjectField(e, ai, j.f_appinfo) : NULL;
 		a->label[0] = 0;
+		a->ver[0] = 0;
+		a->apk = 0;
 		src[0] = 0;
 		if (ri) {
 			ls = (*e)->CallObjectMethod(e, ri, j.load_label, pm);
@@ -305,6 +313,30 @@ int apps_android_scan(void)
 			if (jnu_cstr(e, so, src, sizeof(src)))
 				src[0] = 0;
 		}
+		/* the version the app shows (versionName), asked for once here */
+		{
+			jstring sp = jnu_str(e, tp[i]);
+			jobject pi = sp && j.get_pi ?
+				(*e)->CallObjectMethod(e, pm, j.get_pi, sp, 0) :
+				NULL;
+			jstring vn;
+
+			if (jnu_fail(e, "getPackageInfo") || !pi) {
+				a->ver[0] = 0;
+			} else {
+				vn = (jstring)(*e)->GetObjectField(e, pi,
+								   j.f_ver);
+				if (jnu_fail(e, "versionName") ||
+				    jnu_cstr(e, vn, a->ver, sizeof(a->ver)))
+					a->ver[0] = 0;
+				if (vn)
+					(*e)->DeleteLocalRef(e, vn);
+			}
+			if (pi)
+				(*e)->DeleteLocalRef(e, pi);
+			if (sp)
+				(*e)->DeleteLocalRef(e, sp);
+		}
 		jnu_fail(e, "app info");
 		jnu_unframe(e);
 		if (!a->label[0])
@@ -316,9 +348,12 @@ int apps_android_scan(void)
 		a->system = (flags & FLAG_SYSTEM) != 0;
 		a->key = fnv64(a->pkg, a->cls);
 		a->stamp = 0;
-		if (src[0] && !stat(src, &sb))
+		if (src[0] && !stat(src, &sb)) {
 			a->stamp = (unsigned)sb.st_mtime ^
 				   ((unsigned)sb.st_size * 2654435761u);
+			if (sb.st_size > 0)
+				a->apk = (unsigned long long)sb.st_size;
+		}
 		nn++;
 	}
 	qsort(nl, (size_t)nn, sizeof(*nl), cmp_app);
@@ -381,6 +416,25 @@ int apps_android_count(void)
 const struct aapp *apps_android_get(int i)
 {
 	return i >= 0 && i < nlist ? &list[i] : NULL;
+}
+
+int apps_android_find(const char *pkg)
+{
+	int i;
+
+	if (!pkg || !*pkg)
+		return -1;
+	for (i = 0; i < nlist; i++)
+		if (list[i].pkg && !strcmp(list[i].pkg, pkg))
+			return i;
+	return -1;
+}
+
+const char *apps_android_version(int i)
+{
+	const struct aapp *a = apps_android_get(i);
+
+	return a ? a->ver : "";
 }
 
 /* --------------------------------------------------------------- icons */
@@ -691,6 +745,162 @@ int apps_android_uninstall(int i)
 			 NEW_TASK);
 	if (in)
 		rc = jnu_start(e, in);
+	jnu_unframe(e);
+	return rc;
+}
+
+/* ------------------------------------------------- the app's permissions */
+
+int apps_android_perms(int i, struct aapp_perm *out, int max)
+{
+	JNIEnv *e = jnu_env();
+	const struct aapp *a = apps_android_get(i);
+	jclass cc, pmc, pic;
+	jmethodID gpm, gpi;
+	jfieldID f_req = NULL, f_flags = NULL;
+	jobject pm, pi;
+	jobjectArray ra;
+	jintArray fa = NULL;
+	jsize len, k;
+	int n = -1;
+
+	if (!a || !out || max < 0)
+		return -1;
+	if (!e || jnu_frame(e, 32))
+		return -1;
+	cc = jnu_class(e, "android/content/Context");
+	pmc = jnu_class(e, "android/content/pm/PackageManager");
+	pic = jnu_class(e, "android/content/pm/PackageInfo");
+	gpm = jnu_method(e, cc, "getPackageManager",
+			 "()Landroid/content/pm/PackageManager;");
+	gpi = jnu_method(e, pmc, "getPackageInfo",
+		"(Ljava/lang/String;I)Landroid/content/pm/PackageInfo;");
+	if (jnu_fail(e, "perm ids") || !cc || !pmc || !pic || !gpm || !gpi)
+		goto out;
+	f_req = (*e)->GetFieldID(e, pic, "requestedPermissions",
+				 "[Ljava/lang/String;");
+	if (jnu_fail(e, "requestedPermissions"))
+		f_req = NULL;
+	f_flags = (*e)->GetFieldID(e, pic, "requestedPermissionsFlags", "[I");
+	if (jnu_fail(e, "requestedPermissionsFlags"))
+		f_flags = NULL;
+	if (!f_req || !f_flags)
+		goto out;
+	pm = (*e)->CallObjectMethod(e, jnu_activity(), gpm);
+	if (jnu_fail(e, "getPackageManager") || !pm)
+		goto out;
+	/* PackageManager.GET_PERMISSIONS = 0x1000 */
+	pi = (*e)->CallObjectMethod(e, pm, gpi, jnu_str(e, a->pkg),
+				    0x1000);
+	if (jnu_fail(e, "getPackageInfo") || !pi)
+		goto out;
+	ra = (jobjectArray)(*e)->GetObjectField(e, pi, f_req);
+	fa = (jintArray)(*e)->GetObjectField(e, pi, f_flags);
+	if (!ra) {
+		n = 0;		/* none requested */
+		goto out;
+	}
+	len = (*e)->GetArrayLength(e, ra);
+	if (len > max)
+		len = max;
+	n = 0;
+	for (k = 0; k < len; k++) {
+		jstring s = (jstring)(*e)->GetObjectArrayElement(e, ra, k);
+		jint flags = 0;
+		int granted = 0;
+
+		if (fa && k < (*e)->GetArrayLength(e, fa)) {
+			(*e)->GetIntArrayRegion(e, fa, k, 1, &flags);
+			if (jnu_fail(e, "permission flags"))
+				flags = 0;
+			/* PackageInfo.REQUESTED_PERMISSION_GRANTED is 2 (1 is
+			 * REQUESTED_PERMISSION_REQUIRED, set on nearly all) */
+			granted = (flags & 2) != 0;
+		}
+		if (s && !jnu_cstr(e, s, out[n].name, AAPP_PERM_NAME)) {
+			out[n].granted = (unsigned char)(granted ? 1 : 0);
+			n++;
+		}
+		if (s)
+			(*e)->DeleteLocalRef(e, s);
+	}
+out:
+	jnu_unframe(e);
+	return n;
+}
+
+/* ----------------------------------------------------- the app's storage */
+
+int apps_android_size(int i, struct aapp_size *out)
+{
+	JNIEnv *e = jnu_env();
+	const struct aapp *a = apps_android_get(i);
+	jclass cc, smc, ssc, pc, stc;
+	jmethodID gfd, gup, muh, qsp, gab, gdb;
+	jobject sm, ssm, files, uuid, uh, st;
+	jstring jp;
+	int rc = 0;
+
+	if (!out)
+		return -1;
+	memset(out, 0, sizeof(*out));
+	if (!a)
+		return -1;
+	out->apk = a->apk;
+	if (!e || jnu_frame(e, 64))
+		return 0;
+	cc = jnu_class(e, "android/content/Context");
+	smc = jnu_class(e, "android/os/storage/StorageManager");
+	ssc = jnu_class(e, "android/app/usage/StorageStatsManager");
+	pc = jnu_class(e, "android/os/Process");
+	stc = jnu_class(e, "android/app/usage/StorageStats");
+	if (jnu_fail(e, "size ids") || !cc || !smc || !ssc || !pc || !stc)
+		goto out;
+	gfd = jnu_method(e, cc, "getFilesDir", "()Ljava/io/File;");
+	gup = jnu_method(e, smc, "getUuidForPath",
+			 "(Ljava/io/File;)Ljava/util/UUID;");
+	muh = jnu_smethod(e, pc, "myUserHandle",
+			  "()Landroid/os/UserHandle;");
+	qsp = jnu_method(e, ssc, "queryStatsForPackage",
+		"(Ljava/util/UUID;Ljava/lang/String;Landroid/os/UserHandle;)"
+		"Landroid/app/usage/StorageStats;");
+	gab = jnu_method(e, stc, "getAppBytes", "()J");
+	gdb = jnu_method(e, stc, "getDataBytes", "()J");
+	if (!gfd || !gup || !muh || !qsp || !gab || !gdb)
+		goto out;
+	sm = jnu_service(e, "storage");
+	ssm = jnu_service(e, "storagestats");
+	if (jnu_fail(e, "storage services") || !sm || !ssm)
+		goto out;
+	files = (*e)->CallObjectMethod(e, jnu_activity(), gfd);
+	uuid = files ? (*e)->CallObjectMethod(e, sm, gup, files) : NULL;
+	if (jnu_fail(e, "uuid for path") || !uuid)
+		goto out;
+	uh = (*e)->CallStaticObjectMethod(e, pc, muh);
+	if (jnu_fail(e, "myUserHandle") || !uh)
+		goto out;
+	jp = jnu_str(e, a->pkg);
+	st = jp ? (*e)->CallObjectMethod(e, ssm, qsp, uuid, jp, uh) : NULL;
+	/* without PACKAGE_USAGE_STATS Android throws SecurityException here:
+	 * the APK's size is what there is to show */
+	if ((*e)->ExceptionCheck(e)) {
+		(*e)->ExceptionClear(e);
+		st = NULL;
+	}
+	if (st) {
+		jlong app_b = (*e)->CallLongMethod(e, st, gab);
+		jlong data_b = 0;
+
+		if (!jnu_fail(e, "getAppBytes")) {
+			data_b = (*e)->CallLongMethod(e, st, gdb);
+			if (!jnu_fail(e, "getDataBytes")) {
+				out->app = app_b > 0 ? (unsigned long long)app_b : 0;
+				out->data = data_b > 0 ? (unsigned long long)data_b : 0;
+				out->stats = 1;
+			}
+		}
+	}
+out:
 	jnu_unframe(e);
 	return rc;
 }

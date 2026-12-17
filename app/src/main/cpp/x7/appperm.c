@@ -23,6 +23,11 @@
 #include "appicon.h"
 #include "appperm.h"
 #include "apps.h"
+#ifdef X7_ANDROID
+#include "apps_android.h"
+#include "appspage.h"
+#include "plat.h"
+#endif
 #include "bootfile.h"
 #include "dialog.h"
 #include "frame.h"
@@ -1296,12 +1301,160 @@ int appperm_modal_key(int k)
 
 /* ------------------------------------------- Settings > Apps > Permissions */
 
-static char page_id[32];
+#ifdef X7_ANDROID
+#define PERM_PAGE_ID	160	/* a package name, the app's id here */
+#else
+#define PERM_PAGE_ID	32
+#endif
+static char page_id[PERM_PAGE_ID];
 
 void appperm_page_set(const char *id)
 {
 	snprintf(page_id, sizeof(page_id), "%s", id ? id : "");
 }
+
+#ifdef X7_ANDROID
+/* Settings > Apps > Permissions on Android: the app's requested
+ * permissions and their grant state are Android's (PackageInfo's
+ * requestedPermissions / requestedPermissionsFlags), read-only here; A
+ * on the last row opens Android's own page of the app, where they are
+ * changed. */
+
+#define PERM_PAD	20
+#define PERM_ICON_SZ	40
+#define AND_PERM_OPEN	1
+#define AND_PERM_INFO	10	/* + the permission's place */
+#define AND_PERM_MAX	128
+
+static int and_perm_app(void)
+{
+	return apps_android_find(page_id);
+}
+
+static void perm_first_glyph(char *dst, size_t n, const char *s)
+{
+	unsigned char c = (unsigned char)(s && *s ? *s : '?');
+	size_t k = c < 0x80 ? 1 : c >= 0xF0 ? 4 : c >= 0xE0 ? 3 :
+		   c >= 0xC0 ? 2 : 1;
+	size_t l = s ? strlen(s) : 0;
+
+	if (k > l)
+		k = l;
+	if (!n)
+		return;
+	if (!k) {
+		snprintf(dst, n, "?");
+		return;
+	}
+	if (k >= n)
+		k = n - 1;
+	memcpy(dst, s, k);
+	dst[k] = 0;
+}
+
+static void perms_head_draw(const struct wrow *r, int y, int sel)
+{
+	char first[5];
+	const struct aapp *a;
+	int i, ix, drawn = 0;
+
+	(void)r;
+	(void)sel;
+	i = and_perm_app();
+	a = apps_android_get(i);
+	if (!a)
+		return;
+	ix = rtl_x(PERM_PAD, PERM_ICON_SZ);
+	drawn = appspage_icon_draw(i, ix, y + 6, PERM_ICON_SZ);
+	if (!drawn) {
+		gfx_round_rect(ix, y + 6, PERM_ICON_SZ, PERM_ICON_SZ, 7,
+			       C_FILL);
+		perm_first_glyph(first, sizeof(first),
+				  a->label[0] ? a->label : a->pkg);
+		rtl_text_start_in(ix + (PERM_ICON_SZ -
+				       gfx_text_width(24, first)) / 2,
+				  ix, ix + PERM_ICON_SZ, y + 6 + 8,
+				  24, C_ONACC, first);
+	}
+	rtl_text_start(PERM_PAD + PERM_ICON_SZ + 16, y + 17, 20, C_INK,
+		       a->label[0] ? a->label : a->pkg);
+}
+
+/* android.permission.CAMERA is shown as CAMERA; other packages' names
+ * keep their whole path so two apps' permissions never look alike */
+static void perm_label(const char *name, char *dst, size_t n)
+{
+	static const char pre[] = "android.permission.";
+	size_t l = sizeof(pre) - 1;
+
+	if (!strncmp(name, pre, l))
+		name += l;
+	snprintf(dst, n, "%s", name);
+}
+
+static unsigned perm_gen;
+
+static void perms_build(struct page *p)
+{
+	struct aapp_perm perms[AND_PERM_MAX];
+	char label[96];
+	int i, n, app = and_perm_app();
+
+	perm_gen = plat_window_gen;
+	wl_begin(&p->wl, p->wl.view_top);
+	wl_hero(&p->wl, 56, perms_head_draw);
+	n = app >= 0 ? apps_android_perms(app, perms, AND_PERM_MAX) : -1;
+	if (n <= 0)
+		wl_text(&p->wl, T("No permissions requested"));
+	for (i = 0; i < n; i++) {
+		perm_label(perms[i].name, label, sizeof(label));
+		if (i)
+			wl_spacer(&p->wl, 1, 1);
+		wl_info(&p->wl, AND_PERM_INFO + i, label,
+			perms[i].granted ? T("Allowed") : T("Not allowed"));
+	}
+	if (n > 0)
+		wl_spacer(&p->wl, 12, 1);
+	wl_row(&p->wl, AND_PERM_OPEN, T("Change in Android's settings"),
+	       NULL, NULL, WF_CHEVRON);
+	wl_end(&p->wl);
+}
+
+/* back from Android's page of the app: the grants may have changed */
+static int perms_poll(struct page *p)
+{
+	(void)p;
+	if (plat_window_gen == perm_gen)
+		return 0;
+	perm_gen = plat_window_gen;
+	apps_android_scan();
+	if (and_perm_app() < 0) {
+		nav_pop();
+		return 0;
+	}
+	return 1;
+}
+
+static void perms_act(struct page *p, int ev, int id)
+{
+	int app;
+
+	(void)p;
+	if (ev != WL_ACTIVATE || id != AND_PERM_OPEN)
+		return;
+	app = and_perm_app();
+	if (app < 0 || apps_android_info(app))
+		set_toast(T("Could not open Android's settings"));
+}
+
+const struct page_def pd_app_perms = {
+	.name = N_("App permissions"),
+	.build = perms_build,
+	.act = perms_act,
+	.tick_ms = 300,
+	.poll = perms_poll,
+};
+#else
 
 /* the page's header: the app's own icon and name, as Android's App
  * permissions page. The icon comes from the same accessors the app page
@@ -1469,3 +1622,4 @@ const struct page_def pd_app_perms = {
 	.build = perms_build,
 	.act = perms_act,
 };
+#endif /* X7_ANDROID */

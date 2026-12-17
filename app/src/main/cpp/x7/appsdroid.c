@@ -214,12 +214,12 @@ static const struct aapp *focused(void)
 	return focus >= 0 && focus < nvis ? apps_android_get(vis[focus]) : NULL;
 }
 
-/* Child mode's lists name the console's own apps (the Security page
- * knows no others): the device's apps - Android's Settings, a browser -
- * are never for a child, so the tab has none in child mode */
-static int allowed(void)
+/* Child mode's rules name an app by its id: here that id is the package
+ * name (Settings > Apps toggles "Show in child mode" with it), so the
+ * tab shows the device's apps the parent allowed and hides the rest */
+static int allowed(const struct aapp *a)
 {
-	return !sec_child_on();
+	return a && sec_app_visible(a->pkg);
 }
 
 static int cols(void)
@@ -242,7 +242,7 @@ static void rebuild(void)
 	for (i = 0; i < n; i++) {
 		const struct aapp *a = apps_android_get(i);
 
-		if (!allowed())
+		if (!allowed(a))
 			continue;
 		cat_n[a->cat]++;
 		nshown++;
@@ -257,7 +257,7 @@ static void rebuild(void)
 	for (i = 0; i < n && nvis < VIS_MAX; i++) {
 		const struct aapp *a = apps_android_get(i);
 
-		if ((sel_cat < 0 || a->cat == sel_cat) && allowed())
+		if ((sel_cat < 0 || a->cat == sel_cat) && allowed(a))
 			vis[nvis++] = i;
 	}
 	focus = 0;
@@ -626,7 +626,7 @@ static void launch(int app)
 		set_toast(T("Play time is over for today"));
 		return;
 	}
-	if (!allowed())
+	if (!allowed(a))
 		return;
 	input_release_all();
 	sec_play_start(now_ms());

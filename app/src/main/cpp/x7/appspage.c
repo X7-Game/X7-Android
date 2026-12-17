@@ -18,6 +18,14 @@
 #include "appperm.h"
 #include "appstore.h"
 #include "apps.h"
+#ifdef X7_ANDROID
+#include "app.h"
+#include "apps_android.h"
+#include "blend.h"
+#include "emu_android.h"
+#include "input.h"
+#include "plat.h"
+#endif
 #include "appspage.h"
 #include "dialog.h"
 #include "games.h"		/* path_of() */
@@ -61,6 +69,12 @@
 #define ACT_ICON_TOP	24	/* top of the 24 px icons inside the band */
 #define ACT_LABEL_TOP	52	/* the labels sit just under the icons, with
 				 * the rest of the band as air above and below */
+#ifdef X7_ANDROID
+#define APP_ID_LEN	160	/* an Android app's id is its package name */
+#define DROID_HEAD_H	136	/* the hero: icon, name, version, package */
+#else
+#define APP_ID_LEN	32
+#endif
 
 /* the action cells keep their old ids in the headless page trace; the
  * focusable strip itself has one id of its own */
@@ -70,18 +84,25 @@ static int actions_pos;	/* survives a refill between Left/Right and A */
 
 /* the strip's cells: a built-in has no Uninstall, so it shows only the
  * first two. The order is Open, Force stop, Uninstall. */
+#ifndef X7_ANDROID
 #ifdef X7_HEADLESS
 static const int act_id[] = { A_OPEN, A_STOP, A_UNINSTALL };
 #endif
 static const char *const act_label[] = {
 	N_("Open"), N_("Force stop"), N_("Uninstall")
 };
+#endif
 
 /* nav_push() takes no context: A on a list row remembers the app, and
  * the app page reads the same id through these */
 static int page_index = -1;
-static char page_id[32];
+static char page_id[APP_ID_LEN];
+#ifndef X7_ANDROID
 static char page_desc[400];
+#endif
+static char page_sub[128];
+
+#ifndef X7_ANDROID
 
 /* --------------------------------------------------------- the sizes (D) */
 
@@ -101,7 +122,7 @@ static int list_dirty;
 
 /* the one app page open gets its own walker and its own formatted values */
 static struct appsize page_sz;
-static char page_app[48], page_data[48], page_sub[128];
+static char page_app[48], page_data[48];
 static unsigned char page_sz_state;		/* 0 new, 1 walking, 2 done */
 static int page_sz_dirty;
 
@@ -190,11 +211,211 @@ static void page_size_done(void)
 	page_sz_dirty = 1;
 }
 
+#else /* X7_ANDROID */
+
+/* ------------------------------------------- Android: the apps' own data */
+
+static unsigned droid_gen;	/* plat_window_gen of the last scan */
+static int droid_dirty;		/* look at Android's app list again */
+
+static int droid_id(int i, char *dst, size_t n)
+{
+	const struct aapp *a = apps_android_get(i);
+
+	if (!a || !a->pkg) {
+		if (n)
+			dst[0] = 0;
+		return -1;
+	}
+	snprintf(dst, n, "%s", a->pkg);
+	return 0;
+}
+
+static const char *droid_name(int i)
+{
+	const struct aapp *a = apps_android_get(i);
+
+	return a ? (a->label[0] ? a->label : a->pkg) : NULL;
+}
+
+/* 1 for an app that can be uninstalled (not a system app) */
+static int droid_user(int i)
+{
+	const struct aapp *a = apps_android_get(i);
+
+	return a && !a->system;
+}
+
+/* The icon cache: apps_android_icon() gives 56 x 56 RGB565 and a 0..32
+ * alpha plane; a few slots keep the visible rows' icons between frames. */
+#define DROID_ICON	AAPP_ICON
+#define DICON_SLOTS	16	/* a taller screen's rows and a scroll's */
+struct dicon {
+	int app;
+	uint64_t key;
+	int state;		/* 0 empty, 1 loaded, 2 none */
+	unsigned used;
+	uint16_t rgb[DROID_ICON * DROID_ICON];
+	uint8_t a32[DROID_ICON * DROID_ICON];
+};
+static struct dicon dicons[DICON_SLOTS];
+static unsigned dicon_tick;
+
+static void droid_icons_reset(void)
+{
+	int i;
+
+	for (i = 0; i < DICON_SLOTS; i++)
+		dicons[i].state = 0;
+}
+
+static struct dicon *dicon_get(int app)
+{
+	const struct aapp *a = apps_android_get(app);
+	struct dicon *old = &dicons[0];
+	int i, r;
+
+	if (!a)
+		return NULL;
+	for (i = 0; i < DICON_SLOTS; i++)
+		if (dicons[i].state && dicons[i].app == app &&
+		    dicons[i].key == a->key) {
+			dicons[i].used = ++dicon_tick;
+			return &dicons[i];
+		}
+	for (i = 0; i < DICON_SLOTS; i++) {
+		if (!dicons[i].state) {
+			old = &dicons[i];
+			break;
+		}
+		if (dicons[i].used < old->used)
+			old = &dicons[i];
+	}
+	old->app = app;
+	old->key = a->key;
+	old->used = ++dicon_tick;
+	r = apps_android_icon(app, old->rgb, old->a32, 1);
+	old->state = r == 0 ? 1 : 2;
+	return old;
+}
+
+/* draw app index app's icon into a size x size box at the caller's
+ * mirrored x, y, blended over what is drawn there (the tinted square);
+ * 0 when none (the caller draws a letter) */
+int appspage_icon_draw(int app, int x, int y, int size)
+{
+	struct dicon *d = dicon_get(app);
+	int cx0, cy0, cx1, cy1, r, c;
+
+	if (!d || d->state != 1 || size < 1)
+		return 0;
+	gfx_get_clip(&cx0, &cy0, &cx1, &cy1);
+	for (r = 0; r < size; r++) {
+		int yy = y + r, sy = r * DROID_ICON / size;
+		uint16_t *row;
+
+		if (yy < cy0 || yy >= cy1)
+			continue;
+		row = gfx_hi[yy];
+		for (c = 0; c < size; c++) {
+			int xx = x + c, sx = c * DROID_ICON / size;
+			int al = d->a32[sy * DROID_ICON + sx];
+			uint16_t px = d->rgb[sy * DROID_ICON + sx];
+
+			if (xx < cx0 || xx >= cx1 || !al)
+				continue;
+			row[xx] = al >= 32 ? px :
+				  mix565(row[xx], px, (uint32_t)al);
+		}
+	}
+	return 1;
+}
+
+/* Storage & cache's note: the app and data bytes when Android lets this
+ * app read them, else the APK's size and where the rest can be seen */
+static void droid_page_size(int app, char *dst, size_t n)
+{
+	struct aapp_size s = { 0 };
+	char a_s[48], d_s[48];
+
+	if (!apps_android_size(app, &s) && s.stats) {
+		sysinfo_size(a_s, sizeof(a_s), s.app);
+		sysinfo_size(d_s, sizeof(d_s), s.data);
+		snprintf(dst, n, "%s %s \302\267 %s %s", T("App size"), a_s,
+			 T("Data size"), d_s);
+	} else {
+		sysinfo_size(a_s, sizeof(a_s), s.apk);
+		snprintf(dst, n, "%s %s \302\267 %s", T("App size"), a_s,
+			 T("Details in Android's settings"));
+	}
+}
+
+/* look at Android's apps again when the window came back or something
+ * asked: 1 when the set of apps changed */
+static int droid_rescan(void)
+{
+	droid_dirty = 0;
+	droid_gen = plat_window_gen;
+	if (apps_android_scan()) {
+		droid_icons_reset();
+		return 1;
+	}
+	return 0;
+}
+
+static void droid_launch(int app)
+{
+	const struct aapp *a = apps_android_get(app);
+	char why[160];
+
+	if (!a)
+		return;
+	if (sec_limit_locked()) {
+		set_toast(T("Play time is over for today"));
+		return;
+	}
+	/* the Apps tab's rule: in child mode, only an app the parent allowed */
+	if (!sec_app_visible(a->pkg))
+		return;
+	input_release_all();
+	sec_play_start(now_ms());
+	if (apps_android_launch(app, why, sizeof(why))) {
+		fprintf(stderr, "x7fe: app launch failed: %s\n", why);
+		set_toast(T("Could not start the app"));
+	} else if (emu_android_wait()) {
+		set_toast(T("The app did not start"));
+	}
+	sec_play_stop(now_ms());
+	droid_dirty = 1;
+	ui_seq++;
+}
+
+static void droid_uninstall(int app)
+{
+	const struct aapp *a = apps_android_get(app);
+
+	if (!a || a->system)
+		return;
+	if (apps_android_uninstall(app)) {
+		set_toast(T("Could not uninstall the app"));
+		return;
+	}
+	/* the list follows on resume, or on the next beat */
+	droid_dirty = 1;
+}
+
+#endif /* X7_ANDROID */
+
 /* --------------------------------------------------------- the app sub */
 
 /* "Version · Author", "Version", "Author" or empty */
 static void app_sub(char *dst, size_t n, int i)
 {
+#ifdef X7_ANDROID
+	const char *v = apps_android_version(i);
+
+	snprintf(dst, n, "%s", v ? v : "");
+#else
 	const char *v = apps_ver(i);
 	const char *a = apps_author(i);
 
@@ -206,6 +427,7 @@ static void app_sub(char *dst, size_t n, int i)
 		snprintf(dst, n, "%s", a);
 	else
 		dst[0] = 0;
+#endif
 }
 
 /* ------------------------------------------- the two drawings the page owns */
@@ -229,6 +451,12 @@ static int cap_top(int cy, int size)
  * index set when it is there; -1 and page_index = -1 when it is gone. */
 static int page_resolve(void)
 {
+#ifdef X7_ANDROID
+	int i = apps_android_find(page_id);
+
+	page_index = i;
+	return i >= 0 ? 0 : -1;
+#else
 	int i, n = apps_count();
 
 	for (i = 0; i < n; i++) {
@@ -245,6 +473,7 @@ static int page_resolve(void)
 	}
 	page_index = -1;
 	return -1;
+#endif
 }
 
 /* the whole first character of a UTF-8 name, not one byte of it (the same
@@ -290,10 +519,11 @@ static void apps_row_draw(const struct wrow *r, int y, int sel)
 	int chev = icon_width(ICON_CHEVRON, 16);
 	int end = SCREEN_W - PAD - chev - 8;
 	int size_right = end;
-	int root = 0;
 	char fit[128];
 	char first[5];
 	int i = r->id - A_BASE;
+#ifndef X7_ANDROID
+	int root = 0;
 	int drawn = 0;
 
 	/* the ROOT chip gets its own space on the end side: the size ends
@@ -302,6 +532,7 @@ static void apps_row_draw(const struct wrow *r, int y, int sel)
 		root = 1;
 		size_right -= CHIP_W + GAP;
 	}
+#endif
 
 	/* one highlight of exactly the row's height */
 	if (sel)
@@ -309,6 +540,23 @@ static void apps_row_draw(const struct wrow *r, int y, int sel)
 
 	/* a 48 px icon on its tinted square, centred in the row: a built-in
 	 * gets a flat outline glyph, not the baked mask's silhouette */
+#ifdef X7_ANDROID
+	/* an Android icon has its own shape: the square only under the
+	 * letter of an app without one */
+	if (!appspage_icon_draw(i, ix, iy, ICON_SZ)) {
+		gfx_round_rect(ix, iy, ICON_SZ, ICON_SZ, 9, C_FILL);
+		first_glyph(first, sizeof(first), r->title);
+		/* rtl: placed - the letter is centred in the mirrored
+		 * square by the width it draws, and on its capitals: the
+		 * 34 px size draws with the 25 px table (gfx.c's
+		 * font_for), whose capital is cap_h(25) tall */
+		rtl_text_start_in(ix + (ICON_SZ -
+				  gfx_text_width(34, first)) / 2,
+				  ix, ix + ICON_SZ,
+				  cap_top(iy + ICON_SZ / 2, 25), 34,
+				  C_ONACC, first);
+	}
+#else
 	gfx_round_rect(ix, iy, ICON_SZ, ICON_SZ, 9, C_FILL);
 	/* rtl: placed - a built-in's glyph is symmetric; its box is the
 	 * caller's mirrored ix */
@@ -331,6 +579,7 @@ static void apps_row_draw(const struct wrow *r, int y, int sel)
 				  cap_top(iy + ICON_SZ / 2, 25), 34,
 				  C_ONACC, first);
 	}
+#endif
 
 	/* the name and the "Version · Author" line: the pair is centred as
 	 * a block (6 px between the capitals), or the 20 px title alone
@@ -353,12 +602,14 @@ static void apps_row_draw(const struct wrow *r, int y, int sel)
 	/* the size at 14 px, centred and clear of the chip */
 	rtl_text_end(size_right, cap_top(cy, 14), 14, sizec, r->value);
 
+#ifndef X7_ANDROID
 	if (root) {
 		/* rtl: placed - the chip's box is mirrored; the word keeps
 		 * its own order (appicon.c) */
 		app_root_chip(rtl_x(end - CHIP_W, CHIP_W),
 			      y + (h - CHIP_H) / 2);
 	}
+#endif
 	/* the chevron WF_CHEVRON promises (wlist.c's draw_row draws it at
 	 * this place for every other row): "on" - it turns round, pointing
 	 * left. rtl: placed - the box is the caller's mirrored end */
@@ -372,6 +623,36 @@ static void apps_row_draw(const struct wrow *r, int y, int sel)
  * lines, so there is no blank band under a one-line description. */
 static void apps_head_draw(const struct wrow *r, int y, int sel)
 {
+#ifdef X7_ANDROID
+	char fit[200], first[5];
+	const struct aapp *a;
+	int i, ix = rtl_x(288, 64);
+
+	(void)r;
+	(void)sel;
+	if (page_resolve())
+		return;
+	i = page_index;
+	a = apps_android_get(i);
+	if (!a)
+		return;
+	if (!appspage_icon_draw(i, ix, y + 8, 64)) {
+		gfx_round_rect(ix, y + 8, 64, 64, 10, C_FILL);
+		first_glyph(first, sizeof(first), droid_name(i));
+		rtl_text_start_in(ix + (64 - gfx_text_width(34, first)) / 2,
+				  ix, ix + 64,
+				  cap_top(y + 8 + 32, 25), 34,
+				  C_ONACC, first);
+	}
+	gfx_text_fit(fit, sizeof(fit), 20, 560, droid_name(i));
+	gfx_text_center(320, y + 74, 20, C_INK, fit);
+	if (a->ver[0]) {
+		gfx_text_fit(fit, sizeof(fit), 12, 560, a->ver);
+		gfx_text_center(320, y + 96, 12, C_INK2, fit);
+	}
+	gfx_text_fit(fit, sizeof(fit), 12, 560, a->pkg);
+	gfx_text_center(320, y + 112, 12, C_INK3, fit);
+#else
 	char sub[128], first[5];
 	const char *s = page_desc, *next;
 	int i;
@@ -432,6 +713,7 @@ static void apps_head_draw(const struct wrow *r, int y, int sel)
 			nline++;
 		}
 	}
+#endif
 }
 
 /* the app page's one action band: outline cells, Open, Force stop and
@@ -440,6 +722,51 @@ static void apps_head_draw(const struct wrow *r, int y, int sel)
  * the label. Cells mirror as a strip, their icons are placed shapes. */
 static void apps_actions_draw(const struct wrow *r, int y, int sel)
 {
+#ifdef X7_ANDROID
+	/* Android: Open and Uninstall; no Force stop (an app cannot be
+	 * stopped by another). A system app can only be opened. */
+	static const char *const labels[] = { N_("Open"), N_("Uninstall") };
+	int n = r->max + 1;
+	int cw = (SCREEN_W - 2 * PAD) / n;
+	int cx0 = PAD + cw / 2;
+	int i;
+
+	actions_pos = r->pos;
+	for (i = 0; i < n; i++) {
+		int cx = cx0 + i * cw;
+		int sx = rtl_px(cx);		/* rtl: placed - each cell mirrors */
+		int on = sel && i == r->pos;
+		uint16_t ink = on ? C_ACCENT : C_INK;
+		int top = y + ACT_ICON_TOP;
+
+		if (on)
+			gfx_round_rect(rtl_x(cx - cw / 2, cw),
+				       y + 8, cw, 84, 10, C_SEL);
+
+		/* rtl: placed - the point arrays are mirrored as shapes */
+		if (i == 0) {			/* an outlined play triangle */
+			float tri[8] = { cx - 9, top, cx - 9, top + 24,
+					 cx + 11, top + 12, cx - 9, top };
+
+			rtl_points(tri, 4);
+			gfx_stroke(tri, 4, 2.5f, ink);
+		} else {			/* an outlined bin: lid and body */
+			float lid[4] = { cx - 10, top + 3,
+					 cx + 10, top + 3 };
+			float body[10] = { cx - 8, top + 7, cx + 8, top + 7,
+					   cx + 7, top + 23, cx - 7, top + 23,
+					   cx - 8, top + 7 };
+
+			rtl_points(lid, 2);
+			gfx_stroke(lid, 2, 2.0f, ink);
+			rtl_points(body, 5);
+			gfx_stroke(body, 5, 2.0f, ink);
+		}
+
+		gfx_text_center(sx, y + ACT_LABEL_TOP, 16, ink,
+				T(labels[i]));
+	}
+#else
 	int n = r->max + 1;
 	/* the cells share the content width as one band: (640 - 2 * PAD)
 	 * / n each, so three sit at 120/320/520 (unchanged) and two at
@@ -500,6 +827,7 @@ static void apps_actions_draw(const struct wrow *r, int y, int sel)
 		gfx_text_center(sx, y + ACT_LABEL_TOP, 16, ink,
 				T(act_label[i]));
 	}
+#endif
 }
 
 /* ------------------------------------------------------------- the list */
@@ -507,6 +835,40 @@ static void apps_actions_draw(const struct wrow *r, int y, int sel)
 static void apps_list_build(struct page *p)
 {
 	struct wlist *l = &p->wl;
+#ifdef X7_ANDROID
+	int i, n;
+
+	/* Android's launchable apps, sorted by name (X7 Game is not one of
+	 * them); the scan is the PackageManager's, cheap when unchanged */
+	if (apps_android_scan())
+		droid_icons_reset();
+	droid_gen = plat_window_gen;
+	droid_dirty = 0;
+	n = apps_android_count();
+	wl_begin(l, l->view_top);
+	for (i = 0; i < n && i + A_BASE < 300; i++) {
+		const struct aapp *a = apps_android_get(i);
+		char sub[128], sz[48];
+		const char *name;
+		struct wrow *row;
+
+		if (!a || !a->pkg || !*a->pkg)
+			continue;
+		name = droid_name(i);
+		app_sub(sub, sizeof(sub), i);
+		sz[0] = 0;
+		if (a->apk)
+			sysinfo_size(sz, sizeof(sz), a->apk);
+		row = wl_row(l, A_BASE + i, name, sub, sz, WF_CHEVRON);
+		if (row) {
+			row->h = APP_ROW_H;
+			row->draw = apps_row_draw;
+		}
+	}
+	if (!n)
+		wl_text(l, T("No apps yet"));
+	wl_end(l);
+#else
 	int i, n = apps_count();
 
 	if (!p->built || !list_ids_same()) {
@@ -548,6 +910,7 @@ static void apps_list_build(struct page *p)
 	if (!n)
 		wl_text(l, T("No apps yet"));
 	wl_end(l);
+#endif
 }
 
 /* one beat: walk a slice of the current app, or start the next one; 1
@@ -555,6 +918,12 @@ static void apps_list_build(struct page *p)
  * a 64-app list from stalling a single frame. */
 static int apps_list_poll(struct page *p)
 {
+#ifdef X7_ANDROID
+	(void)p;
+	if (droid_dirty || plat_window_gen != droid_gen)
+		return droid_rescan();
+	return 0;
+#else
 	long long end = now_ms() + 6;
 	int i, n = apps_count();
 
@@ -589,6 +958,7 @@ static int apps_list_poll(struct page *p)
 		return 1;
 	}
 	return list_cur >= 0;
+#endif
 }
 
 static void apps_list_act(struct page *p, int ev, int id)
@@ -599,9 +969,18 @@ static void apps_list_act(struct page *p, int ev, int id)
 	if (ev != WL_ACTIVATE || id < A_BASE || id >= A_BASE + 300)
 		return;
 	page_index = id - A_BASE;
+#ifdef X7_ANDROID
+	if (page_index < 0 || page_index >= apps_android_count() ||
+	    droid_id(page_index, page_id, sizeof(page_id)) || !page_id[0])
+		return;
+	if (!droid_name(page_index))
+		return;
+	snprintf(name, sizeof(name), "%s", droid_name(page_index));
+#else
 	if (apps_id(page_index, page_id, sizeof(page_id)) || !page_id[0])
 		return;
 	snprintf(name, sizeof(name), "%s", apps_name(page_index));
+#endif
 	/* each app opens with the first cell of its action band */
 	actions_pos = 0;
 	/* the breadcrumb is the app's own name, no new string */
@@ -614,6 +993,26 @@ static void apps_list_act(struct page *p, int ev, int id)
  * apps_list_act() does) and hands back the name for the breadcrumb. */
 const char *appspage_select(const char *id)
 {
+#ifdef X7_ANDROID
+	const struct aapp *a;
+	const char *name;
+	int i;
+
+	if (!id || !*id)
+		return NULL;
+	i = apps_android_find(id);
+	if (i < 0)
+		return NULL;
+	a = apps_android_get(i);
+	name = droid_name(i);
+	if (!a || !name || !*name)
+		return NULL;
+	page_index = i;
+	snprintf(page_id, sizeof(page_id), "%s", a->pkg);
+	/* each app opens with the first cell of its action band */
+	actions_pos = 0;
+	return name;
+#else
 	int i, n = apps_count();
 
 	if (!id || !*id)
@@ -634,6 +1033,7 @@ const char *appspage_select(const char *id)
 		return name;
 	}
 	return NULL;
+#endif
 }
 
 /* ------------------------------------------------------------ the app page */
@@ -642,6 +1042,48 @@ static void apps_app_build(struct page *p)
 {
 	struct wlist *l = &p->wl;
 	struct wrow *row;
+#ifdef X7_ANDROID
+	int user;
+
+	if (page_resolve()) {
+		wl_begin(l, l->view_top);
+		wl_end(l);
+		return;
+	}
+	user = droid_user(page_index);
+	if (p->built) {
+		/* a rebuild can come between Left/Right and A: keep the
+		 * cell the strip was on */
+		int i;
+
+		for (i = 0; i < l->n; i++)
+			if (l->rows[i].id == A_ACTIONS) {
+				actions_pos = l->rows[i].pos;
+				break;
+			}
+	}
+
+	wl_begin(l, l->view_top);
+	wl_hero(l, DROID_HEAD_H, apps_head_draw);
+	/* Open, and Uninstall when the app is not a system app (no Force
+	 * stop: an app cannot stop another) */
+	row = wl_strip(l, A_ACTIONS, ACT_H, user ? 2 : 1, actions_pos,
+		       apps_actions_draw);
+	snprintf(row->title, sizeof(row->title), "%s", T("Open"));
+	wl_spacer(l, 12, 1);
+	wl_row(l, A_PERMS, T("Permissions"), NULL, NULL, WF_CHEVRON);
+	droid_page_size(page_index, page_sub, sizeof(page_sub));
+	wl_row(l, A_STORAGE, T("Storage & cache"), page_sub, NULL,
+	       WF_CHEVRON);
+	/* the id is the package name, the same child mode's lists hold */
+	wl_toggle(l, A_CHILD, T("Show in child mode"), NULL,
+		  sec_app_rule(page_id));
+	if (user)
+		wl_row(l, A_UNINSTALL, T("Uninstall"), NULL, NULL, WF_CHEVRON);
+	else
+		wl_text(l, T("System app"));
+	wl_end(l);
+#else
 	int lines, user;
 
 	/* the app may have moved in apps[] (the Apps tab's Y sort or an
@@ -763,12 +1205,31 @@ static void apps_app_build(struct page *p)
 		}
 	}
 #endif
+#endif
 }
 
 /* the app page fills its two sizes the same way as the list: a slice on
  * each beat until both folders are done, then the polls stop. */
 static int apps_app_poll(struct page *p)
 {
+#ifdef X7_ANDROID
+	(void)p;
+	if (droid_dirty || plat_window_gen != droid_gen) {
+		(void)droid_rescan();
+		/* the app may have been uninstalled on Android's own pages:
+		 * back to the list; nav_pop() builds the page below */
+		if (page_resolve()) {
+			nav_pop();
+			return 0;
+		}
+		return 1;	/* its sizes or permissions may have changed */
+	}
+	if (page_resolve()) {
+		nav_pop();
+		return 0;
+	}
+	return 0;
+#else
 	long long end = now_ms() + 6;
 
 	(void)p;
@@ -793,8 +1254,10 @@ static int apps_app_poll(struct page *p)
 		return 1;
 	}
 	return 1;
+#endif
 }
 
+#ifndef X7_ANDROID
 /* ------------------------------------------------- the two confirmations */
 
 /* Clear data: a destructive dialog over the app page. The folder is made
@@ -1003,10 +1466,14 @@ static const struct page_def pd_uninstall = {
 	.anim = nav_dialog_anim,
 	.flags = PF_DIALOG,
 };
+#endif /* X7_ANDROID */
 
-/* the three action cells of the band, A/SELECT on the focused one */
+/* the action cells of the band, A/SELECT on the focused one */
 static void act_open(void)
 {
+#ifdef X7_ANDROID
+	droid_launch(page_index);
+#else
 	/* the same first-start gate as the Apps tab; an app whose manifest
 	 * has not been answered yet asks there. There is no exec accessor yet
 	 * (phase D can add one): a card app is "--userapp <id>", a built-in
@@ -1033,8 +1500,10 @@ static void act_open(void)
 		snprintf(idbuf, sizeof(idbuf), "%s", page_id);
 		start_app(exec, idbuf);
 	}
+#endif
 }
 
+#ifndef X7_ANDROID
 static void act_stop(void)
 {
 	if (app_running()) {
@@ -1042,6 +1511,7 @@ static void act_stop(void)
 		nav_refresh();
 	}
 }
+#endif
 
 /* the child-mode switch uses the Security page's own rule: A flips the
  * row, the rule is saved and the Apps tab walks its visible apps again */
@@ -1080,12 +1550,18 @@ static void apps_app_act(struct page *p, int ev, int id)
 		case 0:
 			act_open();
 			break;
+#ifdef X7_ANDROID
+		case 1:
+			droid_uninstall(page_index);
+			break;
+#else
 		case 1:
 			act_stop();	/* keeps the not-running check */
 			break;
 		case 2:
 			un_open();
 			break;
+#endif
 		}
 		return;
 	}
@@ -1095,11 +1571,20 @@ static void apps_app_act(struct page *p, int ev, int id)
 		nav_push(&pd_app_perms, NULL);
 		break;
 	case A_STORAGE:
+#ifdef X7_ANDROID
+		if (apps_android_info(page_index))
+			set_toast(T("Could not open Android's settings"));
+#else
 		if (apps_user(page_index))
 			clr_open();
+#endif
 		break;
 	case A_UNINSTALL:
+#ifdef X7_ANDROID
+		droid_uninstall(page_index);
+#else
 		un_open();
+#endif
 		break;
 	}
 }
