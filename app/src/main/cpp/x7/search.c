@@ -37,8 +37,12 @@
 #define REN_LIMIT	127		/* a name */
 #define RES_MAX		500		/* results kept; the count line shows
 					   the real total */
-#define RES_ROWS	4		/* the rows on the page (the keyboard
-					   panel starts at y 298) */
+#define RES_ROWS	(4 + (gfx_ch - 480) / 32)	/* the rows on the page (the
+					   keyboard panel starts at y 298;
+					   a taller screen has the title,
+					   field and rows at its top and the
+					   keyboard at its bottom, gfx.h:
+					   more rows between them) */
 
 /* one search result: a game of a shown system */
 struct sres {
@@ -391,8 +395,8 @@ static void show_search_loading(void)
 		;
 	if (i == n)
 		return;
-	gfx_set_clip(0, 0, 640, 480);
-	gfx_fill(0, 0, 640, 480, C_BG);
+	gfx_set_clip(GFX_X0, GFX_Y0, GFX_X1, GFX_Y1);
+	gfx_fill(GFX_X0, GFX_Y0, gfx_cw, gfx_ch, C_BG);
 	gfx_text_center(320, 232, 16, C_INK2, T("Loading games..."));
 	fb_present(gfx_hi[0], 0, 480);
 	/* every row of the screen changed behind draw_frame()'s back */
@@ -519,7 +523,7 @@ int search_hints(const char *const **letters, const char *const **labels)
  * (Search only) and the keyboard. The page is static: it redraws only
  * when something changed (the full-frame rule watches ui_seq and
  * kbd_seq). */
-void draw_search(void)
+static void draw_search_top(void)
 {
 	char title[160], buf[160], count[32];
 	int i, win, y, titlew = 560;
@@ -620,6 +624,19 @@ void draw_search(void)
 		if (count[0])
 			rtl_text_end(600, 67, 15, C_INK2, count);
 	}
+}
+
+void draw_search(void)
+{
+	int sx0, sy0, sx1, sy1, was;
+
+	/* the title, the field and the results under the header; the
+	 * keyboard (kbd.c) at the screen's bottom */
+	gfx_get_clip(&sx0, &sy0, &sx1, &sy1);
+	was = gfx_anchor(GFX_TOP);
+	draw_search_top();
+	gfx_anchor(was);
+	gfx_set_clip(sx0, sy0, sx1, sy1);
 	kbd_draw();
 }
 

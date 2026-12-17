@@ -102,16 +102,26 @@ static void fill_margins(int y0, int y1, uint16_t c)
  * page's first and last row go on: the page colour, and the face of a
  * list's shelf running off the screen's foot. Called with the page's 3D
  * doubled into hi and before the UI, which stands in them. */
-static void edge_bands(void)
+static void edge_bands(uint16_t bg)
 {
-	int y;
+	int y, foot = views_band_foot();
 
+	/* (the row of the same parity: a front's dither goes on) */
 	for (y = -gfx_oy; y < 0; y++)
-		memcpy(gfx_hi[y] + GFX_X0, gfx_hi[0] + GFX_X0,
+		memcpy(gfx_hi[y] + GFX_X0, gfx_hi[y & 1] + GFX_X0,
 		       (size_t)gfx_cw * sizeof(uint16_t));
-	for (y = 480; y < 480 + gfx_oy; y++)
-		memcpy(gfx_hi[y] + GFX_X0, gfx_hi[479] + GFX_X0,
-		       (size_t)gfx_cw * sizeof(uint16_t));
+	for (y = 480; y < 480 + gfx_oy; y++) {
+		if (y >= foot) {	/* a list's front ends above the hints */
+			uint16_t *row = gfx_hi[y] + GFX_X0;
+			int x;
+
+			for (x = 0; x < gfx_cw; x++)
+				row[x] = bg;
+		} else
+			memcpy(gfx_hi[y] + GFX_X0,
+			       gfx_hi[478 + (y & 1)] + GFX_X0,
+			       (size_t)gfx_cw * sizeof(uint16_t));
+	}
 }
 
 /* the canvas's rows above and below the page, the whole width, in c: a
@@ -743,7 +753,7 @@ static void render(struct r3d_item *items, int nit, int dy0, int dy1,
 		int cy1 = whole ? GFX_Y1 : 2 * dy1;
 
 		if (whole)
-			edge_bands();
+			edge_bands(bg);
 		gfx_set_clip(GFX_X0, cy0, GFX_X1, cy1);
 		/* the rows' tap regions go: what is drawn adds them again */
 		touch_clear_rows(cy0, cy1);
@@ -967,7 +977,7 @@ void frame_render_games(int gstate, int leaving)
 	r3d_flush_glass();	/* as render() */
 	r3d_glow_halo(0);
 	gfx_double_rows(0, 240);
-	edge_bands();
+	edge_bands(pal->bg);
 	gfx_set_clip(GFX_X0, GFX_Y0, GFX_X1, GFX_Y1);
 	draw_ui(1);
 	gfx_set_clip(0, 0, 640, 480);

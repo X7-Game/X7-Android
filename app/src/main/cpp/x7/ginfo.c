@@ -26,6 +26,7 @@
 #include "mirror.h"
 #include "motion.h"
 #include "ports.h"
+#include "scenes.h"
 #include "stars.h"
 #include "thumb.h"
 #include "toast.h"
@@ -35,7 +36,9 @@
 
 /* ---------------------------------------------- the line under the name */
 
-#define LINE_Y		395	/* under the name (367, size 20) */
+#define LINE_Y		(scene_name_y(1) + 28)	/* under the name (367, size
+						   20; on a taller screen it
+						   goes with the carousel) */
 #define LINE_SIZE	15
 #define LINE_STAR	13
 #define LINE_MAX_W	560

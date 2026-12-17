@@ -10,6 +10,7 @@
 #include "app.h"
 #include "colors.h"
 #include "games.h"
+#include "gfx.h"
 #include "ginfo.h"
 #include "i18n.h"
 #include "launch.h"
@@ -513,6 +514,15 @@ int views_tick(double dt)
 int views_animating(void)
 {
 	return animating;
+}
+
+int views_band_foot(void)
+{
+	int page = views_page_up();
+
+	if (page >= 0 && view_of(page)->draws_moves)
+		return listview_foot();
+	return 480 + gfx_oy;
 }
 
 int views_games_carousel(void)

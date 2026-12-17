@@ -33,6 +33,7 @@
 #include "mirror.h"
 #include "nav.h"
 #include "options.h"
+#include "scenes.h"
 #include "search.h"
 #include "sysclock.h"
 #include "sysconf.h"
@@ -493,11 +494,13 @@ void draw_ui(int textvis)
 			if (s && !panel) {
 				gfx_text_fit(buf, sizeof(buf), 20, 600,
 					     s->name);
-				gfx_text_center(320, 367, 20, C_INK, buf);
+				gfx_text_center(320, scene_name_y(0), 20,
+						C_INK, buf);
 				snprintf(buf, sizeof(buf),
 					 i18n_ntr("%d Games", s->ngames),
 					 s->ngames);
-				gfx_text_center(320, 393, 15, C_INK, buf);
+				gfx_text_center(320, scene_name_y(0) + 26, 15,
+						C_INK, buf);
 			}
 			draw_rings();
 		} else if (cur_ngames > 0 && !panel) {
@@ -506,12 +509,14 @@ void draw_ui(int textvis)
 
 			gfx_text_fit(buf, sizeof(buf), 20, 600,
 				     cur_games[sel_game].name);
-			gfx_text_center(320, 367, 20, un ? C_INK3 : C_INK, buf);
+			gfx_text_center(320, scene_name_y(1), 20,
+					un ? C_INK3 : C_INK, buf);
 			/* the rating, year and genre: a line of its own under
 			 * the name, only when the game has them (the name
 			 * stays where it is either way) */
 			if (un || cur_games[sel_game].port == GPORT_FILES)
-				gfx_text_center(320, 395, 15, C_INK2,
+				gfx_text_center(320, scene_name_y(1) + 28, 15,
+					C_INK2,
 					views_game_note(&cur_games[sel_game]));
 			else
 				ginfo_draw_line(cur_sys, sel_game);

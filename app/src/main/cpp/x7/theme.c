@@ -116,10 +116,10 @@ static struct palette preview[2];	/* theme_preview()'s */
 static int mirror_accent = -2;		/* the copy's, -2 not read */
 static int state_written = -1;		/* the accent the state file has */
 
+#ifdef X7_ANDROID
 /* Material You's colour now (Android's may have changed): 1 it changed */
 static int material_read(void)
 {
-#ifdef X7_ANDROID
 	uint16_t c;
 
 	if (plat_material_accent(&c) == 0 &&
@@ -127,9 +127,9 @@ static int material_read(void)
 		accents[THEME_MATERIAL].primary = c;
 		return 1;
 	}
-#endif
 	return 0;
 }
+#endif
 
 int theme_accent_count(void)
 {

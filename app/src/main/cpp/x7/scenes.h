@@ -26,6 +26,11 @@
 #define R_RISE		0.40f	/* the media rises, the console slides */
 #define R_CAR		0.40f	/* the carousel comes back */
 
+/* the top of the carousel page's name line (the Home page's system name,
+ * the Game page's game name): 367 at 640x480, moved with the carousel's
+ * item on a taller screen (gfx.h). The line under it is 26 px below on
+ * Home, 28 on the Game page. */
+int scene_name_y(int games);
 void float_tick(double dt);
 /* the centred item's floating on an item of another page (a list's model
  * on its ledge): the carousel's tilt and bob, none when the floating is

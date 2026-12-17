@@ -83,6 +83,14 @@ look stays the console's: low resolution, 16-bit colour, 3D at half size.
   that draws something at the screen's top or bottom edge does it between
   `gfx_anchor(GFX_TOP / GFX_BOTTOM)` and `gfx_anchor(was)`; `touch_add()`
   takes the anchor's rows into account.
+- **The Games views** use the height too: the list views' rows go to just
+  above the hints, their shelf (`listview.c`'s `scene_y()`, `foot_y()`)
+  starts higher and its front runs down to the hints (`frame.c`
+  `edge_bands()` carries the front's last rows below the 3D frame's 480);
+  the carousels' middle item grows by up to 15 % and the item, its name
+  and the line under it are centred between the header and the dots
+  (`scenes.c`, `scene_name_y()`); the Search page has its title, field and
+  more result rows at the top and the keyboard (`kbd.c`) at the bottom.
 - **Not yet taller:** the Apps tab's grid (apps.c) and the pages of the
   Settings that draw themselves keep the 480-row page, centred; the toast
   and the volume pill stay in the page's rows.

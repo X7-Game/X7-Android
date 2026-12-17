@@ -13,6 +13,7 @@
 #include "app.h"
 #include "colors.h"
 #include "games.h"
+#include "gfx.h"
 #include "handheld.h"
 #include "mirror.h"
 #include "motion.h"
@@ -233,16 +234,37 @@ static float side_of(float o)
 /* the slot geometry of the two carousels (native px -> lo px, from the
  * mockups): x = 320 + step*o, size and centre-y interpolate centre ->
  * side by min(|o|,1) */
+/* A taller screen (gfx.h): the middle item grows (by up to 15 %: the
+ * neighbours' room is the limit) and the group the page is made of - the
+ * item, its name and the line under it - is centred between the header
+ * and the hints, which stand at the canvas's edges. The page's rows are
+ * centred in the canvas already, so the group moves up by what the design
+ * has it low (the middle of a 480 page's free rows is 250: the group
+ * 29.5 px above where its item's middle is). w: how much of that a screen
+ * this tall has (none at 4:3, all from 38 px of extra on each side). */
+#define TALL_FULL	38.0f
+#define TALL_GROW	0.15f
+#define HOME_UP		29.5f	/* the Home group's lift */
+#define GAME_UP		30.5f	/* the Game page's */
+
+static float tall_w(void)
+{
+	float w = (float)gfx_oy / TALL_FULL;
+
+	return w > 1.0f ? 1.0f : w;
+}
+
 static void home_slot(float o, float *x, float *y, float *scale)
 {
 	float t = fabsf(o);
-	float bw, bh, cy;
+	float bw, bh, cy, w = tall_w(), f = 1.0f + TALL_GROW * w;
+	float bw0 = 336 * f, bh0 = 202 * f;
 
 	if (t > 1)
 		t = 1;
-	bw = 336 + (250 - 336) * t;
-	bh = 202 + (132 - 202) * t;
-	cy = 249 + (240 - 249) * t;
+	bw = bw0 + (250 - bw0) * t;
+	bh = bh0 + (132 - bh0) * t;
+	cy = 249 + (240 - 249) * t - HOME_UP * w;
 	*x = slot_x((320.0f + 340.0f * o) * 0.5f);
 	*y = cy * 0.5f;
 	*scale = bw / 336.0f < bh / 202.0f ? bw / 336.0f : bh / 202.0f;
@@ -251,16 +273,28 @@ static void home_slot(float o, float *x, float *y, float *scale)
 static void game_slot(float o, float *x, float *y, float *scale)
 {
 	float t = fabsf(o);
-	float bw, bh, cy;
+	float bw, bh, cy, w = tall_w(), f = 1.0f + TALL_GROW * w;
+	float bw0 = 266 * f, bh0 = 198 * f;
 
 	if (t > 1)
 		t = 1;
-	bw = 266 + (168 - 266) * t;
-	bh = 198 + (125 - 198) * t;
-	cy = 247 + (240 - 247) * t;
+	bw = bw0 + (168 - bw0) * t;
+	bh = bh0 + (125 - bh0) * t;
+	cy = 247 + (240 - 247) * t - GAME_UP * w;
 	*x = slot_x((320.0f + 261.0f * o) * 0.5f);
 	*y = cy * 0.5f;
 	*scale = bw / 266.0f < bh / 198.0f ? bw / 266.0f : bh / 198.0f;
+}
+
+/* where the page's name line starts (367 at 4:3): the group's lift and the
+ * middle item's growth, under the item */
+int scene_name_y(int games)
+{
+	float w = tall_w(), f = 1.0f + TALL_GROW * w;
+
+	if (games)
+		return (int)lroundf(367.0f - GAME_UP * w + 99.0f * (f - 1.0f));
+	return (int)lroundf(367.0f - HOME_UP * w + 101.0f * (f - 1.0f));
 }
 
 /* the floating of the centred item: its clock. The amplitude (float_a)

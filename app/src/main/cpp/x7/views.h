@@ -120,6 +120,11 @@ int  views_animating(void);
 void views_release(void);
 /* the Game page's items are a carousel (see struct view) */
 int  views_games_carousel(void);
+/* on a taller screen (gfx.h): the page's row the 3D column of the view up
+ * ends at, where frame.c stops carrying its last rows into the rows below
+ * the page (a list's front stops above the hints; a carousel has no
+ * column: the page's end plus the extra, all of them) */
+int  views_band_foot(void);
 
 /* The Game page's jump by first letter (L2/R2): dir > 0 to the first
  * game of the next group (or the last game), dir < 0 to the first game of

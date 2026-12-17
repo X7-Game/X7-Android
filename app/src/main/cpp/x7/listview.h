@@ -43,4 +43,8 @@ struct views_place {
 };
 extern struct views_place views_place;
 
+/* the page's row (hi px) where the list views' front ends: 442 at 4:3,
+ * lower on a taller screen, to just above the hints (gfx.h) */
+int listview_foot(void);
+
 #endif

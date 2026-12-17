@@ -66,7 +66,9 @@ int lk_var_h(const struct lk_var *v, int i)
 
 int lk_var_view(const struct lk_var *v)
 {
-	return v->g->row_h * v->g->rows + (v->ext ? GFX_EXTRA : 0);
+	/* the rows the screen adds, and to 12 px short of the hints' row */
+	return v->g->row_h * v->g->rows +
+	       (v->ext && GFX_EXTRA > 0 ? GFX_EXTRA + 24 : 0);
 }
 
 int lk_var_at(struct lk_var *v, int px)

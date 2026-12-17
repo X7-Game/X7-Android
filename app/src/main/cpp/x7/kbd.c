@@ -280,8 +280,10 @@ int kbd_key(int k, char *text, size_t textn, size_t limit)
 
 		key_box(focus, &x, &y, &w);
 		y -= lift_dy(lift_amount(LIFT_KEY(focus)));
-		ripple_press(x, y, w, KEY_H, 6,
-			     coloured(kp) ? C_INK : C_ONACC, 0, 480);
+		/* (in the page's rows: the keyboard is drawn at the screen's
+		 * bottom, gfx_oy rows lower than the page has it) */
+		ripple_press(x, y + gfx_oy, w, KEY_H, 6,
+			     coloured(kp) ? C_INK : C_ONACC, GFX_Y0, GFX_Y1);
 	}
 	if (k == K_X || (k == K_A && kp->kind == KT_SHIFT)) {
 		shift_press(text);
@@ -393,8 +395,12 @@ static void draw_one(int f, int foc, int dy)
 
 void kbd_draw(void)
 {
-	int f;
+	int f, sx0, sy0, sx1, sy1, was;
 
+	/* the keyboard stands at the screen's bottom, above the hints, on
+	 * a taller screen (gfx.h) */
+	gfx_get_clip(&sx0, &sy0, &sx1, &sy1);
+	was = gfx_anchor(GFX_BOTTOM);
 	gfx_round_rect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H, 12, K_C_PANEL);
 	for (f = 0; f < N_KEYS; f++)
 		if (!focus_on || f != focus)
@@ -411,4 +417,6 @@ void kbd_draw(void)
 	} else {
 		lift_amount(LIFT_NONE);	/* the results have the focus */
 	}
+	gfx_anchor(was);
+	gfx_set_clip(sx0, sy0, sx1, sy1);
 }

@@ -136,7 +136,35 @@ static struct col cg = { .psys = -1 };
 /* the shelf's look, as a slot keeps it: the theme and the direction */
 static int look_code(void)
 {
-	return theme_is_dark() | (rtl_on() ? 2 : 0);
+	/* (the canvas's height too: the ledge is built for it) */
+	return theme_is_dark() | (rtl_on() ? 2 : 0) | gfx_ch << 2;
+}
+
+/* On a taller screen (gfx.h) the column goes down to the hints: its ledge
+ * and model start higher up in the page's rows (the page is centred, so
+ * most of what the screen adds is above them: a quarter of it is taken
+ * off the start, the rest is more front for the text), and the front goes
+ * on to just above the hints' row: the 3D frame's FOOT_Y and half the
+ * screen's extra, to the frame's end at 240, where the page goes on with
+ * the front's last rows (frame.c's edge_bands()). */
+static int scene_y(void)
+{
+	int y = SCENE_Y - gfx_oy / 4;
+
+	return y < 0 ? 0 : y;
+}
+
+static int foot_y(void)
+{
+	int y = FOOT_Y + gfx_oy / 2;
+
+	return y > 240 ? 240 : y;
+}
+
+/* the page's hi row the front ends at: FOOT_Y's 442 and the extra */
+int listview_foot(void)
+{
+	return 2 * FOOT_Y + gfx_oy;
 }
 
 /* the shelf's column, frame px: right of the list, or left of it */
@@ -195,7 +223,7 @@ static void slot_scene(const struct col *c, struct slot *sl, int sys)
 	shelf_pose_free(&sl->pm);
 	/* right to left the ledge is built into the left wall, its end at
 	 * the column's right (D2): mirrored geometry, the model as it is */
-	look = shelf_look_end_side(C_BG, END_INSET, FOOT_Y, rtl_on());
+	look = shelf_look_end_side(C_BG, END_INSET, foot_y(), rtl_on());
 	s = sys >= 0 ? games_model(sys) : NULL;
 	/* a console stands as it is, turned like the Home carousel's; a
 	 * cartridge or a disc leans back a little, as on Storage > Games */
@@ -206,7 +234,7 @@ static void slot_scene(const struct col *c, struct slot *sl, int sys)
 		if (pts && shelf_setup_room(&sl->sh, pts, sl->pm.m.nverts,
 					    c->console ? 20.0f : 16.0f,
 					    c->console ? 0.70f : 0.62f, col_x(),
-					    SCENE_Y, 320 - COL_X, look,
+					    scene_y(), 320 - COL_X, look,
 					    c->console ? PANEL_MAX_SYS :
 					    PANEL_MAX_GAMES) >= 0) {
 			m = &sl->pm.m;
@@ -218,7 +246,7 @@ static void slot_scene(const struct col *c, struct slot *sl, int sys)
 	if (!sl->model) {
 		/* no model for it: the shelf alone */
 		shelf_pose_free(&sl->pm);
-		shelf_setup(&sl->sh, box, 8, 16, 0.62f, col_x(), SCENE_Y,
+		shelf_setup(&sl->sh, box, 8, 16, 0.62f, col_x(), scene_y(),
 			    320 - COL_X, 0, 0, look);
 		shelf_build(&sl->sh, NULL, 0, NULL, NULL, 0);
 	}
@@ -485,12 +513,12 @@ static void col_draw_lo(struct col *c, int sys, int game, int y0, int y1)
 #endif
 	/* the ledge stays under the header, and so does the model, but for
 	 * the launch, which lifts it off the top as the carousel does */
-	top = y0 > SCENE_Y ? y0 : SCENE_Y;
+	top = y0 > scene_y() ? y0 : scene_y();
 	shelf_draw_lo_at(&sl->sh, &it, n, side_dx(views_place.ledge_dx),
 			 c->ledge_dy + views_place.ledge_dy,
 			 views_place.ledge_dy, top, y1,
 			 views_place.ledge_dx ? y0 : top,
-			 y1 < FOOT_Y ? y1 : FOOT_Y,
+			 y1 < foot_y() ? y1 : foot_y(),
 			 sl->bare ? views_place.fade : 1.0f);
 }
 
@@ -506,7 +534,7 @@ static int col_rows(struct col *c, int *y0, int *y1)
 		r0 = it.bbox[1] - 1;
 		r1 = it.bbox[3] + 1;
 		r0 = r0 < 0 ? 0 : r0;
-		r1 = r1 > FOOT_Y ? FOOT_Y : r1;
+		r1 = r1 > foot_y() ? foot_y() : r1;
 	}
 	*y0 = r0;
 	*y1 = r1;
@@ -685,7 +713,7 @@ static int front_box(const struct col *c)
 	info_dy = 2 * (c->ledge_dy + views_place.ledge_dy);
 	gfx_get_clip(&cx0, &cy0, &cx1, &cy1);
 	y0 = sh->panel_top + info_dy;
-	y0 = y0 > 2 * SCENE_Y ? y0 : 2 * SCENE_Y;
+	y0 = y0 > 2 * scene_y() ? y0 : 2 * scene_y();
 	y0 = y0 > cy0 ? y0 : cy0;
 	/* the page covers the front from its foot, which a page moving up
 	 * takes along (shelf_draw_lo_at()) */
