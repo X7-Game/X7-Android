@@ -13,18 +13,18 @@ armsx2|ARMSX2|com.armsx2.mainui/com.armsx2.BootSplashActivity,com.armsx2/com.arm
 armsx2_legacy|ARMSX2 (old builds)|come.nanodata.armsx2/kr.co.iefriends.pcsx2.MainActivity,come.nanodata.armsx2.debug/kr.co.iefriends.pcsx2.MainActivity|android.intent.action.VIEW||%ROMSAF%||NEW_TASK
 nethersx2|NetherSX2 / AetherSX2|xyz.aethersx2.android/.EmulationActivity,xyz.aethersx2.tturnip/xyz.aethersx2.android.EmulationActivity,xyz.aethersx2.cturnip/xyz.aethersx2.android.EmulationActivity|android.intent.action.MAIN|||bootPath=%ROMSAF%|NEW_TASK,CLEAR_TASK,CLEAR_TOP
 armsx3|ARMSX3|com.armsx3.mainui/com.armsx2.BootSplashActivity,com.armsx3/com.armsx2.BootSplashActivity,com.armsx3.play/com.armsx2.BootSplashActivity,com.armsx3/com.armsx2.Main,com.armsx3.play/com.armsx2.Main|android.intent.action.MAIN|||path=%ROM%|NEW_TASK,CLEAR_TOP
-vita3k|Vita3K|org.vita3k.emulator/.Emulator,org.vita3k.emulator.ikhoeyZX/org.vita3k.emulator.Emulator|android.hardware.usb.action.USB_DEVICE_ATTACHED|||AppStartParameters=array:-r,%FILECONTENT%|NEW_TASK
-hakux|hakuX|com.rfandango.haku_x.mainui/com.rfandango.haku_x.LauncherActivity,com.rfandango.haku_x/.LauncherActivity|android.intent.action.VIEW||%ROMSAF%||NEW_TASK
+vita3k|Vita3K / Vita3K-Plus|org.vita3k.emulator/.Emulator,org.vita3k.emulator.ikhoeyZX/org.vita3k.emulator.Emulator|none|||AppStartParameters=array:-r,%FILECONTENT%;title_id=%FILECONTENT%|NEW_TASK|
+hakux|hakuX|com.rfandango.haku_x.mainui/com.rfandango.haku_x.LauncherActivity,com.rfandango.haku_x/.LauncherActivity,com.rfandango.haku_x.debug/com.rfandango.haku_x.LauncherActivity|android.intent.action.VIEW||%ROMSAF%|rom_path=%ROM%|NEW_TASK|
 ppsspp|PPSSPP|org.ppsspp.ppsspp.mainui/org.ppsspp.ppsspp.PpssppActivity,org.ppsspp.ppssppgold/org.ppsspp.ppsspp.PpssppActivity,org.ppsspp.ppsspp/.PpssppActivity|android.intent.action.VIEW|android.intent.category.DEFAULT|%ROMDOC%||NEW_TASK
 duckstation|DuckStation|com.github.stenzek.duckstation/.EmulationActivity||||resumeState=bool:false;bootPath=%ROMSAF%|NEW_TASK,CLEAR_TASK,CLEAR_TOP
-armsx1|ARMSX1|com.nanodata.armsx.mainui/com.armsx2.BootSplashActivity,com.nanodata.armsx/com.armsx2.BootSplashActivity|android.intent.action.MAIN|||uri=%ROMSAF%|NEW_TASK,CLEAR_TOP
+armsx1|ARMSX1|com.nanodata.armsx.mainui/com.armsx2.BootSplashActivity,com.nanodata.armsx/com.armsx2.BootSplashActivity,com.nanodata.armsx/com.armsx2.Main|android.intent.action.MAIN|||uri=%ROMSAF%;path=%ROM%|NEW_TASK,CLEAR_TOP|
 drastic|DraStic|com.dsemu.drastic/.DraSticActivity|||%ROMSAF%||NEW_TASK,CLEAR_TASK,CLEAR_TOP
 seedlessds|SeedlessDS|com.seedlessds.app.mainui/com.seedlessds.app.LaunchGame,com.seedlessds.app/com.seedlessds.app.LaunchGame,com.seedlessds.app/.emu.EmulatorActivity|android.intent.action.VIEW||%ROMSAF%||NEW_TASK,CLEAR_TASK,CLEAR_TOP
 melonds|melonDS|me.magnum.melonds.mainui/me.magnum.melonds.ui.emulator.EmulatorActivity,me.magnum.melonds/.ui.emulator.EmulatorActivity,me.magnum.melondualds/me.magnum.melonds.ui.emulator.EmulatorActivity|%PKG%.LAUNCH_ROM|||uri=%ROMSAF%|NEW_TASK
 melonds_nightly|melonDS Nightly|me.magnum.melonds.nightly/me.magnum.melonds.ui.emulator.EmulatorActivity|me.magnum.melonds.nightly.LAUNCH_ROM|||uri=%ROMSAF%|NEW_TASK
 dolphin|Dolphin|org.dolphinemu.dolphinemu.mainui/org.dolphinemu.dolphinemu.ui.main.TvMainActivity,org.dolphinemu.dolphinemu/.ui.main.TvMainActivity|android.intent.action.MAIN|android.intent.category.LEANBACK_LAUNCHER||AutoStartFile=%ROMSAF%|NEW_TASK
 dolphin_mmjr|Dolphin MMJR / MMJR2|org.dolphinemu.mmjr/org.dolphinemu.dolphinemu.ui.main.MainActivity,org.mm.jr/org.dolphinemu.dolphinemu.ui.main.MainActivity|android.intent.action.VIEW|||AutoStartFile=%ROMSAF%|NEW_TASK
-azahar|Azahar|org.azahar_emu.azahar.mainui/org.citra.citra_emu.activities.EmulationActivity,org.azahar_emu.azahar/org.citra.citra_emu.activities.EmulationActivity,io.github.azaharplus.android/org.citra.citra_emu.activities.EmulationActivity,io.github.lime3ds.android/org.citra.citra_emu.activities.EmulationActivity|android.intent.action.VIEW||%ROMSAF%||NEW_TASK,CLEAR_TASK,CLEAR_TOP
+azahar|Azahar|org.azahar_emu.azahar.mainui/org.citra.citra_emu.activities.EmulationActivity,org.azahar_emu.azahar/org.citra.citra_emu.activities.EmulationActivity|android.intent.action.VIEW||%ROMSAF%||NEW_TASK,CLEAR_TASK,CLEAR_TOP|
 lime3ds|Lime3DS|io.github.lime3ds.android/.activities.EmulationActivity|android.intent.action.VIEW||%ROMSAF%||NEW_TASK,CLEAR_TASK,CLEAR_TOP
 citra|Citra|org.citra.citra_emu/.activities.EmulationActivity,org.citra.citra_emu.canary/org.citra.citra_emu.activities.EmulationActivity|android.intent.action.VIEW||%ROMSAF%||NEW_TASK,CLEAR_TASK,CLEAR_TOP
 citra_mmj|Citra MMJ|org.citra.emu/.ui.EmulationActivity||||GamePath=%ROM%|NEW_TASK
@@ -32,16 +32,26 @@ redream|Redream|io.recompiled.redream/.MainActivity|android.intent.action.VIEW||
 flycast|Flycast|com.flycast.emulator.mainui/com.flycast.emulator.NativeGLActivity,com.flycast.emulator/com.flycast.emulator.NativeGLActivity,com.flycast.emulator/com.flycast.emulator.MainActivity,com.flycast.emulator/com.reicast.emulator.MainActivity|android.intent.action.VIEW||%ROMSAF%||NEW_TASK
 yabasanshiro2|Yaba Sanshiro 2|org.devmiyax.yabasanshioro2.pro/org.uoyabause.android.Yabause,org.devmiyax.yabasanshioro2/org.uoyabause.android.Yabause|android.intent.action.VIEW|||org.uoyabause.android.FileNameUri=%ROMSAF%|NEW_TASK,CLEAR_TASK,CLEAR_TOP
 m64plusfz|Mupen64Plus (FZ / AE)|org.mupen64plusae.v3.alpha.mainui/paulscode.android.mupen64plusae.SplashActivity,org.mupen64plusae.v3.fzurita.pro/paulscode.android.mupen64plusae.SplashActivity,org.mupen64plusae.v3.fzurita/paulscode.android.mupen64plusae.SplashActivity,org.mupen64plusae.v3.fzurita.amazon/paulscode.android.mupen64plusae.SplashActivity,org.mupen64plusae.v3.alpha/paulscode.android.mupen64plusae.SplashActivity|android.intent.action.VIEW||%ROMSAF%||NEW_TASK
-joey64|Joey64|com.joeysretro.joey64.mainui/com.joeysretro.joey64.MainActivity,com.joeysretro.joey64/com.joeysretro.joey64.MainActivity|android.intent.action.VIEW||%ROMPROVIDER%||
+joey64|Joey64|com.joeysretro.joey64.mainui/com.joeysretro.joey64.MainActivity,com.joeysretro.joey64/com.joeysretro.joey64.MainActivity|android.intent.action.VIEW|android.intent.category.DEFAULT|%ROMURI%||NEW_TASK|application/octet-stream
 mame4droid|MAME4droid|com.seleuco.mame4d2024.mainui/com.seleuco.mame4droid.MAME4droid,com.seleuco.mame4d2024/com.seleuco.mame4droid.MAME4droid,com.seleuco.mame4droid/.MAME4droid|android.intent.action.VIEW||%ROMPROVIDER%|cli_params=-rompath '%GAMEDIR%;./roms'|NEW_TASK
 pico8|PICO-8 (pico8-android)|io.wip.pico8/com.godot.game.GodotAppLauncher,io.wip.pico8/com.godot.game.GodotApp|android.intent.action.VIEW||%ROMSAF%||NEW_TASK
 eden|Eden|dev.eden.eden_emulator/org.yuzu.yuzu_emu.activities.EmulationActivity,dev.legacy.eden_emulator/org.yuzu.yuzu_emu.activities.EmulationActivity,dev.eden.eden_emulator.nightly/org.yuzu.yuzu_emu.activities.EmulationActivity|android.nfc.action.TECH_DISCOVERED||%ROMPROVIDER%||NEW_TASK
 kenjinx|Kenji-NX|org.kenjinx.android/.MainActivity|org.kenjinx.android.LAUNCH_GAME|||bootPath=%ROMSAF%|NEW_TASK
-arqnes|arqNES|org.arq_nes.app.mainui/io.github.mainui.stateapi.ArqLaunch||||ROM=%ROM%|NEW_TASK
-arqatr|arqATR|org.arq_atr.app.mainui/io.github.mainui.stateapi.ArqLaunch||||ROM=%ROM%|NEW_TASK
-arqgen|arqGEN|org.arq_gen.app.mainui/io.github.mainui.stateapi.ArqLaunch||||ROM=%ROM%|NEW_TASK
-arqsat|arqSAT|org.arq_sat.app.mainui/io.github.mainui.stateapi.ArqLaunch||||ROM=%ROM%|NEW_TASK
-arqsnes|arqSNES|org.arq_snes.app.mainui/io.github.mainui.stateapi.ArqLaunch||||ROM=%ROM%|NEW_TASK
-arqpsx|arqPSX|org.arq_psx.app.mainui/io.github.mainui.stateapi.ArqLaunch||||ROM=%ROM%|NEW_TASK
-arqn64|arqN64|org.arq_n64.app.mainui/io.github.mainui.stateapi.ArqLaunch||||ROM=%ROM%|NEW_TASK
-arqgba|arqGBA|org.arq_gba.app.mainui/io.github.mainui.stateapi.ArqLaunch||||ROM=%ROM%|NEW_TASK
+arqnes|arqNES|org.arq_nes.app.mainui/io.github.mainui.stateapi.ArqLaunch,org.arq_nes.app/org.arq_nes.app.Start|||||ROM=%ROM%|NEW_TASK|
+arqatr|arqATR|org.arq_atr.app.mainui/io.github.mainui.stateapi.ArqLaunch,org.arq_atr.app/org.arq_atr.app.Start|||||ROM=%ROM%|NEW_TASK|
+arqgen|arqGEN|org.arq_gen.app.mainui/io.github.mainui.stateapi.ArqLaunch,org.arq_gen.app/org.arq_gen.app.Start|||||ROM=%ROM%|NEW_TASK|
+arqsat|arqSAT|org.arq_sat.app.mainui/io.github.mainui.stateapi.ArqLaunch,org.arq_sat.app/org.arq_sat.app.Start|||||ROM=%ROM%|NEW_TASK|
+arqsnes|arqSNES|org.arq_snes.app.mainui/io.github.mainui.stateapi.ArqLaunch,org.arq_snes.app/org.arq_snes.app.Start|||||ROM=%ROM%|NEW_TASK|
+arqpsx|arqPSX|org.arq_psx.app.mainui/io.github.mainui.stateapi.ArqLaunch,org.arq_psx.app/org.arq_psx.app.Start|||||ROM=%ROM%|NEW_TASK|
+arqn64|arqN64|org.arq_n64.app.mainui/io.github.mainui.stateapi.ArqLaunch,org.arq_n64.app/org.arq_n64.app.Start|||||ROM=%ROM%|NEW_TASK|
+arqgba|arqGBA|org.arq_gba.app.mainui/io.github.mainui.stateapi.ArqLaunch,org.arq_gba.app/org.arq_gba.app.Start|||||ROM=%ROM%|NEW_TASK|
+azaharplus|AzaharPlus|io.github.azaharplus.android/org.citra.citra_emu.activities.EmulationActivity,io.github.lime3ds.android/org.citra.citra_emu.activities.EmulationActivity|android.intent.action.VIEW||%ROMSAF%||NEW_TASK,CLEAR_TASK,CLEAR_TOP|
+azaharrf|Azahar-rf|io.github.rfandango.azahar/org.citra.citra_emu.activities.EmulationActivity,io.github.rfandango.azahar.debug/org.citra.citra_emu.activities.EmulationActivity|android.intent.action.VIEW||%ROMSAF%||NEW_TASK,CLEAR_TASK,CLEAR_TOP|
+arqnds|arqNDS|org.arq_nds.app.mainui/io.github.mainui.stateapi.ArqLaunch,org.arq_nds.app/org.arq_nds.app.Start|||||ROM=%ROM%|NEW_TASK|
+arqjag|arqJAG|org.arq_jag.app.mainui/io.github.mainui.stateapi.ArqLaunch,org.arq_jag.app/org.arq_jag.app.Start|||||ROM=%ROM%|NEW_TASK|
+arqmdl|arqMDL|org.arq_mdl.app.mainui/io.github.mainui.stateapi.ArqLaunch,org.arq_mdl.app/org.arq_mdl.app.Start|||||ROM=%ROM%|NEW_TASK|
+arqmos|arqMOS|org.arq_mos.app.mainui/io.github.mainui.stateapi.ArqLaunch,org.arq_mos.app/org.arq_mos.app.Start|||||ROM=%ROM%|NEW_TASK|
+arqdc|arqDC|org.arq_dc.app.mainui/io.github.mainui.stateapi.ArqLaunch,org.arq_dc.app/org.arq_dc.app.Start|||||ROM=%ROM%|NEW_TASK|
+arqneo|arqNEO|org.arq_neo.app.mainui/io.github.mainui.stateapi.ArqLaunch,org.arq_neo.app/org.arq_neo.app.Start|||||ROM=%ROM%|NEW_TASK|
+arqclsc|arqCLSC|org.arq_clsc.app.mainui/io.github.mainui.stateapi.ArqLaunch,org.arq_clsc.app/org.arq_clsc.app.Start|||||ROM=%ROM%|NEW_TASK|
+arqpckt|arqPCKT|org.arq_pckt.app.mainui/io.github.mainui.stateapi.ArqLaunch,org.arq_pckt.app/org.arq_pckt.app.Start|||||ROM=%ROM%|NEW_TASK|

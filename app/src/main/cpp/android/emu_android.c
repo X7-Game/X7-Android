@@ -4,7 +4,7 @@
  *
  * emulators.txt, one recipe a line, '|' between the fields:
  *
- *   id|name|components|action|category|data|extras|flags
+ *   id|name|components|action|category|data|extras|flags|type
  *
  *   components  pkg/activity,... tried in order (".X" is pkg's own .X); the
  *               first installed one that Android starts is used
@@ -13,6 +13,8 @@
  *   extras      key=value;... (value "bool:true", "int:3", "array:a,b"
  *               are typed; the rest strings)
  *   flags       NEW_TASK,CLEAR_TASK,CLEAR_TOP,...
+ *   type        the data's MIME type, when the emulator's filter asks for
+ *               one (a file:// uri has none of its own); optional
  *
  * The placeholders: %ROM% the file's path, %ROMURI% its file:// uri,
  * %ROMSAF% its document uri of Android's storage provider (through the
@@ -44,7 +46,7 @@ struct recipe {
 	char id[32], name[48];
 	char *comp[COMP_MAX];
 	int ncomp;
-	char *action, *category, *data;
+	char *action, *category, *data, *type;
 	char *ek[EXTRA_MAX], *ev[EXTRA_MAX];
 	int nextra;
 	unsigned flags;
@@ -133,6 +135,7 @@ static void parse_line(char *line)
 	r->data = dup_or_null(field(&p));
 	extras = field(&p);
 	flags = field(&p);
+	r->type = dup_or_null(field(&p));
 	for (t = strtok_r(extras, ";", &save); t && r->nextra < EXTRA_MAX;
 	     t = strtok_r(NULL, ";", &save)) {
 		char *eq = strchr(t, '=');
@@ -659,7 +662,11 @@ static int start_one(JNIEnv *e, const struct recipe *r, const char *comp,
 		(*e)->CallObjectMethod(e, in, addc, jnu_str(e, r->category));
 	if (r->data) {
 		sub(e, c, r->data, buf, sizeof(buf));
-		if (buf[0])
+		if (buf[0] && r->type)
+			(*e)->CallObjectMethod(e, in, jnu_method(e, ic,
+				"setDataAndType", "(Landroid/net/Uri;Ljava/lang/String;)Landroid/content/Intent;"),
+				jnu_uri(e, buf), jnu_str(e, r->type));
+		else if (buf[0])
 			(*e)->CallObjectMethod(e, in, setd, jnu_uri(e, buf));
 	}
 	for (i = 0; i < r->nextra; i++)

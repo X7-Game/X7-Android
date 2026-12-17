@@ -25,10 +25,10 @@ gb                      ra:gambatte,ra:mgba,ra:sameboy,ra:tgbdual,ra:DoubleCherr
 gbc                     ra:gambatte,ra:mgba,ra:sameboy,ra:tgbdual,ra:DoubleCherryGB,sa:arqgba Game Boy Color
 sgb@snes                ra:mgba,ra:mesen-s,ra:sameboy,sa:arqsnes    Super Game Boy
 gba                     ra:mgba,ra:gpsp,ra:vbam,ra:vba_next,sa:arqgba Game Boy Advance
-nds                     sa:drastic,sa:seedlessds,sa:melonds,sa:melonds_nightly,ra:melondsds,ra:melonds,ra:desmume Nintendo DS
+nds                     sa:drastic,sa:seedlessds,sa:melonds,sa:melonds_nightly,ra:melondsds,ra:melonds,ra:desmume,sa:arqnds Nintendo DS
 3ds|n3ds                sa:azahar,sa:azaharplus,sa:azaharrf,sa:lime3ds,sa:citra,sa:citra_mmj,ra:citra Nintendo 3DS
 virtualboy              ra:mednafen_vb                              Virtual Boy
-pokemini|pokemonmini    ra:pokemini                                 Pokémon mini
+pokemini|pokemonmini    ra:pokemini,sa:arqpckt                                 Pokémon mini
 gameandwatch            ra:gw                                       Game & Watch
 mastersystem            ra:genesis_plus_gx,ra:picodrive,ra:smsplus,sa:arqgen Sega Master System
 megadrive|genesis       ra:genesis_plus_gx,ra:picodrive,ra:genesis_plus_gx_wide,sa:arqgen Sega Mega Drive / Genesis
@@ -39,7 +39,7 @@ segacd|megacd           ra:genesis_plus_gx,ra:picodrive,sa:arqgen   Sega CD / Me
 sega32x                 ra:picodrive,sa:arqgen                      Sega 32X
 pico                    ra:picodrive                                Sega Pico
 saturn                  sa:yabasanshiro2,ra:yabasanshiro,ra:yabause,ra:mednafen_saturn,ra:kronos,sa:arqsat Sega Saturn
-dreamcast               sa:flycast,sa:redream,ra:flycast            Sega Dreamcast
+dreamcast               sa:flycast,sa:redream,ra:flycast,sa:arqdc            Sega Dreamcast
 vmu                     ra:vemulator                                Dreamcast VMU
 naomi@fbneo             sa:flycast,ra:flycast                       Sega NAOMI
 atomiswave@fbneo        sa:flycast,ra:flycast                       Sammy Atomiswave
@@ -47,38 +47,38 @@ pcengine|tg16|turbografx ra:mednafen_pce_fast,ra:mednafen_pce,ra:mednafen_superg
 pcenginecd|tg-cd|turbografxcd ra:mednafen_pce_fast,ra:mednafen_pce,ra:mednafen_supergrafx PC Engine CD / TurboGrafx-CD
 supergrafx              ra:mednafen_supergrafx,ra:mednafen_pce      PC Engine SuperGrafx
 pcfx                    ra:mednafen_pcfx                            PC-FX
-neogeo                  ra:fbneo,ra:fbalpha2012_neogeo,ra:geolith   Neo Geo
-neogeocd                ra:neocd,ra:fbneo                           Neo Geo CD
-ngp                     ra:mednafen_ngp,ra:race                     Neo Geo Pocket
-ngpc                    ra:mednafen_ngp,ra:race                     Neo Geo Pocket Color
-wswan|wonderswan        ra:mednafen_wswan                           WonderSwan
-wswanc|wonderswancolor  ra:mednafen_wswan                           WonderSwan Color
+neogeo                  ra:fbneo,ra:fbalpha2012_neogeo,ra:geolith,sa:arqneo   Neo Geo
+neogeocd                ra:neocd,ra:fbneo,sa:arqneo                           Neo Geo CD
+ngp                     ra:mednafen_ngp,ra:race,sa:arqpckt                     Neo Geo Pocket
+ngpc                    ra:mednafen_ngp,ra:race,sa:arqpckt                     Neo Geo Pocket Color
+wswan|wonderswan        ra:mednafen_wswan,sa:arqpckt                           WonderSwan
+wswanc|wonderswancolor  ra:mednafen_wswan,sa:arqpckt                           WonderSwan Color
 psx                     sa:duckstation,ra:pcsx_rearmed,ra:swanstation,ra:mednafen_psx,sa:armsx1,sa:arqpsx PlayStation
 ps2                     sa:armsx2,sa:nethersx2,sa:armsx2_legacy,ra:pcsx2,ra:play PlayStation 2
 ps3                     sa:armsx3,sa:rpcsx                          PlayStation 3
 psp                     sa:ppsspp,ra:ppsspp                         PlayStation Portable
 pspminis@psp            sa:ppsspp,ra:ppsspp                         PlayStation Portable Minis
-psvita                  sa:vita3k,sa:vita3kplus                     PlayStation Vita
+psvita                  sa:vita3k                     PlayStation Vita
 xbox                    sa:hakux                                    Microsoft Xbox
 atari2600               ra:stella2014,ra:stella,sa:arqatr           Atari 2600
 atari5200               ra:a5200,ra:atari800,sa:arqatr              Atari 5200
 atari7800               ra:prosystem,sa:arqatr                      Atari 7800
 atari800                ra:atari800,sa:arqatr                       Atari 800
 atarixegs               ra:atari800,sa:arqatr                       Atari XEGS
-jaguar|atarijaguar      ra:virtualjaguar                            Atari Jaguar
+jaguar|atarijaguar      ra:virtualjaguar,sa:arqjag                            Atari Jaguar
 lynx|atarilynx          ra:handy,ra:mednafen_lynx,sa:arqatr         Atari Lynx
 atarist                 ra:hatari                                   Atari ST
 colecovision|coleco     ra:gearcoleco,ra:bluemsx                    ColecoVision
-intellivision           ra:freeintv                                 Intellivision
-vectrex                 ra:vecx                                     Vectrex
-o2em|odyssey2           ra:o2em                                     Odyssey² / Videopac
+intellivision           ra:freeintv,sa:arqclsc                                 Intellivision
+vectrex                 ra:vecx,sa:arqclsc                                     Vectrex
+o2em|odyssey2           ra:o2em,sa:arqclsc                                     Odyssey² / Videopac
 videopacplus|videopac@o2em ra:o2em                                     Videopac+
-channelf                ra:freechaf                                 Fairchild Channel F
-advision                ra:mamemess                                 Adventure Vision
-astrocde                ra:mamemess                                 Bally Astrocade
+channelf                ra:freechaf,sa:arqclsc                                 Fairchild Channel F
+advision                ra:mamemess,sa:arqclsc                                 Adventure Vision
+astrocde                ra:mamemess,sa:arqclsc                                 Bally Astrocade
 mv                      ra:mamemess                                 Microvision
-scv                     ra:emuscv                                   Super Cassette Vision
-supervision             ra:potator                                  Watara Supervision
+scv                     ra:emuscv,sa:arqclsc                                   Super Cassette Vision
+supervision             ra:potator,sa:arqmos                                  Watara Supervision
 megaduck                ra:sameduck,ra:mamemess,sa:arqgba           Mega Duck
 tigerlcd                ra:mamemess                                 Tiger LCD games
 gx4000                  ra:cap32                                    Amstrad GX4000
