@@ -22,6 +22,7 @@
 #include "sysconf.h"
 #include "toast.h"
 #ifdef X7_ANDROID
+#include "emu_android.h"
 #include "plat.h"
 #endif
 
@@ -80,6 +81,10 @@ static int woke(void)
 	input_release_all();
 	force_next_full = 1;
 	ui_seq++;
+#ifdef X7_ANDROID
+	/* the storage access or the emulators may have changed meanwhile */
+	android_resumed();
+#endif
 #ifdef X7_HEADLESS
 	fprintf(stderr, "x7fe: standby woke t=%lld\n", now_ms());
 #endif

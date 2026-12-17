@@ -32,6 +32,9 @@
 #include "settings.h"
 #include "ui.h"
 #include "views.h"
+#ifdef X7_ANDROID
+#include "emu_android.h"
+#endif
 
 static int panel_home;		/* the options panel was opened on
 					   Home (else on the Game page) */
@@ -88,6 +91,11 @@ static void update_info_size(void)
 /* the emulator's display name, as the old INFO panel had it */
 static void emu_label(const char *emu, char *dst, size_t n)
 {
+#ifdef X7_ANDROID
+	/* "RetroArch (fceumm)", "DuckStation" (emu_android.h) */
+	emu_android_name(emu, dst, n);
+	return;
+#endif
 	if (!strcmp(emu, "pcsx4all"))
 		snprintf(dst, n, "PCSX4All");
 	else

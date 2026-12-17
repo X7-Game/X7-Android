@@ -31,6 +31,7 @@
 #include "settings.h"
 #include "toast.h"
 #ifdef X7_ANDROID
+#include "emu_android.h"
 #include "plat.h"
 #endif
 
@@ -84,6 +85,9 @@ static int emu_installed(const char *emu)
 #ifdef X7_HEADLESS
 	(void)emu;
 	return 1;
+#elif defined(X7_ANDROID)
+	/* an app installed (emu_android.h: ra:<core>, sa:<id>) */
+	return emu_android_installed(emu);
 #else
 	char path[256];
 
@@ -599,10 +603,66 @@ static int scan_games(const char *base, const char *folder,
  * mame, its model the MAME cabinet called arcade */
 static int ports_own_model;	/* the owner's ports.x7s is there */
 
+/* X7 Android: a system's folder may go by another name on the storage
+ * (systems.txt's "nes|famicom"): the folder found is the system's folder,
+ * the first name its model's */
+#define ALIAS_MAX	G_MAX_SYSTEMS
+static struct { char folder[32], canon[32]; } alias[ALIAS_MAX];
+static int nalias;
+
+static void alias_note(const char *folder, const char *canon)
+{
+	int i;
+
+	if (!strcmp(folder, canon))
+		return;
+	for (i = 0; i < nalias; i++)
+		if (!strcmp(alias[i].folder, folder))
+			return;
+	if (nalias == ALIAS_MAX)
+		return;
+	snprintf(alias[nalias].folder, sizeof(alias[0].folder), "%s", folder);
+	snprintf(alias[nalias].canon, sizeof(alias[0].canon), "%s", canon);
+	nalias++;
+}
+
+static const char *alias_canon(const char *folder)
+{
+	int i;
+
+	for (i = 0; i < nalias; i++)
+		if (!strcmp(alias[i].folder, folder))
+			return alias[i].canon;
+	return folder;
+}
+
+/* "nes|famicom|fc": the first name whose folder is in roms/, else the
+ * first name; into folder (32 bytes), the first name into canon */
+static void folder_pick(const char *names, char *folder, char *canon)
+{
+	char list[96], *t, *save, full[600], path[300];
+	struct stat st;
+
+	snprintf(list, sizeof(list), "%s", names);
+	t = strtok_r(list, "|", &save);
+	snprintf(canon, 32, "%.31s", t ? t : names);
+	snprintf(folder, 32, "%.31s", canon);
+	for (; t; t = strtok_r(NULL, "|", &save)) {
+		snprintf(path, sizeof(path), "%s/%s", ROMS, t);
+		path_of(full, sizeof(full), path);
+		if (!stat(full, &st) && S_ISDIR(st.st_mode)) {
+			snprintf(folder, 32, "%.31s", t);
+			break;
+		}
+	}
+	alias_note(folder, canon);
+}
+
 static const char *model_id(const char *folder)
 {
 	if (ports_is(folder))
 		return ports_own_model ? PORTS_MODEL : PORTS_MODEL_STANDIN;
+	folder = alias_canon(folder);
 	return strcmp(folder, "mame") ? folder : "arcade";
 }
 
@@ -680,10 +740,11 @@ int games_init(void)
 {
 	char full[600], toast_name[64] = "";
 	FILE *f;
-	char line[256];
+	char line[512];
 	int i, long_skips = 0;
 
 	nsys = nshown = 0;
+	nalias = 0;
 	ports_si = -1;
 	memset(list_failed, 0, sizeof(list_failed));
 	path_of(full, sizeof(full), SYSTEMS_FILE);
@@ -691,14 +752,16 @@ int games_init(void)
 	if (!f)
 		return 0;
 	while (fgets(line, sizeof(line), f) && nsys < G_MAX_SYSTEMS) {
-		char folder[32], emus[160], *name, *tok, *save;
+		char names[96], folder[32], canon[32], emus[256], *name, *tok, *save;
 		struct gsystem *s = &sys[nsys];
 		int used, oom = 0, skips = 0;
 
-		if (line[0] == '#' || sscanf(line, "%31s %159s %n", folder, emus, &used) < 2)
+		if (line[0] == '#' || sscanf(line, "%95s %255s %n", names, emus, &used) < 2)
 			continue;
 		name = line + used;
 		name[strcspn(name, "\r\n")] = 0;
+		/* the name the folder has on the storage (X7 Android) */
+		folder_pick(names, folder, canon);
 		memset(s, 0, sizeof(*s));
 		snprintf(s->folder, sizeof(s->folder), "%s", folder);
 		/* the name column of systems.txt is the display name */

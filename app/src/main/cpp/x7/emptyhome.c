@@ -107,6 +107,8 @@ static void read_folders(void)
 			if (line[0] == '#' ||
 			    sscanf(line, "%31s", folders[nfolders]) != 1)
 				continue;
+			/* "nes|famicom": the folder's own name (X7 Android) */
+			folders[nfolders][strcspn(folders[nfolders], "|")] = 0;
 			nfolders++;
 		}
 		fclose(f);

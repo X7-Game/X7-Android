@@ -37,6 +37,9 @@
 #include "theme.h"
 #include "ui.h"
 #include "usage.h"
+#ifdef X7_ANDROID
+#include "emu_android.h"
+#endif
 
 #define POLL_MS		2000	/* the numbers again, while the page is up */
 #define MODEL_FILE	"/usr/share/x7game/frontend/models/settings/storage.x7m"
@@ -198,11 +201,16 @@ static void emu_line(char *dst, size_t n, const char *emu)
 
 	if (!emu[0])
 		snprintf(e, sizeof(e), "%s", T("App"));
+#ifdef X7_ANDROID
+	else	/* "RetroArch (fceumm)", "DuckStation" (emu_android.h) */
+		emu_android_name(emu, e, sizeof(e));
+#else
 	else if (!strcmp(emu, "pcsx4all"))
 		snprintf(e, sizeof(e), "PCSX4All");
 	else
 		/* i18n: no */
 		snprintf(e, sizeof(e), "RetroArch · %s", emu);
+#endif
 	snprintf(dst, n, T("The most it used, in %s"), e);
 }
 

@@ -62,6 +62,12 @@
 #include "sysconf.h"
 #include "ui.h"
 #include "views.h"
+#ifdef X7_ANDROID
+#include "emu_android.h"
+
+/* what went wrong with the last start, said on the way back */
+static char android_why[160];
+#endif
 
 #define LAUNCH		"/usr/bin/x7-launch"
 #define DATA_REPAIR	"/usr/sbin/x7-datarepair"
@@ -2089,7 +2095,34 @@ void run_game(void)
 	/* the sound card is the game's now, its menu (FN) included */
 	sfx_release();
 
-#ifndef X7_HEADLESS
+#if defined(X7_ANDROID)
+	/* Android: the emulator is another app, started by an intent; the
+	 * frontend waits in the background until it is in front again (the
+	 * emulator ended, or Home was pressed) */
+	{
+		char why[160];
+		long long t0 = now_ms();
+
+		status = 0;
+		pid = 1;
+		android_why[0] = 0;
+		input_release_all();
+		sec_play_start(t0);
+		if (emu_android_launch(emu_name, game_path, why, sizeof(why))) {
+			pid = -1;
+			fprintf(stderr, "x7fe: launch failed: %s\n", why);
+			snprintf(android_why, sizeof(android_why), "%s", why);
+		} else if (emu_android_wait()) {
+			pid = -1;
+			snprintf(android_why, sizeof(android_why), "%s",
+				 T("The emulator did not start. Open it once "
+				   "from its icon, then try again."));
+		}
+		sec_play_stop(now_ms());
+	}
+	if (!quitting_after_game())
+		fb_open();
+#elif !defined(X7_HEADLESS)
 	fb_release();		/* keep KD_GRAPHICS, the mode and the black
 				   frame on screen: the text
 				   console must not flash up before the
@@ -2155,8 +2188,13 @@ void run_game(void)
 		/* (game_path holds the port's id) */
 		port_msg(msg, sizeof(msg), pid, status, refused, game_path);
 	} else if (pid < 0)
+#ifdef X7_ANDROID
+		snprintf(msg, sizeof(msg), "%s", android_why[0] ?
+			 android_why : T("Could not start the emulator."));
+#else
 		snprintf(msg, sizeof(msg), "%s",
 			 T("Could not start the emulator."));
+#endif
 	else if (WIFSIGNALED(status))
 		snprintf(msg, sizeof(msg),
 			 T("The emulator crashed (signal %d). Log: "

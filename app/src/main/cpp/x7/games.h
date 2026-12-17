@@ -13,8 +13,15 @@
 #include "gmeta.h"
 #include "scene.h"
 
+/* X7 Android: every system of MainUI (about 130), and up to ten emulators
+ * for one (RetroArch's cores and the standalone ones) */
+#ifdef X7_ANDROID
+#define G_MAX_SYSTEMS	160
+#define G_MAX_EMU	10
+#else
 #define G_MAX_SYSTEMS	64
 #define G_MAX_EMU	4
+#endif
 /* the entry key buffer: one file or folder name plus the path of a
  * sub-folder game; every caller that holds an entry uses this size so
  * no name is cut short on the way from the list to the writer */

@@ -54,9 +54,13 @@ typedef void (*wl_draw_fn)(const struct wrow *r, int y, int sel);
 #define WF_ACTION	8	/* an info row that A does something on */
 #define WF_SECRET	16	/* the same, but no hint says so */
 
+#ifdef X7_ANDROID
+#define WL_MAX		168	/* every system of MainUI (G_MAX_SYSTEMS 160) */
+#else
 #define WL_MAX		72	/* the most rows of a page: Customization's
 				   Systems page has a row per system (up to
 				   G_MAX_SYSTEMS, checked there) */
+#endif
 #define WL_NOICON	(-1)
 
 struct wrow {

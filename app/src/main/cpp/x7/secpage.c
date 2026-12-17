@@ -57,7 +57,7 @@ enum { M_SETPIN = 1, M_CHANGE, M_REMOVE, M_BOOT, M_CHILD, M_MODE,
  * systems, a list at most WL_MAX rows) */
 #define R_APP		100
 #define R_SYS		200
-#define R_STALE		300
+#define R_STALE		400	/* X7 Android: room for G_MAX_SYSTEMS 160 */
 
 /* the review list holds a row for every system, its two headers and the
  * apps' header with at least one app: the stale rows get what is left */

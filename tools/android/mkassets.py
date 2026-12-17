@@ -10,6 +10,7 @@ Writes, under OUT_DIR (Gradle adds it to the APK's assets):
   x7/sfx/*.wav           the UI sounds
   x7/licenses/*          the licences the Settings' third-party page reads
   x7/systems.txt         the systems (tools/android/systems.txt)
+  x7/emulators.txt       the emulators' launch recipes
   x7/index.txt           a stamp (a hash of all of it), then every file
                          above, one a line: the app extracts them once per
                          stamp (plat.c)
@@ -54,9 +55,9 @@ def main(out):
     for f in LICENSES:
         shutil.copy(os.path.join(SRC, f), lic)
     shutil.copy(os.path.join(ROOT, "LICENSE"), os.path.join(lic, "GPL-3.0.txt"))
-    systems = os.path.join(ROOT, "tools", "android", "systems.txt")
-    if os.path.exists(systems):
-        shutil.copy(systems, os.path.join(x7, "systems.txt"))
+    # the systems and the emulators' launch recipes (android/emu_android.c)
+    for f in ("systems.txt", "emulators.txt"):
+        shutil.copy(os.path.join(ROOT, "tools", "android", f), os.path.join(x7, f))
     fonts = os.path.join(ROOT, "assets", "i18n", "fonts")
     for f in sorted(os.listdir(fonts)):
         if f.endswith(".x7f"):

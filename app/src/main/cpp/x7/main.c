@@ -48,6 +48,10 @@
 #include "sysconf.h"
 #include "ui.h"
 #include "views.h"
+#ifdef X7_ANDROID
+#include "emu_android.h"
+#include "plat.h"
+#endif
 
 #define BROWSER		"/usr/bin/x7-browser"
 #define DIRTY_FILE	"/run/x7-data.dirty"
@@ -242,6 +246,12 @@ static void load_games(void)
 {
 	const char *warn;
 
+#ifdef X7_ANDROID
+	/* the games are on the shared storage: without its access Android's
+	 * page for it comes up (android_resumed() reads them once given) */
+	if (!plat_storage_ok())
+		plat_storage_ask();
+#endif
 	/* the settings first: the Hide switches (Customization) decide
 	 * what the systems count */
 	sysconf_init();
@@ -352,6 +362,26 @@ static void games_reread(void)
 	force_next_full = 1;
 	ui_seq++;
 }
+
+#ifdef X7_ANDROID
+/* The frontend is in front again (standby.c): the storage access may have
+ * been given on Android's page meanwhile, or an emulator installed or
+ * removed; then the systems are read again, as at the start. Not while a
+ * system is open or a move runs: Home only, as emptyhome's rescan. */
+void android_resumed(void)
+{
+	static int had_storage = -1;
+	static unsigned had_pkgs;
+	int ok = plat_storage_ok();
+	unsigned pkgs = emu_android_stamp();
+
+	if (had_storage >= 0 && state == ST_HOME &&
+	    ((!had_storage && ok) || pkgs != had_pkgs))
+		games_reread();
+	had_storage = ok;
+	had_pkgs = pkgs;
+}
+#endif
 
 /* the panel SELECT opens on the Games tab in child mode (docs/SECURITY.md
  * 4): the PIN turns child mode off; B leaves it as it was */
@@ -466,8 +496,15 @@ static void handle_key(int k)
 			home_move(5);
 		else if (k == K_A && n > 0)
 			open_system(sel_sys);
-		else if (k == K_A && n == 0)
+		else if (k == K_A && n == 0) {
+#ifdef X7_ANDROID
+			/* no games because no access: Android's page for it */
+			if (!plat_storage_ok())
+				plat_storage_ask();
+			else
+#endif
 			emptyhome_look_again();	/* SCAN AGAIN */
+		}
 		else if (k == K_X && n > 0)
 			open_opts(1);
 		else if (k == K_START && n > 0)
