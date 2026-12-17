@@ -72,7 +72,7 @@ def corner(cx, cy, r, a0, n):
 
 
 # counter-clockwise seen from +Z: top right, top left, bottom left, bottom right
-OUT = (corner(X - RT, H - RT, RT, 0, 5) + corner(-X + RT, H - RT, RT, 90, 5) +
+OUT = (corner(X - RT, H - RT, RT, 0, 6) + corner(-X + RT, H - RT, RT, 90, 6) +
        corner(-X + RB, RB, RB, 180, 4) + corner(X - RB, RB, RB, 270, 4))
 N = len(OUT)
 
@@ -126,28 +126,47 @@ def disc(cx, cy, r, n=12, a0=0.0):
             for i in range(n)]
 
 
-INN_F = [(x, y + 0.3 if y < 1.0 else y - 0.3 if y > H - 0.6 else y) for x, y in offset(OUT, BF)]   # wider band below, thin above
-INN_B = offset(OUT, BB)
+# ---- shell: a loft. The real PSP is a pebble: its edge rolls round from the
+# glossy front face to the widest point and on round to the back, so the
+# outline is repeated at several depths, inset where the edge curves away
+# (z, inset). Between two rings, one band of quads; the bands' colours: the
+# front roll black, a thin chrome rim at the widest point (black along the
+# top edge, as on the real one), the sides, the back roll.
+PROF = [(ZF, 0.40), (ZF - 0.15, 0.12), (0.60, 0.0), (0.30, 0.0), (-0.70, 0.0),
+        (ZB, 0.30)]
+RINGS = [(z, offset(OUT, d) if d else list(OUT)) for z, d in PROF]
+BAND_COL = [BODY_L, BODY, SILVER_L, SIDE, BACK_B]
+CEN = (0.0, H / 2, 0.0)
 
-# ---- shell: front face, front bevel, sides, back bevel, back face (with the bay)
-m.polygon([(x, y, ZF) for x, y in INN_F], BODY, normal=(0, 0, 1))
-for i in range(N):
-    j = (i + 1) % N
-    a, b = OUT[i], OUT[j]
-    mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
-    top_edge = my > H - 0.5 and abs(mx) < X - RT        # the flat top: black
-    shoulder = my > H - RT - 0.2 and abs(mx) > X - RT - 0.2 and not top_edge   # L / R on the top corners
-    nx, ny = b[1] - a[1], a[0] - b[0]
-    ln = math.hypot(nx, ny)
-    nx, ny = nx / ln, ny / ln
-    ia, ib = INN_F[i], INN_F[j]
-    m.polygon([(a[0], a[1], ZF - BF), (b[0], b[1], ZF - BF), (ib[0], ib[1], ZF), (ia[0], ia[1], ZF)],
-              BODY_L if top_edge else SILVER_L, normal=(nx * 0.7, ny * 0.7, 0.7))
-    m.polygon([(a[0], a[1], ZB + BB), (b[0], b[1], ZB + BB), (b[0], b[1], ZF - BF), (a[0], a[1], ZF - BF)],
-              SILVER if shoulder else SIDE, normal=(nx, ny, 0))
-    ia, ib = INN_B[i], INN_B[j]
-    m.polygon([(a[0], a[1], ZB + BB), (ia[0], ia[1], ZB), (ib[0], ib[1], ZB), (b[0], b[1], ZB + BB)], BACK_B,
-              normal=(nx * 0.7, ny * 0.7, -0.7))
+
+def quad(pts, col):
+    """A quad, its normal from its own winding, turned outwards."""
+    (ax, ay, az), (bx, by, bz), (cx, cy, cz) = pts[0], pts[1], pts[2]
+    u = (bx - ax, by - ay, bz - az)
+    v = (cx - ax, cy - ay, cz - az)
+    nrm = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+    mc = [sum(p[k] for p in pts) / 4 - CEN[k] for k in range(3)]
+    if sum(nrm[k] * mc[k] for k in range(3)) < 0:
+        nrm = tuple(-c for c in nrm)
+    m.polygon(pts, col, normal=nrm)
+
+
+for k in range(len(RINGS) - 1):
+    (za, ra), (zb, rb) = RINGS[k], RINGS[k + 1]
+    for i in range(N):
+        j = (i + 1) % N
+        mx, my = (OUT[i][0] + OUT[j][0]) / 2, (OUT[i][1] + OUT[j][1]) / 2
+        col = BAND_COL[k]
+        top_edge = my > H - 0.3 and abs(mx) < X - RT
+        shoulder = my > H - RT + 0.4 and abs(mx) > X - RT - 0.1
+        if col is SILVER_L and top_edge:
+            col = BODY
+        if shoulder and k in (2, 3):       # L and R: silver on the top corners
+            col = SILVER
+        quad([(ra[i][0], ra[i][1], za), (ra[j][0], ra[j][1], za),
+              (rb[j][0], rb[j][1], zb), (rb[i][0], rb[i][1], zb)], col)
+m.polygon([(x, y, ZF) for x, y in RINGS[0][1]], BODY, normal=(0, 0, 1))
+INN_B = RINGS[-1][1]
 for rect in ((-99, BX0, -99, 99), (BX1, 99, -99, 99), (BX0, BX1, BY1, 99), (BX0, BX1, -99, BY0)):
     piece = clip(INN_B, *rect)
     if len(piece) >= 3:
@@ -184,8 +203,8 @@ m.decal_xy(Model.rounded_rect(-4.95, 1.55, 4.95, 6.95, 0.3, 1), ZF, GLASS, lift=
 m.decal_xy([(-4.65, 1.8), (4.65, 1.8), (4.65, 6.7), (-4.65, 6.7)], ZF, SCREEN, lift=0.04)
 
 # ---- D-pad: a round well and four separate arrow keys (pointed ends)
-DPX, DPY = -6.7, 5.0
-m.decal_xy(disc(DPX, DPY, 1.55, 12), ZF, GLASS, lift=0.02)
+DPX, DPY = -6.55, 4.85       # the wells stay inside the face's outline
+m.decal_xy(disc(DPX, DPY, 1.45, 12), ZF, GLASS, lift=0.02)
 for k in range(4):
     c, s = math.cos(k * math.pi / 2), math.sin(k * math.pi / 2)
     key = [(-0.4, 0.25), (0.4, 0.25), (0.4, 0.9), (0.0, 1.35), (-0.4, 0.9)]
@@ -193,15 +212,15 @@ for k in range(4):
                  side=False)
 
 # ---- analog nub
-NX, NY = -6.7, 2.4
+NX, NY = -6.55, 2.4
 m.decal_xy(disc(NX, NY, 0.85, 8), ZF, GLASS, lift=0.02)
 m.cylinder_z(NX, NY, 0.65, ZF, ZF + 0.2, KEY, segments=8, back=False, side=KEY_L)
 
 # ---- face buttons: four round buttons in a round well
-FX, FY = 6.7, 4.3
-m.decal_xy(disc(FX, FY, 1.6, 12), ZF, GLASS, lift=0.02)
-for dx, dy in ((0, 0.88), (0.88, 0), (0, -0.88), (-0.88, 0)):
-    m.cylinder_z(FX + dx, FY + dy, 0.42, ZF, ZF + 0.1, KEY, segments=8, back=False, side=KEY_L)
+FX, FY = 6.45, 4.35
+m.decal_xy(disc(FX, FY, 1.5, 12), ZF, GLASS, lift=0.02)
+for dx, dy in ((0, 0.82), (0.82, 0), (0, -0.82), (-0.82, 0)):
+    m.cylinder_z(FX + dx, FY + dy, 0.42, ZF, ZF + 0.1, KEY, segments=8, back=False, side=False)
 
 # ---- the row under the screen: Home, volume - / +, display, sound, Select, Start
 for x, w in ((-5.9, 0.9), (-4.3, 0.5), (-3.5, 0.5), (0.3, 0.45), (1.2, 0.45), (2.8, 1.1), (4.2, 1.1)):
