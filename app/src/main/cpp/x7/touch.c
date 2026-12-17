@@ -18,32 +18,53 @@
 #define STEPS_MAX	10
 
 static struct region {
-	int x0, y0, x1, y1, key, count;
+	int x0, y0, x1, y1;
+	int kc[2 * TOUCH_SEQ];	/* (key, count) pairs */
+	int n;
 } reg[REGIONS];
 static int nreg;
 
-static int queue[32], qh, qt;
+static int queue[64], qh, qt;
 
 /* the finger */
 static int down, moved, long_done;
 static float sx, sy, lx, ly;	/* where it went down, where it is */
 static long long t0;
 
-void touch_add(int x, int y, int w, int h, int key, int count)
+void touch_add_keys(int x, int y, int w, int h, const int *kc, int n)
 {
-	if (w <= 0 || h <= 0 || key < 0 || count <= 0)
+	struct region *r;
+	int i;
+
+	if (w <= 0 || h <= 0 || n <= 0)
 		return;
+	if (n > TOUCH_SEQ)
+		n = TOUCH_SEQ;
 	if (nreg == REGIONS) {	/* full: the oldest goes */
 		memmove(reg, reg + 1, sizeof(reg[0]) * (REGIONS - 1));
 		nreg--;
 	}
-	reg[nreg].x0 = x;
-	reg[nreg].y0 = y;
-	reg[nreg].x1 = x + w;
-	reg[nreg].y1 = y + h;
-	reg[nreg].key = key;
-	reg[nreg].count = count;
-	nreg++;
+	r = &reg[nreg++];
+	r->x0 = x;
+	r->y0 = y;
+	r->x1 = x + w;
+	r->y1 = y + h;
+	r->n = 0;
+	for (i = 0; i < n; i++)
+		if (kc[2 * i] >= 0 && kc[2 * i + 1] > 0) {
+			r->kc[2 * r->n] = kc[2 * i];
+			r->kc[2 * r->n + 1] = kc[2 * i + 1];
+			r->n++;
+		}
+	if (!r->n)
+		nreg--;		/* nothing to press: no region */
+}
+
+void touch_add(int x, int y, int w, int h, int key, int count)
+{
+	int kc[2] = { key, count };
+
+	touch_add_keys(x, y, w, h, kc, 1);
 }
 
 void touch_clear_rows(int ya, int yb)
@@ -64,11 +85,20 @@ void touch_clear(void)
 static void push(int key, int count)
 {
 	while (count-- > 0) {
-		if ((qt + 1) % 32 == qh)
+		if ((qt + 1) % 64 == qh)
 			return;
 		queue[qt] = key;
-		qt = (qt + 1) % 32;
+		qt = (qt + 1) % 64;
 	}
+}
+
+/* a region's keys, in order */
+static void push_region(const struct region *r)
+{
+	int i;
+
+	for (i = 0; i < r->n; i++)
+		push(r->kc[2 * i], r->kc[2 * i + 1]);
 }
 
 int touch_key(void)
@@ -78,7 +108,7 @@ int touch_key(void)
 	if (qh == qt)
 		return -1;
 	k = queue[qh];
-	qh = (qh + 1) % 32;
+	qh = (qh + 1) % 64;
 	return k;
 }
 
@@ -122,7 +152,10 @@ void touch_tick(long long ms)
 		long_done = 1;
 		/* on a region the press is its key (held: once); elsewhere
 		 * the options */
-		push(r ? r->key : K_X, 1);
+		if (r)
+			push_region(r);
+		else
+			push(K_X, 1);
 	}
 }
 
@@ -152,7 +185,7 @@ void touch_up(float x, float y, long long ms)
 		const struct region *r = hit(sx, sy);
 
 		if (r)
-			push(r->key, r->count);
+			push_region(r);
 		return;
 	}
 	if (fabsf(dx) >= SWIPE_MIN && fabsf(dx) > fabsf(dy) * 1.2f) {

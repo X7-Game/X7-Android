@@ -28,6 +28,7 @@
 #include "mirror.h"
 #include "theme.h"
 #include "themecards.h"
+#include "touch.h"
 #include "wlist.h"
 
 #define SCREEN_W	640
@@ -874,6 +875,73 @@ int wl_focus_box(const struct wlist *l, int *x, int *y, int *w, int *h,
 	return r->kind != W_CARDS && r->kind != W_STRIP;
 }
 
+/* ------------------------------------------------------------- touch */
+
+/* What a tap on row i plays (touch.h): the focus there first (Down or Up
+ * once per focusable row between), then the row's own: A on a row that
+ * does something; on a slider or the bar, Left or Right until the value
+ * is the one under the finger (11 bands along the track); on the cards,
+ * until the card under it. Right to left the value keys swap, as
+ * wl_key() takes them. y, h: the row on the screen. */
+static void row_touch(const struct wlist *l, int i, int y, int h)
+{
+	const struct wrow *r = &l->rows[i];
+	int up = rtl_on() ? K_LEFT : K_RIGHT, down = rtl_on() ? K_RIGHT : K_LEFT;
+	int kc[2 * TOUCH_SEQ], d = 0, j, y0, y1;
+
+	if (!focusable(r))
+		return;
+	if (l->focus >= 0 && i > l->focus)
+		for (j = l->focus + 1; j <= i; j++)
+			d += focusable(&l->rows[j]);
+	else if (l->focus >= 0)
+		for (j = i; j < l->focus; j++)
+			d -= focusable(&l->rows[j]);
+	y0 = y > l->view_top ? y : l->view_top;
+	y1 = y + h < l->view_bottom ? y + h : l->view_bottom;
+	if (y1 <= y0)
+		return;
+	kc[0] = d > 0 ? K_DOWN : K_UP;
+	kc[1] = d > 0 ? d : -d;
+	if ((r->flags & WF_DISABLED) ||
+	    (r->kind == W_INFO && !(r->flags & (WF_ACTION | WF_SECRET)))) {
+		touch_add_keys(0, y0, SCREEN_W, y1 - y0, kc, 1);
+		return;
+	}
+	if ((r->kind == W_SLIDER || r->kind == W_BAR) && r->max > r->min) {
+		/* the track as drawn (draw_slider(), draw_bar()) */
+		int t0 = PAD, t1 = SCREEN_W - PAD, b, step = r->step > 0 ? r->step : 1;
+
+		if (r->kind == W_SLIDER && r->icon != WL_NOICON)
+			t0 = PAD + icon_width(r->icon, 24) + 12;
+		for (b = 0; b <= 10; b++) {
+			int v = r->min + (r->max - r->min) * b / 10;
+			int bx = t0 + (t1 - t0) * b / 10 - (t1 - t0) / 20;
+			int steps = (v - r->pos) / step;
+
+			kc[2] = steps > 0 ? up : down;
+			kc[3] = steps > 0 ? steps : -steps;
+			touch_add_keys(rtl_x(bx, (t1 - t0) / 10), y0,
+				       (t1 - t0) / 10, y1 - y0, kc, 2);
+		}
+		return;
+	}
+	if (r->kind == W_CARDS) {
+		for (j = 0; j < THEME_MODES; j++) {
+			int cx, cw;
+
+			themecards_box(j, &cx, &cw);
+			kc[2] = j > r->pos ? up : down;
+			kc[3] = j > r->pos ? j - r->pos : r->pos - j;
+			touch_add_keys(cx, y0, cw, y1 - y0, kc, 2);
+		}
+		return;
+	}
+	kc[2] = K_A;
+	kc[3] = 1;
+	touch_add_keys(0, y0, SCREEN_W, y1 - y0, kc, 2);
+}
+
 void wl_draw(const struct wlist *l)
 {
 	/* the rows end at the hints on every page: the Settings list's next
@@ -891,8 +959,10 @@ void wl_draw(const struct wlist *l)
 		/* only the theme cards lift (themecards_draw()) */
 		if (i == l->focus && r->kind != W_CARDS)
 			lift_amount(LIFT_NONE);
-		if (y + h > l->view_top && y < bottom)
+		if (y + h > l->view_top && y < bottom) {
 			draw_row(r, y, i == l->focus);
+			row_touch(l, i, y, h);
+		}
 		y += h;
 	}
 	if (l->focus < 0)

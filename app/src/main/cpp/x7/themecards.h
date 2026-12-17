@@ -15,5 +15,7 @@
  * (dark); in the focused row the chosen card is lifted (lift.h). The
  * row's own background is the caller's. */
 void themecards_draw(int y, int chosen, int focused);
+/* the card i's box on the screen (for a tap: touch.h), as drawn at rest */
+void themecards_box(int i, int *x, int *w);
 
 #endif

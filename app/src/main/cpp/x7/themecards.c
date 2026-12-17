@@ -156,6 +156,14 @@ static void card(int x, int y, const struct palette *p,
 
 /* the two cards side by side: right to left the first (Light) at the
  * right, as wl_key() steps them with the screen direction */
+void themecards_box(int i, int *x, int *w)
+{
+	int x0 = 320 - (THEME_MODES * CARD_W + (THEME_MODES - 1) * CARD_GAP) / 2;
+
+	*x = rtl_x(x0 + i * (CARD_W + CARD_GAP), CARD_W);
+	*w = CARD_W;
+}
+
 void themecards_draw(int y, int chosen, int focused)
 {
 	static const char *const labels[] = { N_("Light mode"),

@@ -24,6 +24,11 @@
 
 /* regions: a tap in x,y,w,h gives key count times */
 void touch_add(int x, int y, int w, int h, int key, int count);
+/* the same with a sequence: kc holds n (key, count) pairs, played in
+ * order (Down 3 times, then A: the row three below is opened). At most
+ * TOUCH_SEQ pairs; a pair with count 0 is skipped */
+#define TOUCH_SEQ	4
+void touch_add_keys(int x, int y, int w, int h, const int *kc, int n);
 void touch_clear_rows(int y0, int y1);	/* the rows y0..y1 are redrawn */
 void touch_clear(void);			/* the whole screen is */
 
