@@ -1,0 +1,15 @@
+{
+  "console": "../consoles/jaguar.obj",
+  "media": "../media/jaguar.obj",
+  "view": [28, 30],
+  "parts": {},
+  "path": [
+    {"pos": [0, 16.0, -7.488], "rot": [0, 0, 0]},
+    {"pos": [0, 6.5, -7.488], "rot": [0, 0, 0]},
+    {"pos": [0, 1.296, -7.488], "rot": [0, 0, 0]}
+  ],
+  "steps": [
+    {"time": 0.45, "media": [0, 1]},
+    {"time": 0.65, "media": [1, 2]}
+  ]
+}
