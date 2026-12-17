@@ -876,10 +876,17 @@ int main(void)
 		/* X7DATA was not closed cleanly: ask before reading it (as
 		 * x7-browser does); the games are read once it is answered */
 		path_of(path, sizeof(path), DIRTY_FILE);
+#ifdef X7_ANDROID
+		/* Android's storage is its own to keep whole: no X7DATA to
+		 * repair (nor x7-datarepair to do it) */
+		(void)path;
+		load_games();
+#else
 		if (!access(path, F_OK))
 			repair_open = 1;
 		else
 			load_games();
+#endif
 	}
 
 #ifdef X7_HEADLESS

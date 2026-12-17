@@ -30,6 +30,13 @@ static void usb_shell_apply(void)
 	const char *prog = USB_SHELL;
 	pid_t pid;
 
+#ifdef X7_ANDROID
+	/* no USB shell of ours on Android (its own adb is its business):
+	 * nothing to start */
+	(void)prog;
+	(void)pid;
+	return;
+#endif
 #ifdef X7_HEADLESS
 	prog = getenv("X7FE_FAKE_USBSHELL");
 	if (!prog)
