@@ -637,16 +637,21 @@ static const char *alias_canon(const char *folder)
 }
 
 /* "nes|famicom|fc": the first name whose folder is in roms/, else the
- * first name; into folder (32 bytes), the first name into canon */
+ * first name; into folder (32 bytes), the first name into canon. A model
+ * of another system after an '@' ("snesmsu1@snes": the same console) is
+ * the canon instead */
 static void folder_pick(const char *names, char *folder, char *canon)
 {
-	char list[96], *t, *save, full[600], path[300];
+	char list[96], *t, *save, full[600], path[300], *at;
 	struct stat st;
 
 	snprintf(list, sizeof(list), "%s", names);
+	at = strchr(list, '@');
+	if (at)
+		*at++ = 0;
 	t = strtok_r(list, "|", &save);
-	snprintf(canon, 32, "%.31s", t ? t : names);
-	snprintf(folder, 32, "%.31s", canon);
+	snprintf(canon, 32, "%.31s", at && *at ? at : t ? t : names);
+	snprintf(folder, 32, "%.31s", t ? t : names);
 	for (; t; t = strtok_r(NULL, "|", &save)) {
 		snprintf(path, sizeof(path), "%s/%s", ROMS, t);
 		path_of(full, sizeof(full), path);

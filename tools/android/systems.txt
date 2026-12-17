@@ -12,18 +12,18 @@
 nes|famicom|fc          ra:fceumm,ra:nestopia,ra:mesen,ra:quicknes,sa:arqnes Nintendo NES / Famicom
 fds                     ra:fceumm,ra:nestopia,ra:mesen,sa:arqnes    Famicom Disk System
 snes|sfc                ra:snes9x,ra:snes9x2010,ra:snes9x2005,ra:snes9x2002,ra:bsnes,sa:arqsnes Super Nintendo / Super Famicom
-snesmsu1                ra:snes9x,ra:bsnes                          Super Nintendo MSU-1
-snes-hacks              ra:snes9x2010,ra:snes9x                     Super Nintendo Hacks
-satellaview             ra:snes9x,ra:bsnes,sa:arqsnes               Satellaview
-sufami                  ra:snes9x,ra:snes9x2010,ra:snes9x2005,ra:snes9x2002,sa:arqsnes SuFami Turbo
+snesmsu1@snes           ra:snes9x,ra:bsnes                          Super Nintendo MSU-1
+snes-hacks@snes         ra:snes9x2010,ra:snes9x                     Super Nintendo Hacks
+satellaview@snes        ra:snes9x,ra:bsnes,sa:arqsnes               Satellaview
+sufami@snes             ra:snes9x,ra:snes9x2010,ra:snes9x2005,ra:snes9x2002,sa:arqsnes SuFami Turbo
 n64                     sa:joey64,sa:m64plusfz,ra:mupen64plus_next_gles3,ra:parallel_n64,sa:arqn64 Nintendo 64
-64dd|n64dd              sa:joey64,ra:parallel_n64,ra:mupen64plus_next_gles3,sa:arqn64 Nintendo 64DD
+64dd|n64dd@n64          sa:joey64,ra:parallel_n64,ra:mupen64plus_next_gles3,sa:arqn64 Nintendo 64DD
 gamecube|gc             sa:dolphin,sa:dolphin_mmjr,ra:dolphin       Nintendo GameCube
 wii                     sa:dolphin,sa:dolphin_mmjr,ra:dolphin       Nintendo Wii
 switch                  sa:eden,sa:kenjinx                          Nintendo Switch
 gb                      ra:gambatte,ra:mgba,ra:sameboy,ra:tgbdual,ra:DoubleCherryGB,sa:arqgba Game Boy
 gbc                     ra:gambatte,ra:mgba,ra:sameboy,ra:tgbdual,ra:DoubleCherryGB,sa:arqgba Game Boy Color
-sgb                     ra:mgba,ra:mesen-s,ra:sameboy,sa:arqsnes    Super Game Boy
+sgb@snes                ra:mgba,ra:mesen-s,ra:sameboy,sa:arqsnes    Super Game Boy
 gba                     ra:mgba,ra:gpsp,ra:vbam,ra:vba_next,sa:arqgba Game Boy Advance
 nds                     sa:drastic,sa:seedlessds,sa:melonds,sa:melonds_nightly,ra:melondsds,ra:melonds,ra:desmume Nintendo DS
 3ds|n3ds                sa:azahar,sa:azaharplus,sa:azaharrf,sa:lime3ds,sa:citra,sa:citra_mmj,ra:citra Nintendo 3DS
@@ -32,7 +32,7 @@ pokemini|pokemonmini    ra:pokemini                                 Pokémon min
 gameandwatch            ra:gw                                       Game & Watch
 mastersystem            ra:genesis_plus_gx,ra:picodrive,ra:smsplus,sa:arqgen Sega Master System
 megadrive|genesis       ra:genesis_plus_gx,ra:picodrive,ra:genesis_plus_gx_wide,sa:arqgen Sega Mega Drive / Genesis
-msumd                   ra:genesis_plus_gx                          Mega Drive MSU
+msumd@megadrive         ra:genesis_plus_gx                          Mega Drive MSU
 gamegear                ra:genesis_plus_gx,ra:picodrive,ra:smsplus,sa:arqgen Sega Game Gear
 sg1000|sg-1000          ra:genesis_plus_gx,ra:picodrive,ra:bluemsx,sa:arqgen Sega SG-1000
 segacd|megacd           ra:genesis_plus_gx,ra:picodrive,sa:arqgen   Sega CD / Mega CD
@@ -41,8 +41,8 @@ pico                    ra:picodrive                                Sega Pico
 saturn                  sa:yabasanshiro2,ra:yabasanshiro,ra:yabause,ra:mednafen_saturn,ra:kronos,sa:arqsat Sega Saturn
 dreamcast               sa:flycast,sa:redream,ra:flycast            Sega Dreamcast
 vmu                     ra:vemulator                                Dreamcast VMU
-naomi                   sa:flycast,ra:flycast                       Sega NAOMI
-atomiswave              sa:flycast,ra:flycast                       Sammy Atomiswave
+naomi@fbneo             sa:flycast,ra:flycast                       Sega NAOMI
+atomiswave@fbneo        sa:flycast,ra:flycast                       Sammy Atomiswave
 pcengine|tg16|turbografx ra:mednafen_pce_fast,ra:mednafen_pce,ra:mednafen_supergrafx PC Engine / TurboGrafx-16
 pcenginecd|tg-cd|turbografxcd ra:mednafen_pce_fast,ra:mednafen_pce,ra:mednafen_supergrafx PC Engine CD / TurboGrafx-CD
 supergrafx              ra:mednafen_supergrafx,ra:mednafen_pce      PC Engine SuperGrafx
@@ -57,7 +57,7 @@ psx                     sa:duckstation,ra:pcsx_rearmed,ra:swanstation,ra:mednafe
 ps2                     sa:armsx2,sa:nethersx2,sa:armsx2_legacy,ra:pcsx2,ra:play PlayStation 2
 ps3                     sa:armsx3,sa:rpcsx                          PlayStation 3
 psp                     sa:ppsspp,ra:ppsspp                         PlayStation Portable
-pspminis                sa:ppsspp,ra:ppsspp                         PlayStation Portable Minis
+pspminis@psp            sa:ppsspp,ra:ppsspp                         PlayStation Portable Minis
 psvita                  sa:vita3k,sa:vita3kplus                     PlayStation Vita
 xbox                    sa:hakux                                    Microsoft Xbox
 atari2600               ra:stella2014,ra:stella,sa:arqatr           Atari 2600
@@ -72,7 +72,7 @@ colecovision|coleco     ra:gearcoleco,ra:bluemsx                    ColecoVision
 intellivision           ra:freeintv                                 Intellivision
 vectrex                 ra:vecx                                     Vectrex
 o2em|odyssey2           ra:o2em                                     Odyssey² / Videopac
-videopacplus|videopac   ra:o2em                                     Videopac+
+videopacplus|videopac@o2em ra:o2em                                     Videopac+
 channelf                ra:freechaf                                 Fairchild Channel F
 advision                ra:mamemess                                 Adventure Vision
 astrocde                ra:mamemess                                 Bally Astrocade
@@ -113,10 +113,10 @@ j2me                    ra:squirreljme                              Java ME
 piece                   ra:mamemess                                 Aquaplus P/ECE
 mame|arcade|mame2003    ra:mame2003_plus,ra:mame2010,ra:fbneo,ra:mamearcade,sa:mame4droid Arcade
 fbneo                   ra:fbneo,ra:fbalpha2012                     FinalBurn Neo
-cps1                    ra:fbneo,ra:fbalpha2012_cps1                CPS-1
-cps2                    ra:fbneo,ra:fbalpha2012_cps2                CPS-2
-cps3                    ra:fbneo,ra:fbalpha2012_cps3                CPS-3
-daphne|alg              ra:daphne,ra:mamearcade                     Laserdisc games
+cps1@fbneo              ra:fbneo,ra:fbalpha2012_cps1                CPS-1
+cps2@fbneo              ra:fbneo,ra:fbalpha2012_cps2                CPS-2
+cps3@fbneo              ra:fbneo,ra:fbalpha2012_cps3                CPS-3
+daphne|alg@arcade       ra:daphne,ra:mamearcade                     Laserdisc games
 pico8|pico-8            sa:pico8,ra:retro8                          PICO-8
 tic80                   ra:tic80                                    TIC-80
 lowresnx                ra:lowresnx                                 LowRes NX
