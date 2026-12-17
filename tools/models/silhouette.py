@@ -126,9 +126,20 @@ def main():
                 only_m += 1
                 op[x, y] = (40, 80, 220)
     iou = both / max(1, both + only_p + only_m)
-    print("%s vs %s (%s): IoU %.3f, height:width photo %.3f model %.3f, "
-          "photo only %.1f%%, model only %.1f%%" %
-          (os.path.basename(a.obj), os.path.basename(a.photo), a.view, iou,
+    # the largest edge error: per column, the top and bottom of each mask,
+    # in % of the photo's height (the overlap hides a wrong end shape)
+    worst = 0
+    for x in range(W):
+        cp = [y for y in range(h) if 0 <= y - po < pm.size[1] and pp[x, y - po]]
+        cm = [y for y in range(h) if 0 <= y - mo < mm.size[1] and mp[x, y - mo]]
+        if cp and cm:
+            worst = max(worst, abs(cp[0] - cm[0]), abs(cp[-1] - cm[-1]))
+        elif cp or cm:
+            worst = max(worst, len(cp or cm))
+    edge = 100.0 * worst / max(1, pm.size[1])
+    print("%s vs %s (%s): IoU %.3f, largest edge error %.1f%% of the height, "
+          "height:width photo %.3f model %.3f, photo only %.1f%%, model only %.1f%%" %
+          (os.path.basename(a.obj), os.path.basename(a.photo), a.view, iou, edge,
            pm.size[1] / W, mm.size[1] / W,
            100.0 * only_p / max(1, both + only_p),
            100.0 * only_m / max(1, both + only_m)))

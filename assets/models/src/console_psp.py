@@ -71,9 +71,39 @@ def corner(cx, cy, r, a0, n):
              cy + r * math.sin(math.radians(a0 + 90.0 * k / (n - 1)))) for k in range(n)]
 
 
-# counter-clockwise seen from +Z: top right, top left, bottom left, bottom right
-OUT = (corner(X - RT, H - RT, RT, 0, 6) + corner(-X + RT, H - RT, RT, 90, 6) +
-       corner(-X + RB, RB, RB, 180, 4) + corner(X - RB, RB, RB, 270, 4))
+# The front outline, traced from a straight photo of a PSP-1000 (the
+# owner's): each end is one wide arc over the whole height, about 2.3 cm
+# deep, not a rounded rectangle. (distance from the end, top y, bottom y),
+# cm, the two ends averaged; between the ends the top and bottom are
+# straight. The convex hull smooths the shoulders' small step.
+END = [(0.00, 4.05, 3.10), (0.46, 5.74, 1.45), (0.92, 6.48, 0.71),
+       (1.38, 6.86, 0.30), (1.84, 7.19, 0.07), (2.30, 7.33, 0.00),
+       (2.76, 7.40, 0.00)]
+
+
+def hull(pts):
+    """The convex hull, counter-clockwise (Andrew's monotone chain)."""
+    pts = sorted(set(pts))
+
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, up = [], []
+    for p in pts:
+        while len(lo) >= 2 and cross(lo[-2], lo[-1], p) <= 1e-9:
+            lo.pop()
+        lo.append(p)
+    for p in reversed(pts):
+        while len(up) >= 2 and cross(up[-2], up[-1], p) <= 1e-9:
+            up.pop()
+        up.append(p)
+    return lo[:-1] + up[:-1]
+
+
+_pts = []
+for d, yt, yb in END:
+    for sx in (-1, 1):
+        _pts += [(sx * (X - d), yt), (sx * (X - d), yb)]
+OUT = hull(_pts)
 N = len(OUT)
 
 
@@ -157,8 +187,9 @@ for k in range(len(RINGS) - 1):
         j = (i + 1) % N
         mx, my = (OUT[i][0] + OUT[j][0]) / 2, (OUT[i][1] + OUT[j][1]) / 2
         col = BAND_COL[k]
-        top_edge = my > H - 0.3 and abs(mx) < X - RT
-        shoulder = my > H - RT + 0.4 and abs(mx) > X - RT - 0.1
+        top_edge = my > H - 0.3 and abs(mx) < X - 2.7
+        # L and R on the top corners, the chrome strips on the bottom ones
+        shoulder = (my > 5.0 and abs(mx) > X - 2.9) or (my < 1.5 and abs(mx) > X - 2.6)
         if col is SILVER_L and top_edge:
             col = BODY
         if shoulder and k in (2, 3):       # L and R: silver on the top corners
@@ -199,38 +230,35 @@ m.polygon([(3.35, 1.05, ZB - 0.04), (7.55, 1.05, ZB - 0.04), (7.55, 6.35, ZB - 0
           BACK, normal=(0, 0, -1))
 
 # ---- front: the screen glass and the LCD
-m.decal_xy(Model.rounded_rect(-4.95, 1.55, 4.95, 6.95, 0.3, 1), ZF, GLASS, lift=0.02)
-m.decal_xy([(-4.65, 1.8), (4.65, 1.8), (4.65, 6.7), (-4.65, 6.7)], ZF, SCREEN, lift=0.04)
+# (measured on the photo: the lit screen 9.7 x 5.4 cm, 1.2 cm up)
+m.decal_xy(Model.rounded_rect(-5.1, 0.95, 5.1, 6.9, 0.25, 1), ZF, GLASS, lift=0.02)
+m.decal_xy([(-4.84, 1.2), (4.84, 1.2), (4.84, 6.64), (-4.84, 6.64)], ZF, SCREEN, lift=0.04)
 
 # ---- D-pad: a round well and four separate arrow keys (pointed ends)
-DPX, DPY = -6.55, 4.85       # the wells stay inside the face's outline
-m.decal_xy(disc(DPX, DPY, 1.45, 12), ZF, GLASS, lift=0.02)
+DPX, DPY = -6.96, 4.09       # measured; the keys stand alone, no well
 for k in range(4):
     c, s = math.cos(k * math.pi / 2), math.sin(k * math.pi / 2)
-    key = [(-0.4, 0.25), (0.4, 0.25), (0.4, 0.9), (0.0, 1.35), (-0.4, 0.9)]
+    key = [(-0.32, 0.5), (0.32, 0.5), (0.32, 1.0), (0.0, 1.3), (-0.32, 1.0)]
     m.extrude_xy([(DPX + x * c - y * s, DPY + x * s + y * c) for x, y in key], ZF, ZF + 0.12, KEY, back=False,
                  side=False)
 
 # ---- analog nub
-NX, NY = -6.55, 2.4
-m.decal_xy(disc(NX, NY, 0.85, 8), ZF, GLASS, lift=0.02)
-m.cylinder_z(NX, NY, 0.65, ZF, ZF + 0.2, KEY, segments=8, back=False, side=KEY_L)
+NX, NY = -7.0, 1.84
+m.decal_xy(disc(NX, NY, 0.62, 8), ZF, GLASS, lift=0.02)
+m.cylinder_z(NX, NY, 0.48, ZF, ZF + 0.2, KEY, segments=8, back=False, side=KEY_L)
 
 # ---- face buttons: four round buttons in a round well
-FX, FY = 6.45, 4.35
-m.decal_xy(disc(FX, FY, 1.5, 12), ZF, GLASS, lift=0.02)
-for dx, dy in ((0, 0.82), (0.82, 0), (0, -0.82), (-0.82, 0)):
-    m.cylinder_z(FX + dx, FY + dy, 0.42, ZF, ZF + 0.1, KEY, segments=8, back=False, side=False)
+FX, FY = 6.48, 4.09           # measured; no well either
+for dx, dy in ((0, 0.97), (0.95, 0), (0, -0.97), (-0.95, 0)):
+    m.cylinder_z(FX + dx, FY + dy, 0.38, ZF, ZF + 0.1, KEY, segments=6, back=False, side=False)
 
 # ---- the row under the screen: Home, volume - / +, display, sound, Select, Start
-for x, w in ((-5.9, 0.9), (-4.3, 0.5), (-3.5, 0.5), (0.3, 0.45), (1.2, 0.45), (2.8, 1.1), (4.2, 1.1)):
-    m.decal_xy([(x - w / 2, 0.95), (x + w / 2, 0.95), (x + w / 2, 1.27), (x - w / 2, 1.27)], ZF, PILL, lift=0.03)
+# (measured: the row is under the glass, 0.5 cm up)
+for x, w in ((-5.24, 0.75), (-4.0, 0.5), (-2.8, 0.5), (1.65, 0.45), (2.46, 0.45), (3.45, 0.95), (4.64, 0.95)):
+    m.decal_xy([(x - w / 2, 0.44), (x + w / 2, 0.44), (x + w / 2, 0.66), (x - w / 2, 0.66)], ZF, PILL, lift=0.03)
 
-# ---- speaker holes by the lower screen corners, the power lamp
-for sx in (-1, 1):
-    m.decal_xy([(sx * 5.3 - 0.18, 1.68), (sx * 5.3 + 0.18, 1.68), (sx * 5.3 + 0.18, 1.84), (sx * 5.3 - 0.18, 1.84)],
-               ZF, GLASS, lift=0.03)
-m.decal_xy([(7.15, 1.75), (7.35, 1.75), (7.35, 1.95), (7.15, 1.95)], ZF, LED, lift=0.03)
+# ---- the power lamp
+m.decal_xy([(7.55, 2.2), (7.75, 2.2), (7.75, 2.4), (7.55, 2.4)], ZF, LED, lift=0.03)
 
 if __name__ == '__main__':
     m.save()
