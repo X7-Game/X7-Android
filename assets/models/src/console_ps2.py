@@ -47,7 +47,7 @@ HX, HZ = 11.5, 7.6          # half width, half depth (the top tier)
 YT = 2.8                    # top
 YL = 1.8                    # underside of the top tier, top of the base
 YM = 1.45                   # the middle step's underside
-CC = 0.8                    # corner cut of the plan
+CC = 0.0                    # corner cut of the plan: square, as the slim's corners (the owner's call)
 
 # band and lid on the plan (x at the back, x at the front): the band slants a little
 PB0, PB1 = (-3.9, -4.7), (-2.5, -2.5)   # left edge of the band, left edge of the lid (straight, so the lid swings clear)
@@ -62,10 +62,21 @@ N = 20                      # circle segments
 m = Model('ps2', 'console')
 
 
+def dedup(pts):
+    """The points without repeats (a corner cut of 0 leaves each corner twice)."""
+    out = []
+    for p in pts:
+        if not out or (abs(p[0] - out[-1][0]) > 1e-9 or abs(p[1] - out[-1][1]) > 1e-9):
+            out.append(p)
+    if len(out) > 1 and abs(out[0][0] - out[-1][0]) < 1e-9 and abs(out[0][1] - out[-1][1]) < 1e-9:
+        out.pop()
+    return out
+
+
 def outline(hx, hz, c):
     """The plan as a chamfered rectangle (corners cut by c)."""
-    return [(-hx + c, -hz), (hx - c, -hz), (hx, -hz + c), (hx, hz - c),
-            (hx - c, hz), (-hx + c, hz), (-hx, hz - c), (-hx, -hz + c)]
+    return dedup([(-hx + c, -hz), (hx - c, -hz), (hx, -hz + c), (hx, hz - c),
+            (hx - c, hz), (-hx + c, hz), (-hx, hz - c), (-hx, -hz + c)])
 
 
 def circ(r, n=N, cx=CX, cz=CZ):
@@ -117,13 +128,13 @@ m.decal_xz(circ(0.45, 6, CX, CZ + 3.4), YF, LENS, lift=0.04)
 
 # ---------------------------------------------------------------- top tier: left plate and band
 CL = HX - CC
-m.prism([(-HX + CC, -HZ), (PB0[0], -HZ), (PB0[1], HZ), (-HX + CC, HZ), (-HX, HZ - CC), (-HX, -HZ + CC)],
+m.prism(dedup([(-HX + CC, -HZ), (PB0[0], -HZ), (PB0[1], HZ), (-HX + CC, HZ), (-HX, HZ - CC), (-HX, -HZ + CC)]),
         YL, YT, PLATE, top=PLATE, bottom=False, side=SIDE)
 m.prism([(PB0[0], -HZ), (PB1[0], -HZ), (PB1[1], HZ), (PB0[1], HZ)], YL, YT, BAND, top=BAND, bottom=False, side=SIDE)
 
 # ---------------------------------------------------------------- disc lid (moving part)
 with m.part('lid'):
-    m.prism([(PB1[0], -HZ), (HX - CC, -HZ), (HX, -HZ + CC), (HX, HZ - CC), (HX - CC, HZ), (PB1[1], HZ)],
+    m.prism(dedup([(PB1[0], -HZ), (HX - CC, -HZ), (HX, -HZ + CC), (HX, HZ - CC), (HX - CC, HZ), (PB1[1], HZ)]),
             YL, YT, PLATE, top=PLATE, bottom=SIDE, side=SIDE)
 
 # ---------------------------------------------------------------- front: ports, slits, lights
