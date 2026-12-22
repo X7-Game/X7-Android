@@ -73,6 +73,8 @@ static struct jval *object(struct parser *j)
 		if (*j->p == '}') { j->p++; return o; }
 		if (*j->p++ != ',') goto bad;
 		ws(j);
+		/* ScreenScraper has a comma too many now and then */
+		if (j->p < j->end && *j->p == '}') { j->p++; return o; }
 	}
 bad: json_free(o); return NULL;
 }
@@ -91,6 +93,7 @@ static struct jval *array(struct parser *j)
 		if (*j->p == ']') { j->p++; return a; }
 		if (*j->p++ != ',') goto bad;
 		ws(j);
+		if (j->p < j->end && *j->p == ']') { j->p++; return a; }
 	}
 bad: json_free(a); return NULL;
 }
@@ -132,18 +135,4 @@ struct jval *json_get(struct jval *o, const char *key)
 	if (!o || o->type != 3) return NULL;
 	for (v = o->items; v; v = v->next) if (v->key && !strcmp(v->key, key)) return v;
 	return NULL;
-}
-size_t json_len(struct jval *a)
-{
-	size_t n = 0; struct jval *v;
-	if (!a || a->type != 4) return 0;
-	for (v = a->items; v; v = v->next) n++;
-	return n;
-}
-struct jval *json_at(struct jval *a, size_t i)
-{
-	struct jval *v;
-	if (!a || a->type != 4) return NULL;
-	for (v = a->items; v && i; v = v->next) i--;
-	return v;
 }

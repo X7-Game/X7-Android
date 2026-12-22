@@ -106,7 +106,7 @@ int http_android_get(const char *url, const char *const *headers,
 	unsigned char *b;
 	*out = NULL; *n = 0;
 #ifdef X7_TEST_SAFE
-	TS_SKIP("http GET %s", url);
+	TS_SKIP("http GET %.*s", (int)strcspn(url, "?"), url);	/* no query: it may hold a key */
 	return -1;
 #endif
 	if (!e) return -1;
@@ -184,7 +184,7 @@ int http_android_download(const char *url, const char *dest,
 	int code, rc = -1;
 	size_t n = 0;
 #ifdef X7_TEST_SAFE
-	TS_SKIP("http download %s -> %s", url, dest);
+	TS_SKIP("http download %.*s -> %s", (int)strcspn(url, "?"), url, dest);
 	return -1;
 #endif
 	if (!e) return -1;
@@ -192,7 +192,7 @@ int http_android_download(const char *url, const char *dest,
 	h = connect(e, url, timeout_ms, headers);
 	if (!h) goto done;
 	code = response(e, h);
-	if (code < 200 || code >= 300) goto done;
+	if (code < 200 || code >= 300) { rc = code > 0 ? -code : -1; goto done; }
 	s = stream(e, h, code);
 	f = fopen(dest, "wb");
 	if (!f || copy_stream(e, s, f, cancel, &n)) goto done;
@@ -271,7 +271,7 @@ int http_android_zip_url_entry(const char *url, const char *entry,
 	int rc = -1;
 	FILE *f = NULL;
 #ifdef X7_TEST_SAFE
-	TS_SKIP("http zip download %s", url);
+	TS_SKIP("http zip download %.*s", (int)strcspn(url, "?"), url);
 	return -1;
 #endif
 	if (!e) return -1;

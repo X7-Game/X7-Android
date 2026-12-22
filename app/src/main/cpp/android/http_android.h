@@ -6,6 +6,8 @@
  * headers may be NULL. Returns HTTP status, or -1 on a Java/network error. */
 int http_android_get(const char *url, const char *const *headers,
                      unsigned char **out, size_t *n, int timeout_ms);
+/* into the file dest. 0, else less: -404 when that was the HTTP status, -1
+ * on any other failure */
 int http_android_download(const char *url, const char *dest,
                           const char *const *headers,
                           volatile int *cancel, int timeout_ms);

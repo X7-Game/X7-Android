@@ -57,8 +57,7 @@ static int active_systems(void)
 	int i, n = 0;
 
 	for (i = 0; i < nsys(); i++)
-		if (scraper.systems[i])
-			n++;
+		n += scraper_chosen(games_get(i)->folder);
 	return n;
 }
 
@@ -88,7 +87,7 @@ static void main_build(struct page *p)
 {
 	struct wlist *l = &p->wl;
 	struct scrape_snapshot snap;
-	char v[96];
+	char v[96], *line, *save = NULL;
 	int i;
 
 	ensure_loaded();
@@ -107,6 +106,15 @@ static void main_build(struct page *p)
 		wl_row(l, R_CANCEL, T("Cancel"), NULL, NULL, 0);
 		wl_end(l);
 		return;
+	}
+	if (snap.total || snap.message[0]) {
+		wl_section(l, T("Last run"));
+		snprintf(v, sizeof(v), T("%d found, %d missing, %d skipped"),
+			 snap.found, snap.missing, snap.skipped);
+		wl_text(l, snap.total ? v : snap.message);
+		for (line = strtok_r(snap.status, "\n", &save); line;
+		     line = strtok_r(NULL, "\n", &save))
+			wl_text(l, line);
 	}
 	wl_section(l, T("Games"));
 	if (scraper.all_systems)
@@ -137,8 +145,6 @@ static void main_build(struct page *p)
 				     "\xE2\x80\xA2\xE2\x80\xA2\xE2\x80\xA2" :
 				     T("Not set"), WF_CHEVRON);
 	wl_spacer(l, 8, 0);
-	if (snap.status[0])
-		wl_text(l, snap.status);
 	wl_row(l, R_START, T("Start scraping"),
 	       scraper.all_systems || active_systems() ? NULL :
 		       T("Choose the systems first"),
@@ -198,7 +204,9 @@ static int main_poll(struct page *p)
 	if (last_running == 1 && !snap.running) {
 		int i;
 
-		/* the new pictures: the labels are read again */
+		/* the new pictures: the labels are read again, those in the
+		 * place of an old one too */
+		games_label_free();
 		for (i = 0; i < games_nshown(); i++)
 			games_label_forget(i);
 	}
@@ -219,8 +227,9 @@ static int main_poll(struct page *p)
 static int main_key(struct page *p, int k)
 {
 	(void)p;
-	/* B while it runs cancels it (the page stays: the counts) */
-	if (scraper.running && k == K_B) {
+	/* B while it runs cancels it (the page stays: the counts); again, it
+	 * goes back, as a server that hangs can hold the end up */
+	if (scraper.running && !scraper.cancel && k == K_B) {
 		scraper_cancel();
 		return 1;
 	}
@@ -248,7 +257,7 @@ static void sys_build(struct page *p)
 	if (!scraper.all_systems)
 		for (i = 0; i < nsys(); i++)
 			wl_toggle(l, R_SYS + i, games_get(i)->name, NULL,
-				  scraper.systems[i] != 0);
+				  scraper_chosen(games_get(i)->folder));
 	wl_end(l);
 }
 
@@ -261,7 +270,7 @@ static void sys_act(struct page *p, int ev, int id)
 	if (id == R_ALL)
 		scraper.all_systems = r->on;
 	else if (id >= R_SYS && id < R_SYS + nsys())
-		scraper.systems[id - R_SYS] = r->on ? 1 : 0;
+		scraper_choose(games_get(id - R_SYS)->folder, r->on);
 	scraper_settings_save();
 }
 

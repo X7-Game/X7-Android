@@ -74,6 +74,7 @@ add_library(x7game SHARED
 	${SRC_LIST}
 	${X7}/scraper.c
 	${X7}/scraper_db.c
+	${X7}/scraper_fit.c
 	${X7}/scraper_hash.c
 	${X7}/scraper_json.c
 	${X7}/scraper_match.c

@@ -11,9 +11,7 @@
 #include "scraper.h"
 #include "scraper_db.h"
 #include "scraper_stream.h"
-#include "http_android.h"
-
-void scrape_title_key(const char *in, char *out, size_t n);
+#include "scraper_match.h"
 
 struct gg {
 	char *id, *title, *alt, *serial, *front;
@@ -117,6 +115,8 @@ static void parse_game(struct jstream *j)
 	if (platform > 0 && id[0] && title[0] && scrape_tgdb_wanted(platform)) {
 		struct gg g;
 		memset(&g, 0, sizeof(g));
+		/* "Yoshi&#039;s Island" */
+		scrape_unescape(title); scrape_unescape(alt);
 		g.id = strdup(id); g.title = strdup(title); g.alt = strdup(alt);
 		g.serial = strdup(serial); g.front = strdup("");
 		snprintf(g.region, sizeof(g.region), "%s", tgdb_region(rid, cid));
@@ -145,7 +145,8 @@ static void parse_boxart(struct jstream *j)
 				} else js_skip(j, t);
 				if (!strcmp(type, "boxart") && !strcmp(side, "front") && file[0]) {
 					int gi = tg_find(gid);
-					if (gi >= 0 && !games[gi].front[0]) { free(games[gi].front); games[gi].front = strdup(file); }
+					char *front = gi >= 0 && !games[gi].front[0] ? strdup(file) : NULL;
+					if (front) { free(games[gi].front); games[gi].front = front; }
 				}
 			}
 		} else js_skip(j, v);
@@ -159,23 +160,19 @@ static void free_games(void)
 	free(games); games = NULL; ng = cap = 0;
 	free(buckets); buckets = NULL;
 }
+/* the games written: those with a box front. 0: they could not be */
 static int write_index(void)
 {
 	FILE *files[6000] = {0};
-	int ok = 0;
-	char dir[1200];
-	scraper_cache_path(dir, sizeof(dir), "index"); scraper_mkdirs(dir);
+	int n = 0, bad = 0;
+	char name[32];
 	for (size_t i = 0; i < ng; i++) {
 		struct gg *g = &games[i];
 		if (!g->front[0] || g->platform <= 0 || g->platform >= 6000) continue;
 		FILE *f = files[g->platform];
 		if (!f) {
-			char path[1200];
-			scraper_cache_path(path, sizeof(path), "index/");
-			char pn[32]; snprintf(pn, sizeof(pn), "%d.tsv", g->platform);
-			strncat(path, pn, sizeof(path) - strlen(path) - 1);
-			f = fopen(path, "w");
-			if (!f) continue;
+			snprintf(name, sizeof(name), "%d.tsv", g->platform);
+			if (!(f = scrape_index_open(name))) { bad = 1; break; }
 			files[g->platform] = f;
 		}
 		/* normalise and de-duplicate serial keys */
@@ -195,28 +192,34 @@ static int write_index(void)
 			fprintf(f, "\t%s\t%s\t%s\n", serials, g->region, g->front);
 			free(title); free(alt);
 		}
+		n++;
 	}
-	for (int i = 0; i < 6000; i++) if (files[i]) { fclose(files[i]); ok = 1; }
-	return ok;
+	for (int i = 0; i < 6000; i++) if (files[i]) {
+		snprintf(name, sizeof(name), "%d.tsv", i);
+		if (scrape_index_close(files[i], name)) bad = 1;
+	}
+	return bad ? 0 : n;
 }
 int scrape_tgdb_index(struct scrape *s)
 {
-	char stamp[1200], jsonp[1200], tmp[1300], dir[1200];
+	char stamp[1200], jsonp[1200], dir[1200];
 	struct stat st;
-	scraper_cache_path(stamp, sizeof(stamp), "index/.thegamesdb");
+	int none, whole;
+	scraper_cache_path(stamp, sizeof(stamp), "index/.thegamesdb-2");
 	scraper_cache_path(dir, sizeof(dir), "index"); scraper_mkdirs(dir);
-	if (!stat(stamp, &st) && time(NULL) - st.st_mtime < 30 * 86400) return 0;
+	/* without a new list the old one is used, if there is one */
+	none = stat(stamp, &st) ? -1 : 0;
+	if (!none && time(NULL) - st.st_mtime < 30 * 86400) return 0;
 	scraper_cache_path(jsonp, sizeof(jsonp), "tmp/tgdb.json");
-	snprintf(tmp, sizeof(tmp), "%s.dl", jsonp);
-	unlink(tmp); unlink(jsonp);
-	if (http_android_download("https://cdn.thegamesdb.net/json/database-latest.json", tmp, NULL, &s->cancel, 120000)) {
-		unlink(tmp); return -1;
+	unlink(jsonp);
+	if (scraper_download("https://cdn.thegamesdb.net/json/database-latest.json", jsonp, 120000)) {
+		scraper_log("TheGamesDB list: not downloaded");
+		return none;
 	}
-	if (rename(tmp, jsonp)) { unlink(tmp); return -1; }
 	FILE *f = fopen(jsonp, "r");
-	if (!f) { unlink(jsonp); return -1; }
+	if (!f) { unlink(jsonp); return none; }
 	buckets = malloc(TG_HB * sizeof(int));
-	if (!buckets) { fclose(f); unlink(jsonp); return -1; }
+	if (!buckets) { fclose(f); unlink(jsonp); return none; }
 	for (int i = 0; i < TG_HB; i++) buckets[i] = -1;
 	ng = cap = 0;
 	struct jstream j; js_open(&j, f);
@@ -241,90 +244,107 @@ int scrape_tgdb_index(struct scrape *s)
 				int v = js_next(&j);
 				if (v != JT_OBJ) { js_skip(&j, v); continue; }
 				while ((t = js_next(&j)) == JT_NAME) {
-					if (!strcmp(j.s, "boxart")) {
-						int vv = js_next(&j);
-						if (vv == JT_OBJ) parse_boxart(&j);
+					int vv, box = !strcmp(j.s, "boxart");
+					vv = js_next(&j);
+					if (!box || vv != JT_OBJ) { js_skip(&j, vv); continue; }
+					/* {"base_url": ..., "data": {"<game id>": [picture, ...]}} */
+					while ((t = js_next(&j)) == JT_NAME) {
+						int data = !strcmp(j.s, "data");
+						vv = js_next(&j);
+						if (data && vv == JT_OBJ) parse_boxart(&j);
 						else js_skip(&j, vv);
-					} else js_skip(&j, js_next(&j));
+					}
 				}
 			} else js_skip(&j, js_next(&j));
 		}
 	}
+	/* cut short it is no list: the old one stays */
+	whole = js_next(&j) == JT_END && !s->cancel;
 	js_close(&j); fclose(f);
 	unlink(jsonp);
-	int ok = write_index();
+	int ok = whole ? write_index() : 0;
+	scraper_log("TheGamesDB list: %d games", ok);
 	free_games();
-	if (ok && !s->cancel) { FILE *stf = fopen(stamp, "w"); if (stf) fclose(stf); }
-	return ok ? 0 : -1;
+	if (ok) { FILE *stf = fopen(stamp, "w"); if (stf) fclose(stf); }
+	return ok ? 0 : none;
 }
 
-static int region_rank(const char *region)
+/* where a game from <region> stands for a dump from <from>: 2 for each of its
+ * regions passed over, 1 more when it is that one's wider region. -1: from
+ * elsewhere */
+static int region_place(const char *region, const struct scrape_regions *from)
 {
-	char prefs[128]; int np = 0;
-	if (!region[0]) return 100;
-	snprintf(prefs, sizeof(prefs), "%s", scraper.regions);
-	for (char *tok = strtok(prefs, ","); tok && np < 8; tok = strtok(NULL, ",")) {
-		while (*tok == ' ') tok++;
-		const char *r = NULL;
-		if (!strcasecmp(tok, "us") || !strcasecmp(tok, "usa")) r = "USA";
-		else if (!strcasecmp(tok, "eu") || !strcasecmp(tok, "europe")) r = "Europe";
-		else if (!strcasecmp(tok, "jp") || !strcasecmp(tok, "japan")) r = "Japan";
-		else if (!strcasecmp(tok, "wor") || !strcasecmp(tok, "world")) r = "World";
-		else if (!strcasecmp(tok, "uk")) r = "UK";
-		if (r && !strcasecmp(region, r)) return 1000 - np * 10;
-		if (!strcasecmp(region, tok)) return 1000 - np * 10;
-		np++;
+	const char *wider = scrape_region_wider(region);
+	for (int i = 0; i < from->n; i++) {
+		if (!strcmp(region, from->r[i])) return 2 * i;
+		if (wider && !strcmp(wider, from->r[i])) return 2 * i + 1;
 	}
-	return 1;
+	return -1;
 }
+
+/* The box front of the game with that serial, else of the game called
+ * <title>. TheGamesDB often has an entry a country for a game: the dump's
+ * country counts first, then one with none said, then the user's; and an
+ * entry of a special edition or a hack ("Zero Wing (Collector's Edition)")
+ * is behind the plain ones that may be the dump's. Two that can't be told
+ * apart (the NES Tetris of two publishers): none */
 int scrape_tgdb_find(const char *system, const char *serial, const char *title, char *box, size_t n)
 {
-	char file[64], full[1200], key[512], norm[128] = "";
-	int id = scrape_tgdb_platform(system);
+	char file[64], full[1200], key[512], close[512], norm[128] = "", *line = NULL;
+	int id = scrape_tgdb_platform(system), best = 1 << 20, twice = 0, by_serial = 0;
+	struct scrape_regions from, wanted;
+	size_t cap = 0;
+	FILE *f;
+
+	box[0] = 0;
 	if (!id) return 0;
-	if (serial && serial[0]) {
+	if (serial) {
 		size_t z = 0;
 		for (const char *p = serial; *p && z + 1 < sizeof(norm); p++) if (isalnum((unsigned char)*p)) norm[z++] = (char)toupper((unsigned char)*p);
 		norm[z] = 0;
 	}
-	snprintf(file, sizeof(file), "%d.tsv", id);
-	scraper_cache_path(full, sizeof(full), "index/");
-	strncat(full, file, sizeof(full) - strlen(full) - 1);
-	box[0] = 0;
+	snprintf(file, sizeof(file), "index/%d.tsv", id);
+	scraper_cache_path(full, sizeof(full), file);
 	scrape_title_key(title, key, sizeof(key));
-	FILE *f = fopen(full, "r");
-	char *line = NULL; size_t cap = 0;
-	int bestscore = -100000, bestcount = 0; char bestfront[512] = "";
-	if (f) {
-		while (getline(&line, &cap, f) >= 0) {
-			char *nl = strpbrk(line, "\r\n");
-			if (nl) *nl = 0;
-			char *p1 = strchr(line, '\t'); if (!p1) continue; *p1++ = 0;
-			char *p2 = strchr(p1, '\t'); if (!p2) continue; *p2++ = 0;
-			char *p3 = strchr(p2, '\t'); if (!p3) continue; *p3++ = 0;
-			if (norm[0] && p2[0]) {
-				char *ser = strdup(p2), *sv = NULL, *tok; int hit = 0;
-				if (ser) {
-					for (tok = strtok_r(ser, "|", &sv); tok; tok = strtok_r(NULL, "|", &sv)) if (!strcasecmp(tok, norm)) { hit = 1; break; }
-					free(ser);
-				}
-				if (hit) { snprintf(box, n, "%s", p3); free(line); fclose(f); return 1; }
-			}
-			if (!key[0] || !p1[0]) continue;
-			char *names = strdup(p1), *sv = NULL, *tok; int hit = 0;
-			if (!names) continue;
-			for (tok = strtok_r(names, "|", &sv); tok; tok = strtok_r(NULL, "|", &sv)) {
-				char k1[512]; scrape_title_key(tok, k1, sizeof(k1));
-				if (!strcmp(k1, key)) { hit = 1; break; }
-			}
-			free(names);
-			if (!hit) continue;
-			int sc = region_rank(p2);
-			if (sc > bestscore) { bestscore = sc; bestcount = 1; snprintf(bestfront, sizeof(bestfront), "%s", p3); }
-			else if (sc == bestscore) bestcount++;
+	scrape_title_close(title, close, sizeof(close));
+	scrape_regions_from(title, &from);
+	scrape_regions_wanted(title, &wanted);
+	if (!(f = fopen(full, "r"))) return 0;
+	while (!by_serial && getline(&line, &cap, f) >= 0) {
+		/* id, names, serials, region, front */
+		char *col[5], *p = line, *sv = NULL;
+		int c = 0, spelled = -1, edition = 0, plain = 0, main = 2, at;
+		line[strcspn(line, "\r\n")] = 0;
+		while (c < 5 && p) {
+			col[c++] = p;
+			if ((p = strchr(p, '\t'))) *p++ = 0;
 		}
-		free(line); fclose(f);
+		if (c < 5) continue;
+		for (char *t = norm[0] ? strtok_r(col[2], "|", &sv) : NULL; t; t = strtok_r(NULL, "|", &sv))
+			if (!strcasecmp(t, norm)) { by_serial = 1; snprintf(box, n, "%s", col[4]); }
+		if (by_serial) break;
+		for (char *t = key[0] ? strtok_r(col[1], "|", &sv) : NULL; t; t = strtok_r(NULL, "|", &sv), main = 0) {
+			char k[512];
+			int same = 0, special = scrape_special(t);
+			if (main) edition = special;
+			scrape_title_key(t, k, sizeof(k));
+			if (strcmp(k, key)) continue;
+			if (!special) { plain = 1; scrape_title_close(t, k, sizeof(k)); same = !strcmp(k, close); }
+			if (main + same > spelled) spelled = main + same;
+		}
+		if (spelled < 0) continue;
+		plain = plain && !edition;
+		if ((at = region_place(col[3], &from)) >= 0) at += plain ? 0 : 200;
+		else if (!col[3][0]) at = plain ? 100 : 400;
+		else if ((at = region_place(col[3], &wanted)) >= 0) at += plain ? 300 : 500;
+		else at = 600;	/* nobody asked for it: only when it is alone */
+		at = at * 4 + 3 - spelled;
+		if (at == best) twice = 1;
+		if (at >= best) continue;
+		best = at; twice = 0;
+		snprintf(box, n, "%s", col[4]);
 	}
-	if (bestcount == 1 && bestfront[0]) { snprintf(box, n, "%s", bestfront); return 1; }
-	return 0;
+	free(line); fclose(f);
+	if (twice && !by_serial) box[0] = 0;
+	return box[0] != 0;
 }

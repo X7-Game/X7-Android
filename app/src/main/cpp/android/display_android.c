@@ -25,6 +25,7 @@
 #include "display.h"
 #include "games.h"
 #include "plat.h"
+#include "scraper.h"
 
 #define REQ_FILE	"/run/x7-display.req"
 #define STATE_FILE	"/run/x7-display.state"
@@ -155,12 +156,18 @@ static void state_write(void)
 void display_android_tick(void)
 {
 	static long long next, req_at;
+	static int awake;
 	long long now = mono_ms();
-	int took = 0;
+	int took = 0, busy = scraper.running;
 
 	if (!kept_read) {
 		kept_read = 1;
 		read_kv(KEPT_FILE, kept);
+	}
+	/* asleep, the device would stop the scraper too */
+	if (busy != awake) {
+		awake = busy;
+		plat_keep_screen_on(busy);
 	}
 	/* a request is looked for 10 times a second at most */
 	if (now - req_at >= 100) {

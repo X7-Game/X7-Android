@@ -12,6 +12,4 @@ struct jval {
 struct jval *json_parse(const char *text, size_t n);
 void json_free(struct jval *v);
 struct jval *json_get(struct jval *o, const char *key);
-size_t json_len(struct jval *a);
-struct jval *json_at(struct jval *a, size_t i);
 #endif

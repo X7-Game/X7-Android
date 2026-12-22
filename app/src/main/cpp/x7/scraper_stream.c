@@ -40,7 +40,8 @@ static int readstr(struct jstream *j)
 					unsigned char h; int d;
 					if (!fill(j)) return -1;
 					h = j->buf[j->pos++]; d = isdigit(h) ? h - '0' : tolower(h) - 'a' + 10;
-					if (d < 0 || d > 15) return -1; v = v * 16 + (unsigned)d;
+					if (d < 0 || d > 15) return -1;
+					v = v * 16 + (unsigned)d;
 				}
 				if (v < 0x80) { if (put(j, (unsigned char)v)) return -1; }
 				else if (v < 0x800) { if (put(j, 0xc0 | (v >> 6)) || put(j, 0x80 | (v & 63))) return -1; }

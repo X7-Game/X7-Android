@@ -8,6 +8,7 @@
 #include <android/configuration.h>
 #include <android/log.h>
 #include <android/native_activity.h>
+#include <android/window.h>
 #include <android_native_app_glue.h>
 #include <dirent.h>
 #include <errno.h>
@@ -1133,6 +1134,14 @@ int plat_set_screen_timeout_s(int s)
 	}
 	jnu_unframe(e);
 	return rc;
+}
+
+void plat_keep_screen_on(int on)
+{
+	uint32_t f = AWINDOW_FLAG_KEEP_SCREEN_ON;
+
+	ANativeActivity_setWindowFlags(plat_app->activity, on ? f : 0,
+				       on ? 0 : f);
 }
 
 int plat_battery(struct plat_battery *b)

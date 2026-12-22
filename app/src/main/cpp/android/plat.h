@@ -101,6 +101,9 @@ int  plat_set_brightness_pct(int pct);
  * long as Android allows), -1 unknown; the set asks as brightness does */
 int  plat_screen_timeout_s(void);
 int  plat_set_screen_timeout_s(int s);
+/* the screen stays on while the activity is in front, whatever the timeout
+ * (the main loop's thread only: the activity must be there) */
+void plat_keep_screen_on(int on);
 
 /* The battery (the sticky ACTION_BATTERY_CHANGED): percent, charging,
  * plugged, temperature in 0.1 C, voltage in mV; -1 unknown. */

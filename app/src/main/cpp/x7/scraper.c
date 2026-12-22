@@ -9,33 +9,30 @@
 #include <unistd.h>
 #include <sys/stat.h>
 #include <ctype.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <time.h>
 #include "scraper.h"
 #include "scraper_json.h"
+#include "scraper_stream.h"
 #include "scraper_db.h"
+#include "scraper_match.h"
+#include "scraper_hash.h"
 #include "games.h"
 #include "image_android.h"
+#include "scraper_fit.h"
 #include "http_android.h"
 #include "plat.h"
 #include "scraper_credentials.h"
+
+#define SYSTEMS_FILE	"/usr/share/x7game/systems.txt"
 
 struct scrape scraper;
 static pthread_t thread;
 static FILE *logfile;
 static pthread_mutex_t loglock = PTHREAD_MUTEX_INITIALIZER;
 
-void scraper_hashes(const char *, char *, size_t, char *, size_t, char *, size_t);
-void scrape_title_key(const char *, char *, size_t);
-void scrape_thumb_name(const char *, char *, size_t);
 int scrape_tgdb_index(struct scrape *);
-int scrape_dat_find(const char *system, const char *crc, const char *serial,
-                    const char *file, char *name, size_t n);
-int scrape_lb_find(const char *system, const char *title, char *box, size_t n);
-int scrape_tgdb_find(const char *system, const char *serial, const char *title,
-                     char *box, size_t n);
-int scrape_prepare(const char *system, struct scrape *s);
-int scrape_lb_build(struct scrape *s);
-
 void scraper_log(const char *fmt, ...)
 {
 	pthread_mutex_lock(&loglock);
@@ -100,16 +97,29 @@ static void strip_nl(char *s)
 	s[strcspn(s, "\r\n")] = 0;
 }
 
-/* a config whose systems list was never written: all systems */
-static int active_systems_zero(void)
+/* where the folder is in the chosen systems */
+static char *chosen_at(const char *folder)
 {
-	for (int i = 0; i < 160; i++) if (scraper.systems[i]) return 0;
-	return 1;
+	size_t l = strlen(folder);
+	for (char *p = scraper.systems; l && (p = strstr(p, folder)); p += l)
+		if (p[l] == ',' && (p == scraper.systems || p[-1] == ',')) return p;
+	return NULL;
+}
+
+int scraper_chosen(const char *folder) { return chosen_at(folder) != NULL; }
+
+void scraper_choose(const char *folder, int on)
+{
+	char *p = chosen_at(folder);
+	size_t l = strlen(folder), used = strlen(scraper.systems);
+	if (p && !on) memmove(p, p + l + 1, strlen(p + l + 1) + 1);
+	if (!p && on && used + l + 2 <= sizeof(scraper.systems)) snprintf(scraper.systems + used, sizeof(scraper.systems) - used, "%s,", folder);
 }
 
 void scraper_settings_load(void)
 {
-	char path[600]; FILE *f; char line[1024];
+	char path[600]; FILE *f; char line[sizeof(scraper.systems) + 16];
+	int old = 0;
 	defaults();
 	/* the pictures games already have stay unless asked otherwise */
 	scraper.only_missing = 1;
@@ -133,16 +143,17 @@ void scraper_settings_load(void)
 		} else if (!strcmp(line, "only_missing")) scraper.only_missing = atoi(eq) ? 1 : 0;
 		else if (!strcmp(line, "all_systems")) scraper.all_systems = atoi(eq) ? 1 : 0;
 		else if (!strcmp(line, "systems")) {
-			size_t l = strlen(eq);
-			for (int i = 0; i < 160 && (size_t)i * 2 + 1 < l; i++) {
-				int a = isdigit((unsigned char)eq[i * 2]) ? eq[i * 2] - '0' : tolower((unsigned char)eq[i * 2]) - 'a' + 10;
-				int b = isdigit((unsigned char)eq[i * 2 + 1]) ? eq[i * 2 + 1] - '0' : tolower((unsigned char)eq[i * 2 + 1]) - 'a' + 10;
-				scraper.systems[i] = (unsigned char)((a << 4) | b);
-			}
+			int places = strlen(eq) == 320 && !strchr(eq, ',') ? 160 : 0, n = games_nshown();
+			scraper.systems[0] = 0;
+			/* up to 0.1.45: two digits for each place in the list */
+			for (int i = 0; i < places && i < n; i++) if (strncmp(eq + i * 2, "00", 2)) { scraper_choose(games_get(i)->folder, 1); old = 1; }
+			for (char *save, *t = places ? NULL : strtok_r(eq, ",", &save); t; t = strtok_r(NULL, ",", &save)) scraper_choose(t, 1);
 		}
 	}
 	fclose(f);
-	if (!scraper.all_systems && active_systems_zero()) scraper.all_systems = 1;
+	/* none was ever chosen */
+	if (!scraper.all_systems && !scraper.systems[0]) scraper.all_systems = 1;
+	if (old) scraper_settings_save();
 }
 
 static void conf_field(FILE *f, const char *key, const char *val)
@@ -164,9 +175,8 @@ void scraper_settings_save(void)
 	conf_field(f, "soft", scraper.soft);
 	conf_field(f, "regions", scraper.regions);
 	fprintf(f, "priority=%d,%d,%d,%d,%d\n", scraper.priority[0], scraper.priority[1], scraper.priority[2], scraper.priority[3], scraper.priority[4]);
-	fprintf(f, "only_missing=%d\nall_systems=%d\nsystems=", scraper.only_missing ? 1 : 0, scraper.all_systems ? 1 : 0);
-	for (int i = 0; i < 160; i++) fprintf(f, "%02x", scraper.systems[i]);
-	fputc('\n', f);
+	fprintf(f, "only_missing=%d\nall_systems=%d\n", scraper.only_missing ? 1 : 0, scraper.all_systems ? 1 : 0);
+	conf_field(f, "systems", scraper.systems);
 	int rc = fflush(f) || fsync(fileno(f)) ? -1 : 0;
 	fclose(f);
 	if (!rc && rename(tmp, path)) rc = -1;
@@ -184,161 +194,452 @@ static void enc(const char *s, char *out, size_t n)
 	out[k] = 0;
 }
 
+/* ------------------------------------------------------------ requests */
+
 struct reply { int code; unsigned char *data; size_t n; };
-static struct reply get(const char *url)
+
+/* the servers that failed, and until when they are left alone */
+static struct rest { char host[64]; time_t until; int rc; } rests[8];
+#define NRESTS	(sizeof(rests) / sizeof(rests[0]))
+
+/* libretro's own server is given up for this run: it has not what its lists
+ * say (in 2026: nothing at all), and GitHub has all of it too */
+#define LR_SERVER	"https://thumbnails.libretro.com/"
+static int lr_off;
+
+static time_t uptime(void)
 {
-	static const char *const hdr[] = { "User-Agent", "X7Game-Android", NULL };
-	struct reply r = {-1, NULL, 0};
-	r.code = http_android_get(url, hdr, &r.data, &r.n, 30000);
+	struct timespec t;
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return t.tv_sec;
+}
+
+/* the place of <url>'s server, a new one's instead of the one that needs it
+ * the least */
+static struct rest *rest_of(const char *url)
+{
+	const char *host = strstr(url, "//") ? strstr(url, "//") + 2 : url;
+	char name[64];
+	struct rest *r = rests;
+
+	snprintf(name, sizeof(name), "%.*s", (int)strcspn(host, "/"), host);
+	for (struct rest *p = rests; p < rests + NRESTS; p++) {
+		if (!strcmp(p->host, name)) return p;
+		if (p->until < r->until) r = p;
+	}
+	memset(r, 0, sizeof(*r));
+	snprintf(r->host, sizeof(r->host), "%s", name);
 	return r;
 }
 
-static int download_file(const char *url, const char *path, volatile int *cancel, int timeout)
+static int any_rests(void)
 {
-	char tmp[1200];
-	snprintf(tmp, sizeof(tmp), "%s.dl", path);
-	unlink(tmp);
-	if (http_android_download(url, tmp, NULL, cancel, timeout)) { unlink(tmp); return -1; }
-	if (rename(tmp, path)) { unlink(tmp); return -1; }
+	for (size_t i = 0; i < NRESTS; i++) if (uptime() < rests[i].until) return 1;
 	return 0;
 }
 
-static int write_label(const char *dest, const uint16_t *px, int w, int h)
+/* a failure that passes: the network, a busy server, GitHub's limit */
+static int passing(const char *url, int rc)
 {
+	int github = !strncmp(url, "https://api.github", 18) || !strncmp(url, "https://raw.github", 18);
+	return rc == -1 || rc == -429 || rc <= -500 || (rc == -403 && github);
+}
+
+/* One GET, into the file <path> or, when that is NULL, into <r>: 0, else less,
+ * the HTTP status (-404) or -1. After a failure that passes it is tried again
+ * in 2, 4 and 8 seconds, only once when it took long to fail; a server that
+ * goes on failing is left alone for some minutes, and that is its answer until
+ * then */
+static int request(const char *url, const char *path, struct reply *r, int timeout)
+{
+	static const char *const hdr[] = { "User-Agent", "X7Game-Android", NULL };
+	struct rest *s = rest_of(url);
+	int rc, slow = 0;
+
+	if (scraper.cancel) return -1;
+	if (uptime() < s->until) return s->rc;
+	for (int n = 0; ; n++) {
+		time_t t = uptime();
+		if (path) rc = http_android_download(url, path, NULL, &scraper.cancel, timeout);
+		else {
+			free(r->data);
+			memset(r, 0, sizeof(*r));
+			r->code = http_android_get(url, hdr, &r->data, &r->n, timeout);
+			rc = r->code == 200 && r->n ? 0 : r->code == 200 || r->code < 1 ? -1 : -r->code;
+		}
+		slow |= uptime() - t > 15;
+		/* one request at a time: kind to the API quota */
+		if (strstr(url, "screenscraper.fr/")) usleep(700000);
+		if (scraper.cancel || !passing(url, rc)) return rc;
+		if (!strncmp(url, LR_SERVER, sizeof(LR_SERVER) - 1)) { lr_off = 1; return rc; }
+		if (n == 3 || (n && slow) || rc == -403) break;
+		for (int ms = 2000 << n; ms > 0 && !scraper.cancel; ms -= 100) usleep(100000);
+		if (scraper.cancel) return rc;
+	}
+	s->rc = rc;
+	s->until = uptime() + (rc == -1 && !slow ? 60 : 300);
+	scraper_log("%s left alone for a while (%d)", s->host, rc);
+	return rc;
+}
+
+int scraper_download(const char *url, const char *path, int timeout)
+{
+	char tmp[1200];
+	int rc;
+	snprintf(tmp, sizeof(tmp), "%s.dl", path);
+	if (!(rc = request(url, tmp, NULL, timeout)) && rename(tmp, path)) rc = -1;
+	if (rc) unlink(tmp);
+	return rc;
+}
+
+/* ------------------------------------------------------------- stickers */
+
+/* The date of a sticker that is a second choice, as a source before it did not
+ * answer: "missing only" does not count it. Two days either way, as a FAT card
+ * keeps the local time */
+#define SECOND_DATE	473472000	/* 1985-01-02 */
+
+static int is_second(const char *path)
+{
+	struct stat st;
+	return !stat(path, &st) && llabs((long long)st.st_mtime - SECOND_DATE) < 2 * 86400;
+}
+
+/* why the stickers can't be written (errno: the card is full, or gone): the
+ * run ends, as every other would fail too */
+static int no_write;
+
+static int write_label(const char *dest, const uint16_t *px, int w, int h, int second)
+{
+	const struct timespec date[2] = {{ .tv_sec = SECOND_DATE }, { .tv_sec = SECOND_DATE }};
 	char tmp[1200];
 	unsigned char head[8] = {'X','7','L','1', (unsigned char)(w & 255), (unsigned char)(w >> 8), (unsigned char)(h & 255), (unsigned char)(h >> 8)};
 	FILE *f;
-	int ok = 0;
+	int ok, err;
 	if (w < 1 || w > 256 || h < 1 || h > 256) return 0;
 	snprintf(tmp, sizeof(tmp), "%s.tmp", dest);
 	f = fopen(tmp, "wb");
-	if (!f) return 0;
-	if (fwrite(head, 1, 8, f) == 8 && fwrite(px, 2, (size_t)w * h, f) == (size_t)w * h && !fflush(f) && !fsync(fileno(f))) ok = 1;
-	fclose(f);
+	ok = f && fwrite(head, 1, 8, f) == 8 && fwrite(px, 2, (size_t)w * h, f) == (size_t)w * h && !fflush(f) && !fsync(fileno(f));
+	err = errno;
+	if (f) fclose(f);
+	if (ok && second) utimensat(AT_FDCWD, tmp, date, 0);
 	if (ok && !rename(tmp, dest)) return 1;
+	if (ok) err = errno;
 	unlink(tmp);
+	scraper_log("%s: %s", dest, strerror(err));
+	/* a name too long for the card is this game's trouble alone */
+	if (err != ENAMETOOLONG) no_write = err;
 	return 0;
 }
 
-/* Decode a downloaded image into the label format the frontend draws. */
-static int decode_save(const char *img, float aspect, uint16_t bg, int front, const char *dest)
+/* ---------------------------------------------------- a game's picture */
+
+/* X7 Scraper's way (the desktop scraper): the kinds of picture that suit the
+ * system's 3D medium, in order; every picture got is fitted to the medium's
+ * picture area (scraper_fit) and the share of it that had to be cut off says
+ * how well it suits */
+
+#define TRIES 3		/* pictures of one kind a source is asked for */
+
+enum want { WANT_LABEL, WANT_BOX, WANT_TITLE, WANT_PLAY };
+enum { SRC_SS, SRC_LIBRETRO, SRC_TGDB, SRC_GAMETDB, SRC_LB, SRC_OWN };
+static const char *const want_name[] = {"label", "box front", "title screen", "gameplay"};
+static const char *const src_name[] = {"ScreenScraper", "libretro", "TheGamesDB", "GameTDB", "LaunchBox", "the cart itself"};
+
+/* one game's search */
+struct art {
+	/* model: the 3D medium the picture is fitted to; key: what each
+	 * source is asked for (source_keys) */
+	const char *file, *model;
+	const char (*key)[32];
+	float aspect;
+	int kind;
+	char stem[512];		/* the file's name without its extension */
+	/* the best sticker so far: the first that suits, else the one that
+	 * lost the least of its picture */
+	uint16_t *px;
+	int w, h, src, enough;
+	enum want want;
+	float loss;
+	unsigned silent;	/* the sources (1 << SRC_x) that did not answer */
+	/* asked once, kept for every kind of picture */
+	int ss_asked, lb_asked, nnames;
+	struct jval *ss;
+	struct scrape_lb_game lb;
+	struct scrape_rom rom;
+	char names[SCRAPE_NAMES][512];
+};
+
+static int has_ext(const char *file, const char *ext)
 {
-	uint16_t *px = NULL; int w, h, ok;
-	if (image_android_label(img, aspect, bg, front, &px, &w, &h)) return 0;
-	ok = write_label(dest, px, w, h);
-	free(px);
-	return ok;
+	size_t l = strlen(file), e = strlen(ext);
+	return l > e && !strcasecmp(file + l - e, ext);
 }
 
-static int save_art(const char *url, float aspect, uint16_t bg, int front, const char *dest)
+/* an arcade game: a set of files, known by its name */
+static int is_set(const struct art *a)
 {
-	char tmp[1200];
-	int ok;
-	if (strncmp(url, "https://", 8)) return 0;
-	scraper_cache_path(tmp, sizeof(tmp), "tmp/media.bin");
-	scraper_mkdirs(plat_cache_dir()); /* parent of scraper/ may not exist */
-	{
-		char dir[1200]; scraper_cache_path(dir, sizeof(dir), "tmp"); scraper_mkdirs(dir);
+	return a->kind == KIND_BOARD || !strcmp(a->model, "neogeo");
+}
+
+/* the file as the databases know it, with its sums if it is no bigger than
+ * <limit> */
+static const struct scrape_rom *rom(struct art *a, long long limit)
+{
+	if (!a->rom.name[0] || (!a->rom.crc[0] && a->rom.size <= limit)) scraper_rom(a->file, is_set(a), limit, &a->rom);
+	return &a->rom;
+}
+
+/* the kinds of picture to look for, in order */
+static int wants(const struct art *a, enum want *w)
+{
+	int n = 0;
+	/* an arcade game's "label" and "box" are photos of the cabinet or
+	 * flyers: the title screen only */
+	if (a->kind == KIND_BOARD) { w[n++] = WANT_TITLE; return n; }
+	if (a->kind == KIND_SCREEN) { w[n++] = WANT_TITLE; w[n++] = WANT_PLAY; w[n++] = WANT_BOX; return n; }
+	w[n++] = WANT_LABEL;
+	w[n++] = WANT_BOX;
+	if (a->kind == KIND_COMPUTER || !strcmp(a->model, "neogeo")) w[n++] = WANT_TITLE;
+	return n;
+}
+
+/* how a picture of that kind goes on the medium (a photo of the whole
+ * medium is LaunchBox's: FIT_PHOTO, see lb_offer). A computer's disk or
+ * cassette is no screen: its title screen is cut like a box front */
+static enum fit_shows shows_as(const struct art *a, enum want want)
+{
+	if (want == WANT_LABEL) return FIT_LABEL;
+	if (want == WANT_BOX || a->kind == KIND_COMPUTER) return FIT_BOX;
+	return FIT_SCREEN;
+}
+
+/* a full DVD keep-case wrap (back, spine, front): the front alone, the
+ * right-hand 135 x 190 of it */
+static void cut_front(uint8_t *rgba, int *w, int h)
+{
+	int sw = *w, fw;
+	if ((long long)sw * 5 < (long long)h * 6) return;
+	fw = h * 135 / 190;
+	if (fw < 1) fw = 1;
+	if (fw > sw) fw = sw;
+	for (int y = 0; y < h; y++)
+		memmove(rgba + (size_t)y * fw * 4, rgba + ((size_t)y * sw + sw - fw) * 4, (size_t)fw * 4);
+	*w = fw;
+}
+
+/* GitHub has a picture that is the same as another as a link: a line of text
+ * with the other's path. 1: <url> is that one's now */
+static int follow_link(const char *file, char *url, size_t n)
+{
+	char to[600], *p = to, *dir = strrchr(url, '/');
+	FILE *f = fopen(file, "rb");
+	size_t got = f ? fread(to, 1, sizeof(to) - 1, f) : 0;
+
+	if (f) fclose(f);
+	to[got] = 0;
+	if (strlen(to) != got || strchr(to, '\n') || !has_ext(to, ".png") || !dir) return 0;
+	for (*dir = 0; !strncmp(p, "../", 3); p += 3) {
+		if (!(dir = strrchr(url, '/'))) return 0;
+		*dir = 0;
 	}
-	if (download_file(url, tmp, &scraper.cancel, 60000)) return 0;
-	ok = decode_save(tmp, aspect, bg, front, dest);
+	for (char *part, *save = NULL; (part = strtok_r(p, "/", &save)); p = NULL) {
+		size_t used = strlen(url);
+		if (used + 2 < n) { url[used++] = '/'; enc(part, url + used, n - used); }
+	}
+	return 1;
+}
+
+/* One picture: downloaded, fitted, kept when it is the best so far.
+ * a->enough: nothing more to look for. 1 it was there, else 0 or, as
+ * request(), less */
+static int try_url(struct art *a, const char *from, enum want want, int src, enum fit_shows shows, int front)
+{
+	char tmp[1200], url[4096];
+	uint8_t *rgba = NULL;
+	uint16_t *px = NULL;
+	struct fit_image img;
+	int iw, ih, w, h, rc;
+	float loss;
+
+	if (a->enough || scraper.cancel || strncmp(from, "https://", 8)) return 0;
+	snprintf(url, sizeof(url), "%s", from);
+	scraper_cache_path(tmp, sizeof(tmp), "tmp/media.bin");
+	for (int links = 0; ; links++) {
+		if ((rc = scraper_download(url, tmp, 60000))) {
+			/* what libretro's own server has not, GitHub has */
+			if (passing(url, rc) && strncmp(url, LR_SERVER, sizeof(LR_SERVER) - 1)) a->silent |= 1u << src;
+			return rc;
+		}
+		if (!image_android_rgba(tmp, &rgba, &iw, &ih)) break;
+		if (src != SRC_LIBRETRO || links == 2 || !follow_link(tmp, url, sizeof(url))) { unlink(tmp); return 0; }
+	}
 	unlink(tmp);
-	return ok;
+	if (front) cut_front(rgba, &iw, ih);
+	img = (struct fit_image){ rgba, iw, ih };
+	if (!scraper_fit(&img, a->model, a->aspect, shows, &px, &w, &h, &loss)) {
+		/* there is always more than one label: a poor one is kept
+		 * while another is looked for. Any other picture ends it */
+		if (want != WANT_LABEL || loss <= FIT_SUITS) a->enough = 1;
+		if (!a->px || loss < a->loss) {
+			free(a->px);
+			a->px = px; a->w = w; a->h = h; a->loss = loss; a->want = want; a->src = src;
+		} else free(px);
+	}
+	free(rgba);
+	return 1;
 }
 
 /* ------------------------------------------------------------ ScreenScraper */
 
-static int ss_off;
-enum { SS_OK = 0, SS_NET = 1, SS_FATAL = 2 };
+/* it answers no more in this run, and why */
+static const char *ss_off;
 
-static int ss_media_url(struct jval *root, const char *const *types, char *url, size_t un)
+/* the reason, by the code or the words of an answer that is no game; NULL: it
+ * may answer the next time */
+static const char *ss_refusal(int code, const char *text)
 {
-	struct jval *resp = json_get(root, "response"), *jeu = json_get(resp, "jeu");
-	struct jval *medias = json_get(jeu, "medias");
-	size_t count = json_len(medias);
-	char prefs[128]; int np = 0; char ptok[8][8];
+	static const struct { int code; const char *words, *why; } no[] = {
+		/* the login error names whose login it is */
+		{0, "veloppeur", "it does not accept this build's key"},
+		{403, "identifiants", "the user name or the password is wrong"},
+		{401, "non membres", "only its members can use it at the moment"},
+		{423, "totalement ferm", "it is closed at the moment"},
+		{426, "blacklist", "it does not accept this version"},
+		{430, "quota", "today's quota is used up"},
+		{431, "faites du tri", "too many games it does not know today"},
+	};
+	for (size_t i = 0; i < sizeof(no) / sizeof(no[0]); i++) if ((code && code == no[i].code) || strcasestr(text, no[i].words)) return no[i].why;
+	return NULL;
+}
+
+static void ss_refused(int code, const char *text)
+{
+	const char *why = ss_refusal(code, text);
+	if (why && !ss_off) scraper_log("ScreenScraper left out from here on (%d): %s", code, why);
+	if (why) ss_off = why;
+}
+
+/* the game on ScreenScraper: one request, its answer kept. NULL: not asked
+ * (no key, no system, left out), not found or no answer */
+static struct jval *ss_game(struct art *a)
+{
+	int sid;
+	char q[2048], url[4096];
+	const struct scrape_rom *r;
+	if (a->ss_asked) return a->ss;
+	a->ss_asked = 1;
+	if (!scrape_ss_system(a->key[SRC_SS], 0) || !SS_DEV_ID[0] || !SS_DEV_PASSWORD[0] || ss_off) return NULL;
+	r = rom(a, 256LL * 1024 * 1024);
+	/* a system's second id only when its first does not know the game */
+	for (int n = 0; (sid = scrape_ss_system(a->key[SRC_SS], n)) && !scraper.cancel; n++) {
+		struct reply got = {0};
+		struct jval *no;
+		int rc, unknown;
+		enc(SS_DEV_ID, q, sizeof(q));
+		snprintf(url, sizeof(url), "https://api.screenscraper.fr/api2/jeuInfos.php?devid=%s", q);
+		size_t used = strlen(url);
+		enc(SS_DEV_PASSWORD, q, sizeof(q));
+		used += (size_t)snprintf(url + used, sizeof(url) - used, "&devpassword=%s", q);
+		enc(scraper.soft, q, sizeof(q));
+		used += (size_t)snprintf(url + used, sizeof(url) - used, "&softname=%s&output=json&systemeid=%d&romtype=rom", q, sid);
+		enc(r->name, q, sizeof(q));
+		used += (size_t)snprintf(url + used, sizeof(url) - used, "&romnom=%s&romtaille=%lld", q, r->size);
+		if (r->crc[0]) used += (size_t)snprintf(url + used, sizeof(url) - used, "&crc=%s", r->crc);
+		if (r->md5[0]) used += (size_t)snprintf(url + used, sizeof(url) - used, "&md5=%s&sha1=%s", r->md5, r->sha1);
+		if (scraper.user[0]) {
+			enc(scraper.user, q, sizeof(q));
+			used += (size_t)snprintf(url + used, sizeof(url) - used, "&ssid=%s", q);
+			enc(scraper.password, q, sizeof(q));
+			used += (size_t)snprintf(url + used, sizeof(url) - used, "&sspassword=%s", q);
+		}
+		rc = request(url, NULL, &got, 30000);
+		unknown = rc == -404;
+		if (!rc) a->ss = json_parse((const char *)got.data, got.n);
+		if (passing(url, rc)) a->silent |= 1u << SRC_SS;
+		else if (!a->ss && !unknown) ss_refused(-rc, got.data ? (const char *)got.data : "");
+		/* neither a game nor a refusal is no answer */
+		if (!rc && !a->ss && !ss_off) a->silent |= 1u << SRC_SS;
+		free(got.data);
+		/* a file it knows as no game: a BIOS, a demo disc */
+		no = json_get(json_get(json_get(a->ss, "response"), "jeu"), "notgame");
+		if (no && no->s && !strcmp(no->s, "true")) { json_free(a->ss); a->ss = NULL; unknown = 1; }
+		if (!unknown) break;
+	}
+	return a->ss;
+}
+
+/* ScreenScraper's region code for what the settings may say */
+static const char *ss_code(const char *r)
+{
+	if (!strcasecmp(r, "usa")) return "us";
+	if (!strcasecmp(r, "europe")) return "eu";
+	if (!strcasecmp(r, "japan")) return "jp";
+	if (!strcasecmp(r, "world")) return "wor";
+	return r;
+}
+
+/* a picture of that type; *disc1: of the first disc, or of no disc in
+ * particular */
+static const char *ss_media(struct jval *v, const char *type, int *disc1)
+{
+	struct jval *ty = json_get(v, "type"), *u = json_get(v, "url"), *sup = json_get(v, "support");
+	const char *n = sup && sup->s ? sup->s : "";
+	if (!ty || ty->type != 1 || !ty->s || strcmp(ty->s, type) || !u || u->type != 1 || !u->s || strncmp(u->s, "http", 4) || !strstr(u->s, "//")) return NULL;
+	*disc1 = !n[0] || !strcmp(n, "0") || !strcmp(n, "1");
+	return u->s;
+}
+
+/* The URLs of the game's pictures of <type>, the best first, at most TRIES:
+ * the user's regions in order, then no region, then the others; for the NES
+ * a Japanese one after all of them. Of a game on several discs, disc 1's.
+ * They point into the answer. */
+static int ss_pictures(struct jval *root, const char *type, const char *model, const char **url)
+{
+	struct jval *medias = json_get(json_get(json_get(root, "response"), "jeu"), "medias"), *v;
+	char prefs[128], *save = NULL, ptok[8][8];
+	int np = 0, n = 0, first = 0, disc1, score[TRIES];
+
 	snprintf(prefs, sizeof(prefs), "%s", scraper.regions);
-	for (char *tok = strtok(prefs, ","); tok && np < 8; tok = strtok(NULL, ",")) {
+	for (char *tok = strtok_r(prefs, ",", &save); tok && np < 8; tok = strtok_r(NULL, ",", &save)) {
 		while (*tok == ' ') tok++;
 		snprintf(ptok[np++], sizeof(ptok[0]), "%s", tok);
 	}
-	for (int t = 0; types[t]; t++) {
-		const char *best = NULL; int bestscore = -100000;
-		for (size_t i = 0; i < count; i++) {
-			struct jval *v = json_at(medias, i), *ty = json_get(v, "type"), *u = json_get(v, "url");
-			struct jval *reg = json_get(v, "region");
-			if (!ty || ty->type != 1 || !u || u->type != 1 || !u->s || strcmp(ty->s, types[t])) continue;
-			if (strncmp(u->s, "https://", 8)) continue;
-			char rs[64] = ""; if (reg && reg->type == 1 && reg->s) snprintf(rs, sizeof(rs), "%s", reg->s);
-			int sc = 100;
-			if (!rs[0]) sc = 500;
-			else for (int p = 0; p < np; p++) {
-				const char *code = ptok[p];
-				if (!strcasecmp(code, "us") || !strcasecmp(code, "usa")) code = "us";
-				else if (!strcasecmp(code, "eu") || !strcasecmp(code, "europe")) code = "eu";
-				else if (!strcasecmp(code, "jp") || !strcasecmp(code, "japan")) code = "jp";
-				else if (!strcasecmp(code, "wor") || !strcasecmp(code, "world")) code = "wor";
-				if (!strcasecmp(rs, code)) { sc = 1000 - p * 10; break; }
-			}
-			if (sc > bestscore) { bestscore = sc; best = u->s; }
-		}
-		if (best) { snprintf(url, un, "%s", best); return 0; }
+	if (!medias || medias->type != 4) return 0;
+	for (v = medias->items; v; v = v->next) if (ss_media(v, type, &disc1) && disc1) first = 1;
+	for (v = medias->items; v; v = v->next) {
+		const char *u = ss_media(v, type, &disc1), *rs;
+		struct jval *reg = json_get(v, "region");
+		int sc, i;
+		if (!u || (first && !disc1)) continue;
+		rs = reg && reg->type == 1 && reg->s ? reg->s : "";
+		sc = rs[0] ? 200 : 100;
+		for (int p = 0; p < np; p++) if (!strcasecmp(rs, ss_code(ptok[p]))) { sc = p; break; }
+		if (!strcmp(model, "nes") && !strcasecmp(rs, "jp")) sc = 300;
+		/* into the list kept in order */
+		for (i = n; i > 0 && score[i - 1] > sc; i--) ;
+		if (i == TRIES) continue;
+		if (n < TRIES) n++;
+		for (int k = n - 1; k > i; k--) { url[k] = url[k - 1]; score[k] = score[k - 1]; }
+		url[i] = u; score[i] = sc;
 	}
-	return -1;
+	return n;
 }
 
-static int ss_art(const char *system, const char *file, float aspect, uint16_t bg, const char *dest)
+static void ss_offer(struct art *a, enum want want)
 {
-	int sid = scrape_ss_system(system);
-	char q[2048], url[4096], crc[16] = "", md5[33] = "", sha[41] = "";
-	char tmp[1200];
-	struct stat st; char size[32] = "0";
-	struct reply r;
-	int found = 0, state;
-	if (!sid || !SS_DEV_ID[0] || !SS_DEV_PASSWORD[0] || ss_off) return 0;
-	scraper_hashes(file, crc, sizeof(crc), md5, sizeof(md5), sha, sizeof(sha));
-	enc(SS_DEV_ID, q, sizeof(q));
-	snprintf(url, sizeof(url), "https://api.screenscraper.fr/api2/jeuInfos.php?devid=%s", q);
-	size_t used = strlen(url);
-	enc(SS_DEV_PASSWORD, q, sizeof(q));
-	used += (size_t)snprintf(url + used, sizeof(url) - used, "&devpassword=%s", q);
-	enc(scraper.soft, q, sizeof(q));
-	used += (size_t)snprintf(url + used, sizeof(url) - used, "&softname=%s&output=json&systemeid=%d&romtype=rom", q, sid);
-	enc(strrchr(file, '/') ? strrchr(file, '/') + 1 : file, q, sizeof(q));
-	used += (size_t)snprintf(url + used, sizeof(url) - used, "&romnom=%s", q);
-	if (!stat(file, &st)) snprintf(size, sizeof(size), "%lld", (long long)st.st_size);
-	used += (size_t)snprintf(url + used, sizeof(url) - used, "&romtaille=%s", size);
-	if (crc[0]) used += (size_t)snprintf(url + used, sizeof(url) - used, "&crc=%s&md5=%s&sha1=%s", crc, md5, sha);
-	if (scraper.user[0]) {
-		enc(scraper.user, q, sizeof(q));
-		used += (size_t)snprintf(url + used, sizeof(url) - used, "&ssid=%s", q);
-		enc(scraper.password, q, sizeof(q));
-		used += (size_t)snprintf(url + used, sizeof(url) - used, "&sspassword=%s", q);
+	static const char *const types[] = {"support-texture", "box-2D", "sstitle", "ss"};
+	const char *url[TRIES];
+	struct jval *root = ss_game(a);
+	int n = root ? ss_pictures(root, types[want], a->model, url) : 0;
+	for (int i = 0; i < n && !a->enough && !scraper.cancel && !ss_off; i++) {
+		/* no bigger than a sticker needs */
+		char small[4096];
+		int rc;
+		snprintf(small, sizeof(small), "https:%s%cmaxwidth=480&maxheight=480&outputformat=png", strstr(url[i], "//"), strchr(url[i], '?') ? '&' : '?');
+		rc = try_url(a, small, want, SRC_SS, shows_as(a, want), 0);
+		if (rc < 0) ss_refused(-rc, "");
 	}
-	r = get(url);
-	if (r.code == 200) {
-		static const char *const types[] = {"support-2D", "box-2D", "sstitle", "ss", "wheel", NULL};
-		struct jval *root = json_parse((const char *)r.data, r.n);
-		if (root && ss_media_url(root, types, url, sizeof(url)) == 0) {
-			scraper_cache_path(tmp, sizeof(tmp), "tmp/ss_media.bin");
-			{ char dir[1200]; scraper_cache_path(dir, sizeof(dir), "tmp"); scraper_mkdirs(dir); }
-			if (!download_file(url, tmp, &scraper.cancel, 60000)) {
-				found = decode_save(tmp, aspect, bg, 0, dest);
-				unlink(tmp);
-			}
-		}
-		json_free(root);
-		state = SS_OK;
-		usleep(700000);	/* one request at a time: kind to the API quota */
-	} else if (r.code == 401 || r.code == 403 || r.code == 423 || r.code == 426 || r.code == 430 || r.code == 431 || r.code == 429) {
-		state = SS_FATAL;
-	} else state = SS_NET;
-	if (state == SS_FATAL) {
-		ss_off = 1;
-		scraper_log("ScreenScraper disabled for this run (HTTP %d)", r.code);
-	}
-	free(r.data);
-	return found;
 }
 
 /* ------------------------------------------------------- libretro thumbnails */
@@ -393,217 +694,213 @@ static int parse_listing(const char *html, size_t n, FILE *out)
 	return count;
 }
 
-static int write_cache(const char *path, const char *data, size_t n)
+static void list_path(const char *set, const char *cat, char *path, size_t n)
 {
-	char tmp[1200]; FILE *f;
-	snprintf(tmp, sizeof(tmp), "%s.new", path);
-	f = fopen(tmp, "wb");
-	if (!f) return -1;
-	int ok = fwrite(data, 1, n, f) == n && !fflush(f);
-	fclose(f);
-	if (!ok || rename(tmp, path)) { unlink(tmp); return -1; }
-	return 0;
+	char name[600], safe[600];
+	snprintf(name, sizeof(name), "%s_%s.txt", set, cat);
+	safe_file_name(name, safe, sizeof(safe));
+	scraper_cache_path(path, n, "index");
+	scraper_mkdirs(path);
+	strncat(path, "/", n - strlen(path) - 1);
+	strncat(path, safe, n - strlen(path) - 1);
 }
 
-/* GitHub tree fallback when the web listing cannot be read. */
-static int listing_github(const char *set, const char *cat, const char *path)
+static void repo_of(const char *set, char *repo, size_t n)
 {
-	char url[1024], repo[512]; size_t k = 0;
-	for (const char *s = set; *s && k + 1 < sizeof(repo); s++) repo[k++] = *s == ' ' ? '_' : *s;
-	repo[k] = 0;
+	snprintf(repo, n, "%s", set);
+	for (; *repo; repo++) if (*repo == ' ') *repo = '_';
+}
+
+/* The same lists from GitHub, for when the server's can't be read. GitHub
+ * answers an app without an account only so often an hour: one request a set
+ * writes all three, an empty one too, so that it is not asked for again.
+ * 0, else as request() */
+static int listing_github(const char *set)
+{
+	static const char *const cats[] = {"Named_Boxarts", "Named_Titles", "Named_Snaps"};
+	char url[1024], repo[512], tmp[1200], path[3][1200], fresh[3][1300];
+	struct jstream j;
+	FILE *in, *out[3];
+	int t, rc;
+
+	repo_of(set, repo, sizeof(repo));
 	snprintf(url, sizeof(url), "https://api.github.com/repos/libretro-thumbnails/%s/git/trees/HEAD?recursive=1", repo);
-	struct reply r = get(url);
-	if (r.code != 200 || !r.data) { free(r.data); return -1; }
-	struct jval *root = json_parse((const char *)r.data, r.n), *tree = json_get(root, "tree");
-	size_t count = 0, cap = 65536;
-	char *buf = malloc(cap); size_t used = 0;
-	size_t clen = strlen(cat);
-	if (buf && tree) {
-		for (struct jval *it = tree->items; it; it = it->next) {
-			struct jval *pv = json_get(it, "path");
-			if (!pv || pv->type != 1 || !pv->s) continue;
-			size_t plen = strlen(pv->s);
-			if (plen < clen + 6 || strncmp(pv->s, cat, clen) || pv->s[clen] != '/' || strcasecmp(pv->s + plen - 4, ".png")) continue;
-			const char *name = pv->s + clen + 1; size_t blen = plen - clen - 5;
-			if (!blen || memchr(name, '\n', blen) || memchr(name, '\r', blen)) continue;
-			if (used + blen + 2 > cap) {
-				size_t ncap = cap * 2; while (ncap < used + blen + 2) ncap *= 2;
-				char *nb = realloc(buf, ncap); if (!nb) break;
-				buf = nb; cap = ncap;
-			}
-			memcpy(buf + used, name, blen); used += blen; buf[used++] = '\n'; count++;
+	scraper_cache_path(tmp, sizeof(tmp), "tmp/tree.json");
+	if ((rc = scraper_download(url, tmp, 60000))) return rc;
+	if (!(in = fopen(tmp, "r"))) return -1;
+	for (int c = 0; c < 3; c++) {
+		list_path(set, cats[c], path[c], sizeof(path[0]));
+		snprintf(fresh[c], sizeof(fresh[0]), "%s.new", path[c]);
+		out[c] = fopen(fresh[c], "w");
+	}
+	/* {..., "tree": [{"path": "Named_Boxarts/Tetris (World).png", ...}, ...]}:
+	 * up to 15 MB, so as a stream */
+	js_open(&j, in);
+	while ((t = js_next(&j)) != JT_END && t != JT_BAD) {
+		size_t len;
+		if (t != JT_NAME || strcmp(j.s, "path") || js_next(&j) != JT_STR) continue;
+		len = strlen(j.s);
+		for (int c = 0; c < 3; c++) {
+			size_t l = strlen(cats[c]);
+			if (out[c] && len > l + 5 && !strncmp(j.s, cats[c], l) && j.s[l] == '/' && has_ext(j.s, ".png") && !strpbrk(j.s, "\r\n"))
+				fprintf(out[c], "%.*s\n", (int)(len - l - 5), j.s + l + 1);
 		}
 	}
-	int rc = -1;
-	if (buf && count) rc = write_cache(path, buf, used);
-	free(buf); json_free(root); free(r.data);
+	js_close(&j); fclose(in); unlink(tmp);
+	rc = t == JT_END ? 0 : -1;	/* else it was cut short */
+	for (int c = 0; c < 3; c++) {
+		int bad = !out[c];
+		if (!bad && !ftell(out[c])) fputc('\n', out[c]);
+		if (!bad) { bad = fflush(out[c]) || ferror(out[c]); fclose(out[c]); }
+		if (bad || rc || rename(fresh[c], path[c])) { unlink(fresh[c]); rc = -1; }
+	}
+	/* megabytes, and no use: not again for the next game */
+	if (rc) { rest_of(url)->rc = rc; rest_of(url)->until = uptime() + 300; }
 	return rc;
 }
 
-static int listing(const char *set, const char *cat, char *out, size_t n)
+/* the set's list of that kind of picture, in <path>. 0, else as request() */
+static int listing(const char *set, const char *cat, char *path, size_t n)
 {
-	char name[600], safe[600], path[1200], url[2048];
+	char url[2048];
 	struct stat st;
-	snprintf(name, sizeof(name), "%s_%s.txt", set, cat);
-	safe_file_name(name, safe, sizeof(safe));
-	scraper_cache_path(path, sizeof(path), "index");
-	scraper_mkdirs(path);
-	strncat(path, "/", sizeof(path) - strlen(path) - 1);
-	strncat(path, safe, sizeof(path) - strlen(path) - 1);
-	if (!stat(path, &st) && st.st_size > 0 && time(NULL) - st.st_mtime < 7 * 86400) { snprintf(out, n, "%s", path); return 0; }
-	snprintf(url, sizeof(url), "https://thumbnails.libretro.com/");
+	struct reply r = {0};
+	int old, rc;
+	list_path(set, cat, path, n);
+	old = !stat(path, &st) && st.st_size > 0;
+	if (old && time(NULL) - st.st_mtime < 7 * 86400) return 0;
+	snprintf(url, sizeof(url), LR_SERVER);
 	enc(set, url + strlen(url), sizeof(url) - strlen(url));
 	strncat(url, "/", sizeof(url) - strlen(url) - 1);
 	strncat(url, cat, sizeof(url) - strlen(url) - 1);
 	strncat(url, "/", sizeof(url) - strlen(url) - 1);
-	struct reply r = get(url);
-	if (r.code == 200 && r.data && r.n) {
+	if (!lr_off && !request(url, NULL, &r, 30000)) {
 		char tmp[1300]; FILE *f;
 		snprintf(tmp, sizeof(tmp), "%s.new", path);
 		f = fopen(tmp, "w");
 		int count = f ? parse_listing((const char *)r.data, r.n, f) : 0;
 		if (f) fclose(f);
-		if (count > 0) { if (!rename(tmp, path)) { free(r.data); snprintf(out, n, "%s", path); return 0; } }
+		if (count > 0 && !rename(tmp, path)) { free(r.data); return 0; }
 		unlink(tmp);
 	}
 	free(r.data);
-	if (!listing_github(set, cat, path)) { snprintf(out, n, "%s", path); return 0; }
-	return -1;
-}
-
-static int name_in_list(const char *list, const char *name)
-{
-	FILE *f = fopen(list, "r"); char line[1024]; int hit = 0;
-	if (!f) return 0;
-	while (fgets(line, sizeof(line), f)) { line[strcspn(line, "\r\n")] = 0; if (!strcmp(line, name)) { hit = 1; break; } }
-	fclose(f); return hit;
-}
-
-static int region_tag_score(const char *line)
-{
-	static const char *codes[] = {"us","wor","eu","jp","uk","fr","de","es","it","au","br","kr","cn","tw","ru","pt","nl","se",NULL};
-	static const char *tags[] = {"(USA)","(World)","(Europe)","(Japan)","(UK)","(France)","(Germany)","(Spain)","(Italy)","(Australia)","(Brazil)","(Korea)","(China)","(Taiwan)","(Russia)","(Portugal)","(Netherlands)","(Sweden)"};
-	char prefs[128]; int np = 0; char ptok[8][8];
-	snprintf(prefs, sizeof(prefs), "%s", scraper.regions);
-	for (char *tok = strtok(prefs, ","); tok && np < 8; tok = strtok(NULL, ",")) {
-		while (*tok == ' ') tok++;
-		snprintf(ptok[np++], sizeof(ptok[0]), "%s", tok);
+	rc = listing_github(set);
+	if (rc && old) {
+		/* the old one is better than none, and is good for a day more */
+		const struct timespec date[2] = {{ .tv_sec = time(NULL) - 6 * 86400 }, { .tv_sec = time(NULL) - 6 * 86400 }};
+		utimensat(AT_FDCWD, path, date, 0);
+		return 0;
 	}
-	for (int p = 0; p < np; p++) for (int i = 0; codes[i]; i++)
-		if (!strcasecmp(ptok[p], codes[i]) && strcasestr(line, tags[i])) return 50 - p * 5;
-	return 0;
+	return rc;
 }
 
-static int list_lookup(const char *list, const char *exact, const char *title, char *out, size_t n)
+/* the game code in the head of a GBA or DS rom, "" when there is none */
+static int ident_serial(const char *file, const char *system, char out[5])
 {
-	char tk[512], line[1024];
-	FILE *f;
-	if (exact[0] && name_in_list(list, exact)) { snprintf(out, n, "%s", exact); return 1; }
-	scrape_title_key(title, tk, sizeof(tk));
-	if (!tk[0]) return 0;
-	f = fopen(list, "r"); if (!f) return 0;
-	{
-		int best = -100000; out[0] = 0;
-		while (fgets(line, sizeof(line), f)) {
-			line[strcspn(line, "\r\n")] = 0;
-			if (!line[0]) continue;
-			char lk[512]; scrape_title_key(line, lk, sizeof(lk));
-			if (strcmp(lk, tk)) continue;
-			int sc = 10 + region_tag_score(line);
-			if (strcasestr(line, "(Beta") || strcasestr(line, "(Proto") || strcasestr(line, "(Demo") || strcasestr(line, "(Hack") || strcasestr(line, "(Sample") || strcasestr(line, "(Test")) sc -= 1000;
-			if (sc > best) { best = sc; snprintf(out, n, "%s", line); }
+	long at = !strcmp(system, "gba") ? 0xac : !strcmp(system, "nds") ? 0x0c : -1;
+	FILE *f = at < 0 || has_ext(file, ".zip") || has_ext(file, ".7z") ? NULL : fopen(file, "rb");
+	int ok = f && !fseek(f, at, SEEK_SET) && fread(out, 1, 4, f) == 4;
+
+	if (f) fclose(f);
+	for (int i = 0; ok && i < 4; i++) ok = isalnum((unsigned char)out[i]) != 0;
+	out[ok ? 4 : 0] = 0;
+	return ok;
+}
+
+/* The names the game may go by in the free sources, which match titles, in
+ * a->names; how many. First the one libretro's DATs have for the file's name
+ * or else its sum or serial (an arcade set's name is no title), then the
+ * file's own */
+static int names(struct art *a)
+{
+	const char *base = strrchr(a->file, '/') ? strrchr(a->file, '/') + 1 : a->file;
+	const char *key = a->key[SRC_LIBRETRO];
+	char serial[5], dat[512];
+	int ns, known;
+
+	if (a->nnames) return a->nnames;
+	if (!strcmp(a->key[SRC_SS], "daphne") && scrape_daphne(a->stem))
+		return a->nnames = scrape_names_add(a->names, 0, SCRAPE_NAMES, scrape_daphne(a->stem));
+	scrape_sources(key, &ns);
+	if (ns) {
+		known = scrape_dat_find(key, NULL, NULL, base, dat, sizeof(dat));
+		if (!known && !is_set(a)) {
+			const struct scrape_rom *r = rom(a, 64LL * 1024 * 1024);
+			ident_serial(a->file, a->model, serial);
+			known = scrape_dat_find(key, r->crc, serial, r->name, dat, sizeof(dat));
 		}
-		fclose(f);
-		return out[0] != 0 && best > -100000;
+		if (known) a->nnames = scrape_names_add(a->names, 0, SCRAPE_NAMES, dat);
 	}
+	a->nnames = scrape_names_add(a->names, a->nnames, SCRAPE_NAMES, a->stem);
+	return a->nnames;
 }
 
-static int ident_serial(const char *file, const char *system, char *out, size_t n)
+static void libretro_offer(struct art *a, enum want want)
 {
-	FILE *f = fopen(file, "rb"); unsigned char b[4096]; size_t got;
-	out[0] = 0;
-	if (!f) return 0;
-	got = fread(b, 1, sizeof(b), f);
-	fclose(f);
-	if (!strcmp(system, "gba") && got >= 0xb4) {
-		int ok = 1; for (int i = 0; i < 4; i++) if (!isalnum(b[0xb0 + i])) ok = 0;
-		if (ok) { memcpy(out, b + 0xb0, 4); out[4] = 0; return 1; }
-	}
-	if (!strcmp(system, "nds") && got >= 0x10) {
-		int ok = 1; for (int i = 0; i < 4; i++) if (!isalnum(b[0x0c + i])) ok = 0;
-		if (ok) { memcpy(out, b + 0x0c, 4); out[4] = 0; return 1; }
-	}
-	return 0;
-}
+	static const char *const cats[] = {NULL, "Named_Boxarts", "Named_Titles", "Named_Snaps"};
+	const struct scrape_source *src;
+	int ns, n;
 
-static int has_ext(const char *file, const char *ext)
-{
-	size_t l = strlen(file), e = strlen(ext);
-	return l > e && !strcasecmp(file + l - e, ext);
-}
-
-static int libretro_art(const char *system, const char *file, float aspect, uint16_t bg, const char *dest)
-{
-	int ns; const struct scrape_source *src = scrape_sources(system, &ns);
-	const char *base = strrchr(file, '/') ? strrchr(file, '/') + 1 : file;
-	char stem[512], crc[16] = "", md5[33] = "", sha[41] = "", serial[32] = "";
-	static const char *const cats[] = {"Named_Boxarts", "Named_Titles", "Named_Snaps", NULL};
-	for (int i = 0; i < ns && !scraper.cancel; i++) {
-		char canonical[1024] = "", title[512], list[1200], thumb[1024], url[4096];
-		snprintf(title, sizeof(title), "%s", base);
-		{ char *dot = strrchr(title, '.'); if (dot) *dot = 0; }
-		snprintf(stem, sizeof(stem), "%s", title);
-		crc[0] = 0;
-		if (!has_ext(base, ".zip") && !has_ext(base, ".7z")) {
-			struct stat st;
-			if (!stat(file, &st) && st.st_size > 0 && st.st_size <= 64LL * 1024 * 1024)
-				scraper_hashes(file, crc, sizeof(crc), md5, sizeof(md5), sha, sizeof(sha));
+	if (!cats[want]) return;	/* no labels there */
+	/* it has other games of those two names only */
+	if (!strcmp(a->key[SRC_SS], "daphne") && (!strncmp(a->stem, "badland", 7) || !strncmp(a->stem, "cobra", 5))) return;
+	scrape_sources(a->key[SRC_LIBRETRO], &ns);
+	if (!ns) return;
+	n = names(a);
+	/* after names(): it fills the same array */
+	src = scrape_sources(a->key[SRC_LIBRETRO], &ns);
+	for (int i = 0; i < ns && !a->enough && !scraper.cancel; i++) {
+		char list[1200], thumb[1024], set[600], file[3100], repo[512], url[4096];
+		int rc = listing(src[i].thumbs, cats[want], list, sizeof(list));
+		if (rc) { if (rc != -404) a->silent |= 1u << SRC_LIBRETRO; continue; }
+		if (!scrape_list_find(list, a->names, n, thumb, sizeof(thumb))) continue;
+		enc(thumb, file, sizeof(file));
+		if (!lr_off) {
+			enc(src[i].thumbs, set, sizeof(set));
+			snprintf(url, sizeof(url), LR_SERVER "%s/%s/%s.png", set, cats[want], file);
+			rc = try_url(a, url, want, SRC_LIBRETRO, shows_as(a, want), 0);
+			/* listed, and not there */
+			lr_off = rc <= 0;
 		}
-		ident_serial(file, system, serial, sizeof(serial));
-		if (!scrape_dat_find(system, crc, serial[0] ? serial : NULL, base, canonical, sizeof(canonical))) {
-			/* no DAT entry: the file's name is still worth a title match */
-			snprintf(canonical, sizeof(canonical), "%s", stem);
-		}
-		for (int c = 0; cats[c] && !scraper.cancel; c++) {
-			if (listing(src[i].thumbs, cats[c], list, sizeof(list))) continue;
-			if (!list_lookup(list, canonical, title, thumb, sizeof(thumb))) continue;
-			snprintf(url, sizeof(url), "https://thumbnails.libretro.com/");
-			enc(src[i].thumbs, url + strlen(url), sizeof(url) - strlen(url));
-			strncat(url, "/", sizeof(url) - strlen(url) - 1);
-			strncat(url, cats[c], sizeof(url) - strlen(url) - 1);
-			strncat(url, "/", sizeof(url) - strlen(url) - 1);
-			enc(thumb, url + strlen(url), sizeof(url) - strlen(url));
-			strncat(url, ".png", sizeof(url) - strlen(url) - 1);
-			if (save_art(url, aspect, bg, 0, dest)) return 1;
-			if (!scraper.cancel) {
-				char repo[512]; size_t k = 0;
-				for (const char *s = src[i].thumbs; *s && k + 1 < sizeof(repo); s++) repo[k++] = *s == ' ' ? '_' : *s;
-				repo[k] = 0;
-				snprintf(url, sizeof(url), "https://raw.githubusercontent.com/libretro-thumbnails/%s/HEAD/%s/", repo, cats[c]);
-				enc(thumb, url + strlen(url), sizeof(url) - strlen(url));
-				strncat(url, ".png", sizeof(url) - strlen(url) - 1);
-				if (save_art(url, aspect, bg, 0, dest)) return 1;
-			}
-		}
+		if (rc > 0) continue;
+		repo_of(src[i].thumbs, repo, sizeof(repo));
+		snprintf(url, sizeof(url), "https://raw.githubusercontent.com/libretro-thumbnails/%s/HEAD/%s/%s.png", repo, cats[want], file);
+		try_url(a, url, want, SRC_LIBRETRO, shows_as(a, want), 0);
 	}
-	return 0;
 }
 
 /* ------------------------------------------------------------- GameTDB */
 
-static int gametdb_art(const char *file, const char *system, float aspect, uint16_t bg, const char *dest)
+/* The id at the head of a GameCube or Wii disc. It comes after the head of
+ * the image's own kind, and none of these packs it */
+static int disc_id(const char *file, char id[7])
 {
-	char id[16] = "", serial[32] = "";
-	unsigned char b[16];
+	static const struct { const char *magic; long at; } kinds[] = {{"RVZ\1", 0x58}, {"WIA\1", 0x58}, {"WBFS", 0x200}, {"CISO", 0x8000}};
+	FILE *f = fopen(file, "rb");
+	int ok;
+
+	if (!f) return 0;
+	ok = fread(id, 1, 6, f) == 6;
+	for (int i = 0; ok && i < 4; i++)
+		if (!memcmp(id, kinds[i].magic, 4)) { ok = !fseek(f, kinds[i].at, SEEK_SET) && fread(id, 1, 6, f) == 6; break; }
+	fclose(f);
+	for (int i = 0; ok && i < 6; i++) ok = isalnum((unsigned char)id[i]) != 0;
+	id[6] = 0;
+	return ok;
+}
+
+/* a cover is a box front; GameCube and Wii games have a picture of the disc
+ * too, which is its label */
+static void gametdb_offer(struct art *a, enum want want)
+{
+	char id[7], serial[5], url[1024];
 	static const char *const nds_regs[] = {"US","EN","JA",NULL};
-	if (!strcmp(system, "gc") || !strcmp(system, "wii")) {
-		FILE *f = fopen(file, "rb"); if (!f) return 0;
-		int ok = fread(b, 1, 6, f) == 6; fclose(f);
-		if (!ok) return 0;
-		for (int i = 0; i < 6; i++) if (!isalnum(b[i])) return 0;
-		memcpy(id, b, 6); id[6] = 0;
+	int disc = !strcmp(a->model, "gamecube") || !strcmp(a->model, "wii");
+	if (want != WANT_BOX && !(want == WANT_LABEL && disc)) return;
+	if (disc) {
 		const char *own = NULL;
-		switch (b[3]) {
+		if (!disc_id(a->file, id)) return;
+		switch (id[3]) {
 		case 'E': case 'N': own = "US"; break;
 		case 'J': own = "JA"; break;
 		case 'W': case 'C': own = "ZH"; break;
@@ -617,80 +914,174 @@ static int gametdb_art(const char *file, const char *system, float aspect, uint1
 		const char *regs[5]; int nr = 0;
 		if (own) regs[nr++] = own;
 		regs[nr++] = "US"; regs[nr++] = "EN"; regs[nr++] = "JA"; regs[nr] = NULL;
-		char url[1024];
-		for (int i = 0; i < nr; i++) {
+		for (int i = 0; i < nr && !a->enough && !scraper.cancel; i++) {
+			if (want == WANT_LABEL) {
+				snprintf(url, sizeof(url), "https://art.gametdb.com/wii/disc/%s/%s.png", regs[i], id);
+				try_url(a, url, want, SRC_GAMETDB, FIT_PHOTO, 0);
+				continue;
+			}
 			snprintf(url, sizeof(url), "https://art.gametdb.com/wii/coverfullHQ/%s/%s.png", regs[i], id);
-			if (save_art(url, aspect, bg, 1, dest)) return 1;
+			try_url(a, url, want, SRC_GAMETDB, FIT_BOX, 1);
 			snprintf(url, sizeof(url), "https://art.gametdb.com/wii/cover/%s/%s.png", regs[i], id);
-			if (save_art(url, aspect, bg, 0, dest)) return 1;
+			try_url(a, url, want, SRC_GAMETDB, FIT_BOX, 0);
 		}
-		return 0;
-	}
-	if (!strcmp(system, "nds")) {
-		if (!ident_serial(file, system, serial, sizeof(serial))) return 0;
-		char url[1024];
-		for (int i = 0; nds_regs[i]; i++) {
+	} else if (!strcmp(a->model, "nds")) {
+		if (!ident_serial(a->file, a->model, serial)) return;
+		for (int i = 0; nds_regs[i] && !a->enough && !scraper.cancel; i++) {
 			snprintf(url, sizeof(url), "https://art.gametdb.com/ds/coverHQ/%s/%s.jpg", nds_regs[i], serial);
-			if (save_art(url, aspect, bg, 0, dest)) return 1;
+			try_url(a, url, want, SRC_GAMETDB, FIT_BOX, 0);
 			snprintf(url, sizeof(url), "https://art.gametdb.com/ds/coverM/%s/%s.jpg", nds_regs[i], serial);
-			if (save_art(url, aspect, bg, 0, dest)) return 1;
+			try_url(a, url, want, SRC_GAMETDB, FIT_BOX, 0);
 		}
-		return 0;
 	}
-	(void)id;
-	return 0;
 }
 
 /* ---------------------------------------------------------- TheGamesDB */
 
-static int tgdb_art(const char *file, const char *system, float aspect, uint16_t bg, const char *dest)
+/* the sources (1 << SRC_x) whose list could not be had; LaunchBox's for want
+ * of room to unpack it */
+static unsigned no_list;
+static int no_room;
+
+static void tgdb_offer(struct art *a, enum want want)
 {
-	char serial[32] = "", box[1024] = "", title[512];
-	ident_serial(file, system, serial, sizeof(serial));
-	snprintf(title, sizeof(title), "%s", strrchr(file, '/') ? strrchr(file, '/') + 1 : file);
-	{ char *dot = strrchr(title, '.'); if (dot) *dot = 0; }
-	if (!scrape_tgdb_find(system, serial[0] ? serial : NULL, title, box, sizeof(box))) return 0;
-	char url[2048];
+	char serial[5], box[1024] = "", url[2048];
+	if (want != WANT_BOX) return;
+	if (!scrape_tgdb_platform(a->key[SRC_TGDB])) return;
+	if (no_list & 1u << SRC_TGDB) { a->silent |= 1u << SRC_TGDB; return; }
+	ident_serial(a->file, a->model, serial);
+	for (int i = 0, n = names(a); i < n && !box[0]; i++)
+		scrape_tgdb_find(a->key[SRC_TGDB], serial, a->names[i], box, sizeof(box));
+	if (!box[0]) return;
 	snprintf(url, sizeof(url), "https://cdn.thegamesdb.net/images/medium/%s", box);
-	return save_art(url, aspect, bg, 0, dest);
+	try_url(a, url, want, SRC_TGDB, FIT_BOX, 0);
 }
 
 /* ------------------------------------------------------------ LaunchBox */
 
-static int lb_art(const char *file, const char *system, float aspect, uint16_t bg, const char *dest)
+static void lb_offer(struct art *a, enum want want)
 {
-	char title[512], box[1024] = "", url[2048];
-	snprintf(title, sizeof(title), "%s", strrchr(file, '/') ? strrchr(file, '/') + 1 : file);
-	{ char *dot = strrchr(title, '.'); if (dot) *dot = 0; }
-	if (!scrape_lb_find(system, title, box, sizeof(box))) return 0;
-	snprintf(url, sizeof(url), "https://images.launchbox-app.com/%s", box);
-	return save_art(url, aspect, bg, 0, dest);
+	static const char hex[] = "0123456789ABCDEF";
+	char file[TRIES][512], url[2048], plat[128];
+	const char *list;
+	int n;
+
+	/* photos only of a medium whose make has been measured; nearly every
+	 * Commodore 64 photo is of a cassette, and the model is a cartridge */
+	if (want == WANT_LABEL && (!scraper_fit_has_shell(a->model) || !strcmp(a->model, "c64"))) return;
+	if (scrape_lb_platform(a->key[SRC_LB], plat, sizeof(plat))) return;
+	if (no_list & 1u << SRC_LB) { a->silent |= 1u << SRC_LB; return; }
+	if (!a->lb_asked) {
+		a->lb_asked = 1;
+		n = names(a);
+		for (int i = 0; i < n; i++) scrape_lb_find(a->key[SRC_LB], a->names[i], &a->lb);
+	}
+	list = want == WANT_LABEL ? a->lb.photos : want == WANT_BOX ? a->lb.boxes
+		: want == WANT_TITLE ? a->lb.titles : a->lb.plays;
+	n = scrape_lb_best(list, a->names[0], want == WANT_LABEL ? a->model : NULL, file, TRIES);
+	for (int i = 0; i < n && !a->enough && !scraper.cancel; i++) {
+		size_t k = (size_t)snprintf(url, sizeof(url), "https://images.launchbox-app.com/");
+		for (const unsigned char *p = (const unsigned char *)file[i]; *p && k + 4 < sizeof(url); p++) {
+			if (isalnum(*p) || strchr("-_.~/", *p)) url[k++] = (char)*p;
+			else { url[k++] = '%'; url[k++] = hex[*p >> 4]; url[k++] = hex[*p & 15]; }
+		}
+		url[k] = 0;
+		try_url(a, url, want, SRC_LB, want == WANT_LABEL ? FIT_PHOTO : shows_as(a, want), 0);
+	}
 }
 
 /* --------------------------------------------------------------- worker */
 
-static int art_for(const char *file, const char *system, float aspect, uint16_t bg, const char *dest)
+/* a PICO-8 cart (.p8.png) is a picture of itself: its label box, else the
+ * whole of it. No source is asked */
+static void own_picture(struct art *a)
 {
-	for (int i = 0; i < 5 && !scraper.cancel; i++) {
-		int src = scraper.priority[i], ok = 0;
-		if (src == 0) ok = ss_art(system, file, aspect, bg, dest);
-		else if (src == 1) ok = libretro_art(system, file, aspect, bg, dest);
-		else if (src == 2) ok = tgdb_art(file, system, aspect, bg, dest);
-		else if (src == 3) ok = gametdb_art(file, system, aspect, bg, dest);
-		else if (src == 4) ok = lb_art(file, system, aspect, bg, dest);
-		if (ok) return 1;
+	uint8_t *rgba = NULL;
+	struct fit_image img;
+	int iw, ih;
+
+	if (image_android_rgba(a->file, &rgba, &iw, &ih)) return;
+	img = (struct fit_image){ rgba, iw, ih };
+	if (!scraper_fit(&img, a->model, a->aspect, FIT_PHOTO, &a->px, &a->w, &a->h, &a->loss) ||
+	    !scraper_fit(&img, a->model, a->aspect, FIT_LABEL, &a->px, &a->w, &a->h, &a->loss)) {
+		a->want = WANT_LABEL; a->src = SRC_OWN; a->enough = 1;
 	}
-	return 0;
+	free(rgba);
 }
 
-static int system_supported(const char *folder, int want_ss, int want_lr, int want_tgdb, int want_gtdb, int want_lb)
+/* For each kind of picture in order, each source in the user's order offers
+ * what it has of it. 1 a sticker was written (a->want, src, loss say from
+ * what), 0 no picture, -1 stopped before the choice was made. When a source
+ * before the chosen one did not answer (a->silent) the sticker is for now
+ * only, and 2: the game has one already, which stays */
+static int art_for(struct art *a, const char *dest)
+{
+	const char *base = strrchr(a->file, '/') ? strrchr(a->file, '/') + 1 : a->file;
+	enum want w[3];
+	int n = wants(a, w), rc = 0, has = !access(dest, F_OK);
+
+	snprintf(a->stem, sizeof(a->stem), "%s", base);
+	if (has_ext(a->stem, ".p8.png")) a->stem[strlen(a->stem) - 7] = 0;
+	else { char *dot = strrchr(a->stem, '.'); if (dot) *dot = 0; }
+	if (a->kind == KIND_OWN && has_ext(base, ".p8.png")) {
+		own_picture(a);
+		n = 0;
+	}
+	for (int k = 0; k < n && !a->enough && !scraper.cancel && !(has && a->silent); k++) {
+		/* a label or box however poor beats a computer's title screen */
+		if (w[k] == WANT_TITLE && a->px) break;
+		for (int i = 0; i < 6 && !a->enough && !scraper.cancel && !(has && a->silent); i++) {
+			int src = i < 5 ? scraper.priority[i] : SRC_GAMETDB;
+			/* GameTDB's discs are smaller than the sticker: it is
+			 * asked for them after all others */
+			if ((src == SRC_GAMETDB && w[k] == WANT_LABEL) != (i == 5)) continue;
+			/* a cartridge system's title screen (neogeo) is
+			 * ScreenScraper's only */
+			if (src != SRC_SS && (w[k] == WANT_TITLE || w[k] == WANT_PLAY) &&
+			    (a->kind == KIND_LABEL || a->kind == KIND_OWN)) continue;
+			if (src == SRC_SS) ss_offer(a, w[k]);
+			else if (src == SRC_LIBRETRO) libretro_offer(a, w[k]);
+			else if (src == SRC_TGDB) tgdb_offer(a, w[k]);
+			else if (src == SRC_GAMETDB) gametdb_offer(a, w[k]);
+			else if (src == SRC_LB) lb_offer(a, w[k]);
+		}
+	}
+	/* stopped: not a second-best sticker for want of a better one */
+	if (scraper.cancel && !a->enough) rc = -1;
+	else if (has && a->silent) rc = 2;
+	else if (a->px) rc = write_label(dest, a->px, a->w, a->h, a->silent != 0);
+	free(a->px); a->px = NULL;
+	json_free(a->ss); a->ss = NULL;
+	scrape_lb_free(&a->lb);
+	return rc;
+}
+
+/* What each source is asked for: the system's own platform where the source
+ * has one, else that of the model it is on (systems.txt's '@parent'). Super
+ * Game Boy games are Game Boy games, not the SNES's. */
+static void source_keys(const char *own, const char *model, char key[5][32])
+{
+	const char *parent = strcmp(own, "sgb") ? model : "gb";
+	char plat[128];
+	int ns;
+
+	scrape_sources(own, &ns);
+	snprintf(key[SRC_SS], 32, "%.31s", scrape_ss_system(own, 0) ? own : parent);
+	snprintf(key[SRC_LIBRETRO], 32, "%.31s", ns ? own : parent);
+	snprintf(key[SRC_TGDB], 32, "%.31s", scrape_tgdb_platform(own) ? own : parent);
+	snprintf(key[SRC_GAMETDB], 32, "%.31s", model);
+	snprintf(key[SRC_LB], 32, "%.31s", !scrape_lb_platform(own, plat, sizeof(plat)) ? own : parent);
+}
+
+static int system_supported(const char key[5][32], int want_ss, int want_lr, int want_tgdb, int want_gtdb, int want_lb)
 {
 	int ns;
-	if (want_ss && SS_DEV_ID[0] && SS_DEV_PASSWORD[0] && scrape_ss_system(folder)) return 1;
-	if (want_lr) { scrape_sources(folder, &ns); if (ns > 0) return 1; }
-	if (want_tgdb && scrape_tgdb_platform(folder)) return 1;
-	if (want_gtdb && (!strcmp(folder, "gc") || !strcmp(folder, "wii") || !strcmp(folder, "nds"))) return 1;
-	if (want_lb) { char plat[128]; if (!scrape_lb_platform(folder, plat, sizeof(plat))) return 1; }
+	const char *g = key[SRC_GAMETDB];
+	if (want_ss && SS_DEV_ID[0] && SS_DEV_PASSWORD[0] && scrape_ss_system(key[SRC_SS], 0)) return 1;
+	if (want_lr) { scrape_sources(key[SRC_LIBRETRO], &ns); if (ns > 0) return 1; }
+	if (want_tgdb && scrape_tgdb_platform(key[SRC_TGDB])) return 1;
+	if (want_gtdb && (!strcmp(g, "gamecube") || !strcmp(g, "wii") || !strcmp(g, "nds"))) return 1;
+	if (want_lb) { char plat[128]; if (!scrape_lb_platform(key[SRC_LB], plat, sizeof(plat))) return 1; }
 	return 0;
 }
 
@@ -701,15 +1092,19 @@ static int system_supported(const char *folder, int want_ss, int want_lr, int wa
 struct scrape_gamecopy {
 	char name[128];
 	char file[512];
+	int ok;			/* as it was counted: art_for()'s answer */
+	unsigned silent;	/* struct art's; LATER: not even asked */
 };
+#define LATER	(1u << SRC_OWN)
 
 struct scrape_syscopy {
 	char folder[32];
 	char name[64];
+	char model[32];		/* the 3D model's id (model_of) */
+	char key[5][32];	/* what each source is asked for */
 	float aspect;
-	uint16_t bg;
 	struct scrape_gamecopy *games;
-	int ng;
+	int ng, nsilent;	/* nsilent: the games with a silent source */
 };
 
 struct scrape_plan {
@@ -724,6 +1119,41 @@ static void plan_free(struct scrape_plan *plan)
 	for (int i = 0; i < plan->nsys; i++) free(plan->sys[i].games);
 	free(plan->sys);
 	free(plan);
+}
+
+/* The system's own name (its systems.txt line's first) and its model id, as
+ * games.c has it (the name after the '@', else the first); mame's is arcade.
+ * own and model: n bytes each */
+static void model_of(const char *folder, char *own, char *model, size_t n)
+{
+	char full[600], line[512];
+	FILE *f;
+
+	snprintf(own, n, "%s", folder);
+	snprintf(model, n, "%s", folder);
+	path_of(full, sizeof(full), SYSTEMS_FILE);
+	f = fopen(full, "re");
+	if (f) {
+		while (fgets(line, sizeof(line), f)) {
+			char names[96], *at, *t, *save, *canon = NULL;
+			int hit = 0;
+			if (line[0] == '#' || sscanf(line, "%95s", names) != 1) continue;
+			at = strchr(names, '@');
+			if (at) *at++ = 0;
+			for (t = strtok_r(names, "|", &save); t; t = strtok_r(NULL, "|", &save)) {
+				if (!canon) canon = t;
+				if (!strcmp(t, folder)) hit = 1;
+			}
+			if (hit) {
+				snprintf(own, n, "%s", canon);
+				snprintf(model, n, "%s", at && *at ? at : canon);
+				break;
+			}
+		}
+		fclose(f);
+	}
+	if (!strcmp(model, "mame")) snprintf(model, n, "arcade");
+	if (!strcmp(own, "mame")) snprintf(own, n, "arcade");
 }
 
 /* the systems and games to scrape, copied off the shared lists (main
@@ -743,11 +1173,14 @@ static struct scrape_plan *plan_build(const int want[5])
 		struct scrape_syscopy *copy;
 		struct x7_system *model;
 		const struct ggame *games;
+		char own[32], id[32], key[5][32];
 		int ng = 0;
 
 		if (!sys) continue;
-		if (!scraper.all_systems && !scraper.systems[i]) continue;
-		if (!system_supported(sys->folder, want[0], want[1], want[2], want[3], want[4])) continue;
+		if (!scraper.all_systems && !scraper_chosen(sys->folder)) continue;
+		model_of(sys->folder, own, id, sizeof(id));
+		source_keys(own, id, key);
+		if (!system_supported(key, want[0], want[1], want[2], want[3], want[4])) continue;
 		games = games_list(i, &ng);
 		if (!games || ng <= 0) continue;
 		copy = &plan->sys[plan->nsys];
@@ -755,11 +1188,11 @@ static struct scrape_plan *plan_build(const int want[5])
 		if (!copy->games) { plan_free(plan); return NULL; }
 		snprintf(copy->folder, sizeof(copy->folder), "%s", sys->folder);
 		snprintf(copy->name, sizeof(copy->name), "%s", sys->name);
+		snprintf(copy->model, sizeof(copy->model), "%s", id);
+		memcpy(copy->key, key, sizeof(copy->key));
 		copy->aspect = 1.0f;
-		copy->bg = 0;
 		model = games_model(i);
 		if (model && model->media.aspect > 0) copy->aspect = model->media.aspect;
-		if (model) copy->bg = model->media.fallback;
 		for (int g = 0; g < ng; g++) {
 			snprintf(copy->games[g].name, sizeof(copy->games[g].name), "%s", games[g].name);
 			snprintf(copy->games[g].file, sizeof(copy->games[g].file), "%s", games[g].file);
@@ -797,6 +1230,55 @@ static void set_current(const char *sys, const char *game)
 	pthread_mutex_unlock(&loglock);
 }
 
+static void count(int ok, int by)
+{
+	pthread_mutex_lock(&loglock);
+	if (ok == 1) scraper.found += by;
+	else if (ok == 2) scraper.skipped += by;
+	else scraper.missing += by;
+	scraper.done += by;
+	pthread_mutex_unlock(&loglock);
+}
+
+/* a game is done; <again>: it was before, and this is instead */
+static void game_done(struct scrape_syscopy *sys, struct scrape_gamecopy *game, int again, int ok, unsigned silent)
+{
+	if (again) count(game->ok, -1);
+	sys->nsilent += (silent != 0) - (game->silent != 0);
+	/* a sticker it kept is still the one it got before */
+	if (!again || ok != 2) game->ok = ok;
+	game->silent = silent;
+	count(game->ok, 1);
+}
+
+/* what the user should know of the run, a line each: why it ended early, which
+ * sources did not answer, why one was left out */
+static void set_status(const struct scrape_plan *plan)
+{
+	char s[sizeof(scraper.status)] = "";
+	unsigned silent = no_list;
+	int n = 0;
+	size_t k = 0, from;
+#define SAY(...) do { if (k < sizeof(s)) k += (size_t)snprintf(s + k, sizeof(s) - k, __VA_ARGS__); } while (0)
+
+	for (int i = 0; i < plan->nsys; i++) {
+		n += plan->sys[i].nsilent;
+		for (int g = 0; g < plan->sys[i].ng; g++) silent |= plan->sys[i].games[g].silent;
+	}
+	if (no_room) silent &= ~(1u << SRC_LB);
+	if (no_write) SAY("Stopped, as the pictures can't be saved: %s\n", strerror(no_write));
+	from = k;
+	for (int i = 0; n && i < SRC_OWN; i++) if (silent >> i & 1) SAY("%s%s", k > from ? ", " : "No answer from ", src_name[i]);
+	if (k > from) SAY("\n");
+	if (no_room) SAY("LaunchBox: its list needs %d MB of free storage\n", SCRAPE_LB_ROOM);
+	if (n) SAY("%d of the games can get a better picture later: run it again\n", n);
+	if (ss_off) SAY("ScreenScraper: %s\n", ss_off);
+#undef SAY
+	pthread_mutex_lock(&loglock);
+	snprintf(scraper.status, sizeof(scraper.status), "%s", s);
+	pthread_mutex_unlock(&loglock);
+}
+
 static void set_running(int running)
 {
 	pthread_mutex_lock(&loglock);
@@ -810,7 +1292,8 @@ static void *worker(void *arg)
 	char root[1200], sub[1200];
 	int want[5] = {0, 0, 0, 0, 0};
 	for (int i = 0; i < 5; i++) if (scraper.priority[i] >= 0 && scraper.priority[i] < 5) want[scraper.priority[i]] = 1;
-	ss_off = 0;
+	memset(rests, 0, sizeof(rests));
+	ss_off = NULL; lr_off = 0; no_list = 0; no_room = 0; no_write = 0;
 	scraper_cache_path(root, sizeof(root), ""); scraper_mkdirs(root);
 	scraper_cache_path(sub, sizeof(sub), "dat"); scraper_mkdirs(sub);
 	scraper_cache_path(sub, sizeof(sub), "index"); scraper_mkdirs(sub);
@@ -821,20 +1304,25 @@ static void *worker(void *arg)
 	scraper.total = plan ? plan->total : 0;
 	pthread_mutex_unlock(&loglock);
 	if (!plan || !plan->total) { set_msg("Nothing to scrape"); set_running(0); plan_free(plan); return NULL; }
-	if (want[2] && !scraper.cancel) {
+	if (want[SRC_TGDB] && !scraper.cancel) {
 		set_msg("Downloading TheGamesDB index...");
-		scrape_tgdb_index(&scraper);
+		if (scrape_tgdb_index(&scraper)) no_list |= 1u << SRC_TGDB;
 	}
-	if (want[4] && !scraper.cancel) {
+	if (want[SRC_LB] && !scraper.cancel) {
 		set_msg("Downloading LaunchBox index...");
-		scrape_lb_build(&scraper);
+		int rc = scrape_lb_build(&scraper);
+		if (rc) no_list |= 1u << SRC_LB;
+		no_room = rc == -2;
 	}
-	for (int i = 0; i < plan->nsys && !scraper.cancel; i++) {
-		const struct scrape_syscopy *sys = &plan->sys[i];
+	/* all the games, then once more those a source did not answer for, if it
+	 * is back */
+	for (int again = 0; again < 2; again++) for (int i = 0; i < plan->nsys && !scraper.cancel && !no_write; i++) {
+		struct scrape_syscopy *sys = &plan->sys[i];
 		char base[600], lbase[600], key[512], dest[1400];
-		if (want[1] && !scraper.cancel) {
+		if (again && (!sys->nsilent || no_list || any_rests())) continue;
+		if (want[SRC_LIBRETRO] && !scraper.cancel) {
 			set_msg(sys->name);
-			scrape_prepare(sys->folder, &scraper);
+			scrape_prepare(sys->key[SRC_LIBRETRO], &scraper);
 		}
 		/* the games' paths are already the real ones: the folder is
 		 * mapped into its own buffer (path_of may not map in place) */
@@ -842,16 +1330,15 @@ static void *worker(void *arg)
 		path_of(base, sizeof(base), lbase);
 		snprintf(dest, sizeof(dest), "%s/media/x7", base);
 		scraper_mkdirs(dest);
-		for (int g = 0; g < sys->ng && !scraper.cancel; g++) {
-			const struct scrape_gamecopy *game = &sys->games[g];
+		for (int g = 0; g < sys->ng && !scraper.cancel && !no_write; g++) {
+			struct scrape_gamecopy *game = &sys->games[g];
 			const char *rel;
 			char file[1200];
 			int ok;
+			if (again && (!game->silent || any_rests())) continue;
 			if (strncmp(game->file, base, strlen(base)) || game->file[strlen(base)] != '/') {
 				scraper_log("%s: not under %s", game->file, base);
-				pthread_mutex_lock(&loglock);
-				scraper.done++; scraper.missing++;
-				pthread_mutex_unlock(&loglock);
+				game_done(sys, game, 0, 0, 0);
 				continue;
 			}
 			rel = game->file + strlen(base) + 1;
@@ -859,22 +1346,28 @@ static void *worker(void *arg)
 			snprintf(dest, sizeof(dest), "%s/media/x7/%s.x7l", base, key);
 			snprintf(file, sizeof(file), "%s", game->file);
 			set_current(sys->name, game->name);
-			if (scraper.only_missing && !access(dest, F_OK)) {
-				pthread_mutex_lock(&loglock);
-				scraper.skipped++; scraper.done++;
-				pthread_mutex_unlock(&loglock);
-				continue;
+			if (!again && scraper.only_missing && !access(dest, F_OK)) {
+				/* a second choice is no picture yet, but this is
+				 * not the time for a better one */
+				int second = is_second(dest), later = second && (no_list || any_rests());
+				if (!second || later) {
+					game_done(sys, game, 0, 2, later ? LATER : 0);
+					continue;
+				}
 			}
-			ok = art_for(file, sys->folder, sys->aspect, sys->bg, dest);
-			pthread_mutex_lock(&loglock);
-			if (ok) scraper.found++; else scraper.missing++;
-			scraper.done++;
-			pthread_mutex_unlock(&loglock);
-			scraper_log("%s/%s: %s", sys->folder, key, ok ? "found" : "missing");
+			struct art a = { .file = file, .model = sys->model, .key = sys->key,
+					 .aspect = sys->aspect, .kind = scrape_kind(sys->model) };
+			ok = art_for(&a, dest);
+			if (ok < 0) break;
+			game_done(sys, game, again, ok, a.silent);
+			if (ok == 1) scraper_log("%s/%s: %s from %s, loss %.2f%s", sys->folder, key, want_name[a.want],
+						 src_name[a.src], (double)a.loss, a.silent ? ", for now" : "");
+			else scraper_log("%s/%s: %s", sys->folder, key, ok ? "kept, a source did not answer" : "missing");
 		}
 	}
 	if (scraper.cancel) set_msg("Cancelled");
 	else set_msgf("Done: %d found, %d missing, %d skipped", scraper.found, scraper.missing, scraper.skipped);
+	set_status(plan);
 	{
 		struct scrape_snapshot done;
 
@@ -906,7 +1399,7 @@ void scraper_start(void)
 	pthread_mutex_lock(&loglock);
 	scraper.done = scraper.found = scraper.missing = scraper.skipped = scraper.errors = 0;
 	scraper.total = 0;
-	scraper.current[0] = 0;
+	scraper.current[0] = scraper.status[0] = 0;
 	pthread_mutex_unlock(&loglock);
 	set_msg("Starting...");
 	/* a plain mark of the build (the key itself is never logged) */

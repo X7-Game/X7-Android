@@ -163,3 +163,105 @@ done:
 	jnu_unframe(e);
 	return *px ? 0 : -1;
 }
+
+static jfieldID opt_field(JNIEnv *e, jclass c, const char *name, const char *sig)
+{
+	jfieldID f = (*e)->GetFieldID(e, c, name, sig);
+
+	return jnu_fail(e, name) ? NULL : f;
+}
+
+int image_android_rgba(const char *file, uint8_t **rgba, int *w, int *h)
+{
+	JNIEnv *e = jnu_env();
+	jclass bc, bfc, oc, cc;
+	jmethodID decode, ctor, recycle;
+	jfieldID bounds, sample, premul, pref, outw, outh, argb;
+	jobject opts, cfg, bmp = NULL;
+	jstring s;
+	AndroidBitmapInfo info;
+	void *bits = NULL;
+	uint8_t *out;
+	long big;
+	int sw, sh, n = 1;
+
+	*rgba = NULL;
+	if (!e || jnu_frame(e, 24)) return -1;
+	bc = jnu_class(e, "android/graphics/Bitmap");
+	bfc = jnu_class(e, "android/graphics/BitmapFactory");
+	oc = jnu_class(e, "android/graphics/BitmapFactory$Options");
+	cc = jnu_class(e, "android/graphics/Bitmap$Config");
+	if (!bc || !bfc || !oc || !cc) goto done;
+	decode = jnu_smethod(e, bfc, "decodeFile",
+			     "(Ljava/lang/String;Landroid/graphics/BitmapFactory$Options;)Landroid/graphics/Bitmap;");
+	ctor = jnu_method(e, oc, "<init>", "()V");
+	recycle = jnu_method(e, bc, "recycle", "()V");
+	bounds = opt_field(e, oc, "inJustDecodeBounds", "Z");
+	sample = opt_field(e, oc, "inSampleSize", "I");
+	premul = opt_field(e, oc, "inPremultiplied", "Z");
+	pref = opt_field(e, oc, "inPreferredConfig", "Landroid/graphics/Bitmap$Config;");
+	outw = opt_field(e, oc, "outWidth", "I");
+	outh = opt_field(e, oc, "outHeight", "I");
+	argb = (*e)->GetStaticFieldID(e, cc, "ARGB_8888", "Landroid/graphics/Bitmap$Config;");
+	if (jnu_fail(e, "ARGB_8888")) argb = NULL;
+	if (!decode || !ctor || !recycle || !bounds || !sample || !premul ||
+	    !pref || !outw || !outh || !argb)
+		goto done;
+	cfg = (*e)->GetStaticObjectField(e, cc, argb);
+	opts = (*e)->NewObject(e, oc, ctor);
+	s = jnu_str(e, file);
+	if (jnu_fail(e, "decode options") || !cfg || !opts || !s) goto done;
+	/* the size first: what is huge is sampled down as it is decoded */
+	(*e)->SetBooleanField(e, opts, bounds, JNI_TRUE);
+	(*e)->CallStaticObjectMethod(e, bfc, decode, s, opts);
+	if (jnu_fail(e, "decodeFile bounds")) goto done;
+	sw = (*e)->GetIntField(e, opts, outw);
+	sh = (*e)->GetIntField(e, opts, outh);
+	if (sw <= 0 || sh <= 0 || sw > 32768 || sh > 32768) goto done;
+	big = sw > sh ? sw : sh;
+	while ((big + n - 1) / n > IMAGE_RGBA_MAX) n *= 2;
+	(*e)->SetBooleanField(e, opts, bounds, JNI_FALSE);
+	(*e)->SetIntField(e, opts, sample, n);
+	(*e)->SetBooleanField(e, opts, premul, JNI_FALSE);
+	(*e)->SetObjectField(e, opts, pref, cfg);
+	bmp = (*e)->CallStaticObjectMethod(e, bfc, decode, s, opts);
+	if (jnu_fail(e, "decodeFile")) bmp = NULL;
+	if (!bmp || AndroidBitmap_getInfo(e, bmp, &info) != 0 ||
+	    (info.format != ANDROID_BITMAP_FORMAT_RGBA_8888 &&
+	     info.format != ANDROID_BITMAP_FORMAT_RGB_565) ||
+	    info.width <= 0 || info.height <= 0 ||
+	    info.width > IMAGE_RGBA_MAX || info.height > IMAGE_RGBA_MAX)
+		goto done;
+	if (AndroidBitmap_lockPixels(e, bmp, &bits) != 0) {
+		bits = NULL;
+		goto done;
+	}
+	out = malloc((size_t)info.width * info.height * 4);
+	if (!out) goto done;
+	for (int y = 0; y < (int)info.height; y++) {
+		const unsigned char *row = (const unsigned char *)bits + (size_t)y * info.stride;
+		uint8_t *p = out + (size_t)y * info.width * 4;
+
+		if (info.format == ANDROID_BITMAP_FORMAT_RGBA_8888) {
+			memcpy(p, row, (size_t)info.width * 4);
+			continue;
+		}
+		for (int x = 0; x < (int)info.width; x++, p += 4) {
+			uint16_t c = ((const uint16_t *)row)[x];
+
+			p[0] = (uint8_t)(((c >> 11) & 31) * 255 / 31);
+			p[1] = (uint8_t)(((c >> 5) & 63) * 255 / 63);
+			p[2] = (uint8_t)((c & 31) * 255 / 31);
+			p[3] = 255;
+		}
+	}
+	*w = (int)info.width;
+	*h = (int)info.height;
+	*rgba = out;
+done:
+	if (bits) AndroidBitmap_unlockPixels(e, bmp);
+	if (bmp) (*e)->CallVoidMethod(e, bmp, recycle);
+	jnu_fail(e, "image decode");
+	jnu_unframe(e);
+	return *rgba ? 0 : -1;
+}
