@@ -49,6 +49,7 @@
  * counts in Saves but has no game row. RetroArch's names always match.
  */
 #define _GNU_SOURCE
+#include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -75,8 +76,9 @@
  * numbers; 5: the card's used bytes in the header, whole save keys up
  * to STORS_KEY_MAX (a cache of 4 has keys cut at 63 bytes); 6: a list
  * item says when its path was cut (such an item is never deleted); 7: a
- * game's child-mode saves and states */
-#define CACHE_VERSION	7u
+ * game's child-mode saves and states; 8: DS saves and .bak files are no
+ * games */
+#define CACHE_VERSION	8u
 /* a file name and its NUL: a name is at most 255 bytes, so a key made
  * from one in a buffer of this size is never cut */
 #define NAME_BUF	256
@@ -445,15 +447,21 @@ static int not_a_game(const char *name)
 		"txt", "nfo", "xml", "json", "jpg", "jpeg", "png", "gif",
 		"bmp", "pdf", "htm", "html", "srm", "sav", "cfg", "ini",
 		"db", "lpl", "mcr", "mcd", "mc", "eep", "fla", "rtc",
-		"auto", "sta", NULL
+		"auto", "sta", "dsv", "dss", "bak", NULL
 	};
 	const char *dot;
 
 	if (name[0] == '.')
 		return 1;
+	/* a PICO-8 cart is a picture that is the game (games.c hidden()) */
+	if (strlen(name) > 7 && !strcasecmp(name + strlen(name) - 7, ".p8.png"))
+		return 0;
 	if (ext_in(name, v))
 		return 1;
 	dot = strrchr(name, '.');
+	if (dot && !strncasecmp(dot + 1, "ml", 2) &&
+	    isdigit((unsigned char)dot[3]) && !dot[4])
+		return 1;
 	return dot && !strncasecmp(dot + 1, "state", 5) &&
 	       !dot[6 + strspn(dot + 6, "0123456789")];
 }

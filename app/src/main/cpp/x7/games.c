@@ -9,6 +9,7 @@
  * is mame, its model the MAME cabinet called arcade.
  */
 #define _GNU_SOURCE
+#include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -116,7 +117,7 @@ static int hidden(const char *name, int md)
 		"pdf", "htm", "html", "srm", "sav", "state", "cfg", "ini",
 		"db", "lpl", "mcr", "mcd", "mc", "eep", "fla", "rtc", "auto",
 		"sta", "state0", "state1", "state2", "state3", "state4",
-		"state5", "state6", "state7", "state8", "state9", NULL,
+		"state5", "state6", "state7", "state8", "state9", "bak", NULL,
 	};
 	const char *dot = strrchr(name, '.');
 	int i;
@@ -124,6 +125,9 @@ static int hidden(const char *name, int md)
 	if (name[0] == '.')
 		return 1;
 	if (!dot)
+		return 0;
+	/* a PICO-8 cart is a picture that is the game */
+	if (strlen(name) > 7 && !strcasecmp(name + strlen(name) - 7, ".p8.png"))
 		return 0;
 	for (i = 0; skip[i]; i++)
 		if (!strcasecmp(dot + 1, skip[i]))
@@ -141,7 +145,7 @@ static int save_like(const char *name)
 {
 	static const char *const sv[] = {
 		"srm", "sav", "mcr", "mcd", "mc", "eep", "fla", "rtc",
-		"auto", "sta", NULL,
+		"auto", "sta", "dsv", "dss", NULL,
 	};
 	const char *dot = strrchr(name, '.');
 	int i;
@@ -151,6 +155,10 @@ static int save_like(const char *name)
 	for (i = 0; sv[i]; i++)
 		if (!strcasecmp(dot + 1, sv[i]))
 			return 1;
+	/* a DS state of melonDS: .ml1 ... */
+	if (!strncasecmp(dot + 1, "ml", 2) && isdigit((unsigned char)dot[3]) &&
+	    !dot[4])
+		return 1;
 	/* .state (the first save state slot), .state1, .state12 ... */
 	return !strncasecmp(dot + 1, "state", 5) &&
 	       !dot[6 + strspn(dot + 6, "0123456789")];
@@ -323,6 +331,10 @@ static void display_name(char *dst, size_t n, const char *file)
 	snprintf(buf, sizeof(buf), "%s", file);
 	if ((dot = strrchr(buf, '.')) && dot != buf)
 		*dot = 0;
+	/* "Game.p8.png": the cart's second suffix goes too */
+	len = strlen(buf);
+	if (len > 3 && !strcasecmp(buf + len - 3, ".p8"))
+		buf[len - 3] = 0;
 	len = strlen(buf);
 	while (changed) {
 		changed = 0;
@@ -637,13 +649,15 @@ static const char *alias_canon(const char *folder)
 }
 
 /* "nes|famicom|fc": the first name whose folder is in roms/, else the
- * first name; into folder (32 bytes), the first name into canon. A model
- * of another system after an '@' ("snesmsu1@snes": the same console) is
- * the canon instead */
+ * first name; into folder (32 bytes), the first name into canon. When more
+ * than one is there, the first with games: an empty "mame" may be beside the
+ * "arcade" in use. A model of another system after an '@' ("snesmsu1@snes":
+ * the same console) is the canon instead */
 static void folder_pick(const char *names, char *folder, char *canon)
 {
-	char list[96], *t, *save, full[600], path[300], *at;
+	char list[96], *t, *save, full[600], first[600], path[300], *at;
 	struct stat st;
+	int there = 0;
 
 	snprintf(list, sizeof(list), "%s", names);
 	at = strchr(list, '@');
@@ -655,7 +669,14 @@ static void folder_pick(const char *names, char *folder, char *canon)
 	for (; t; t = strtok_r(NULL, "|", &save)) {
 		snprintf(path, sizeof(path), "%s/%s", ROMS, t);
 		path_of(full, sizeof(full), path);
-		if (!stat(full, &st) && S_ISDIR(st.st_mode)) {
+		if (stat(full, &st) || !S_ISDIR(st.st_mode))
+			continue;
+		if (!there++) {
+			snprintf(folder, 32, "%.31s", t);
+			snprintf(first, sizeof(first), "%s", full);
+		} else if (scan_games(first, folder, NULL, 0, NULL, NULL) > 0) {
+			break;
+		} else if (scan_games(full, t, NULL, 0, NULL, NULL) > 0) {
 			snprintf(folder, 32, "%.31s", t);
 			break;
 		}
