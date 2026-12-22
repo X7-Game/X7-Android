@@ -1,0 +1,18 @@
+{
+  "console": "../consoles/ps3.obj",
+  "media": "../media/ps3.obj",
+  "view": [30, 26],
+  "parts": {
+    "light": {"slide": [0, 0.08, 0]}
+  },
+  "path": [
+    {"pos": [7.925, 9, 27], "rot": [-62, 0, 0]},
+    {"pos": [7.925, 7.085, 23.2], "rot": [-90, 0, 0]},
+    {"pos": [7.925, 7.085, 9.4], "rot": [-90, 0, 0]}
+  ],
+  "steps": [
+    {"time": 0.5, "media": [0, 1]},
+    {"time": 0.9, "media": [1, 2]},
+    {"time": 0.15, "open": ["light"]}
+  ]
+}

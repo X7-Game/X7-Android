@@ -1,18 +1,20 @@
 {
   "console": "../consoles/dreamcast.obj",
   "media": "../media/dreamcast.obj",
-  "view": [28, 34],
+  "view": [30, 32],
   "parts": {
-    "lid": {"hinge": {"pivot": [0, 7.35, -7.8], "axis": [1, 0, 0], "angle": -90}}
+    "lid": {"hinge": {"pivot": [0, 7.352, -9.54], "axis": [1, 0, 0], "angle": -80}},
+    "light": {"slide": [0, 0.27, 0]}
   },
   "path": [
-    {"pos": [0, 10.0, 13.5], "rot": [-30, 0, 0]},
-    {"pos": [0, 10.5, 6.0], "rot": [-90, 0, 0]},
-    {"pos": [0, 4.96, 6.0], "rot": [-90, 0, 0]}
+    {"pos": [0, 16.8, 15.8], "rot": [-75, 0, 0]},
+    {"pos": [0, 8.8, 6.6], "rot": [-90, 0, 0]},
+    {"pos": [0, 4.8, 6], "rot": [-90, 0, 0]}
   ],
   "steps": [
     {"time": 0.35, "open": ["lid"]},
-    {"time": 0.75, "media": [0, 2]},
-    {"time": 0.3, "close": ["lid"]}
+    {"time": 0.8, "media": [0, 2]},
+    {"time": 0.35, "close": ["lid"]},
+    {"time": 0.15, "open": ["light"]}
   ]
 }

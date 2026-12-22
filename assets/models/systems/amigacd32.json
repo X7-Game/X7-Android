@@ -1,0 +1,18 @@
+{
+  "console": "../consoles/amigacd32.obj",
+  "media": "../media/amigacd32.obj",
+  "view": [30, 32],
+  "parts": {
+    "lid": {"hinge": {"pivot": [-7.2, 7.08, -10.84], "axis": [1, 0, 0], "angle": -76}}
+  },
+  "path": [
+    {"pos": [-7.2, 19, 20], "rot": [-75, 0, 0]},
+    {"pos": [-7.2, 13.52, 4.1], "rot": [-90, 0, 0]},
+    {"pos": [-7.2, 5.52, 4.1], "rot": [-90, 0, 0]}
+  ],
+  "steps": [
+    {"time": 0.45, "open": ["lid"]},
+    {"time": 0.9, "media": [0, 2]},
+    {"time": 0.45, "close": ["lid"]}
+  ]
+}

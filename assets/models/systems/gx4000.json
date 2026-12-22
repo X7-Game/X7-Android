@@ -1,0 +1,19 @@
+{
+  "console": "../consoles/gx4000.obj",
+  "media": "../media/gx4000.obj",
+  "view": [30, 34],
+  "parts": {
+    "front": {"hinge": {"pivot": [0, 4.03, 1.29], "axis": [1, 0, 0], "angle": -88}},
+    "rear": {"hinge": {"pivot": [0, 4.03, -0.09], "axis": [1, 0, 0], "angle": 88}}
+  },
+  "path": [
+    {"pos": [0, 13.5, 4.5], "rot": [-14, 0, 0]},
+    {"pos": [0, 6.2, 0.6], "rot": [0, 0, 0]},
+    {"pos": [0, 2.15, 0.6], "rot": [0, 0, 0]}
+  ],
+  "steps": [
+    {"time": 0.5, "media": [0, 1]},
+    {"time": 0.15, "open": ["front", "rear"]},
+    {"time": 0.45, "media": [1, 2]}
+  ]
+}

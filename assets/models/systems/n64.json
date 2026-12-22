@@ -1,18 +1,20 @@
 {
   "console": "../consoles/n64.obj",
   "media": "../media/n64.obj",
-  "view": [28, 28],
+  "view": [28, 32],
   "parts": {
-    "flap_front": {"hinge": {"pivot": [0, 4.92, -3.03], "axis": [1, 0, 0], "angle": -90}},
-    "flap_back": {"hinge": {"pivot": [0, 4.92, -5.271], "axis": [1, 0, 0], "angle": 90}}
+    "flap_front": {"hinge": {"pivot": [0, 5.33, -2.56], "axis": [1, 0, 0], "angle": -90}},
+    "flap_back": {"hinge": {"pivot": [0, 5.33, -4.69], "axis": [1, 0, 0], "angle": 90}},
+    "power": {"slide": [0.0, 0.252, -1.071]}
   },
   "path": [
-    {"pos": [0, 15.0, -4.15], "rot": [0, 0, 0]},
-    {"pos": [0, 5.3, -4.15], "rot": [0, 0, 0]},
-    {"pos": [0, 2.6, -4.15], "rot": [0, 0, 0]}
+    {"pos": [0, 15, -3.625], "rot": [0, 0, 0]},
+    {"pos": [0, 5.5, -3.625], "rot": [0, 0, 0]},
+    {"pos": [0, 4.2, -3.625], "rot": [0, 0, 0]}
   ],
   "steps": [
-    {"time": 0.45, "media": [0, 1], "open": ["flap_front", "flap_back"]},
-    {"time": 0.6, "media": [1, 2]}
+    {"time": 0.6, "media": [0, 1], "open": ["flap_front", "flap_back"]},
+    {"time": 0.4, "media": [1, 2]},
+    {"time": 0.2, "open": ["power"]}
   ]
 }

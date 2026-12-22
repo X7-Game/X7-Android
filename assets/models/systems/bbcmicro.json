@@ -1,0 +1,19 @@
+{
+  "console": "../consoles/bbcmicro.obj",
+  "media": "../media/bbcmicro.obj",
+  "view": [-22, 24],
+  "parts": {
+    "door": {"hinge": {"pivot": [-20.95, 5.390000000000001, 6.3100000000000005], "axis": [1, 0, 0], "angle": -80}}
+  },
+  "path": [
+    {"pos": [-20.95, 9.5, 21], "rot": [-50, 180, 0]},
+    {"pos": [-20.95, 4.05, 10.5], "rot": [-90, 180, 0]},
+    {"pos": [-20.95, 4.05, -6.1], "rot": [-90, 180, 0]}
+  ],
+  "steps": [
+    {"time": 0.35, "open": ["door"]},
+    {"time": 0.5, "media": [0, 1]},
+    {"time": 0.7, "media": [1, 2]},
+    {"time": 0.35, "close": ["door"]}
+  ]
+}

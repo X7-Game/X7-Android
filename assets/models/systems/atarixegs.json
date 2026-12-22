@@ -1,0 +1,15 @@
+{
+  "console": "../consoles/atarixegs.obj",
+  "media": "../media/atarixegs.obj",
+  "view": [28, 34],
+  "parts": {},
+  "path": [
+    {"pos": [-1.173, 15, -3.573], "rot": [-14, 45, 0]},
+    {"pos": [-2.673, 9.6, -6.573], "rot": [0, 45, 0]},
+    {"pos": [-2.673, 1, -6.573], "rot": [0, 45, 0]}
+  ],
+  "steps": [
+    {"time": 0.45, "media": [0, 1]},
+    {"time": 0.6, "media": [1, 2]}
+  ]
+}

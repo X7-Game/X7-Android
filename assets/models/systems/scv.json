@@ -1,0 +1,19 @@
+{
+  "console": "../consoles/scv.obj",
+  "media": "../media/scv.obj",
+  "view": [28, 36],
+  "parts": {
+    "front": {"hinge": {"pivot": [0, 4.68, -3.4499999999999997], "axis": [1, 0, 0], "angle": -89}},
+    "rear": {"hinge": {"pivot": [0, 4.68, -5.09], "axis": [1, 0, 0], "angle": 89}}
+  },
+  "path": [
+    {"pos": [-6.64, 14.5, 0.73], "rot": [-16, 0, 0]},
+    {"pos": [-6.64, 6.4, -4.27], "rot": [0, 0, 0]},
+    {"pos": [-6.64, 1.78, -4.27], "rot": [0, 0, 0]}
+  ],
+  "steps": [
+    {"time": 0.5, "media": [0, 1]},
+    {"time": 0.15, "open": ["front", "rear"]},
+    {"time": 0.45, "media": [1, 2]}
+  ]
+}

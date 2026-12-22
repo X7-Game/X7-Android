@@ -1,0 +1,79 @@
+# X7 Game model colours: every one an exact RGB565 colour
+newmtl c_212429
+Kd 0.129412 0.141176 0.160784
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl c_292829
+Kd 0.160784 0.156863 0.160784
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl c_4A349C
+Kd 0.290196 0.203922 0.611765
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl c_63206B
+Kd 0.388235 0.125490 0.419608
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl c_8C8E94
+Kd 0.549020 0.556863 0.580392
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl c_94A6A5
+Kd 0.580392 0.650980 0.647059
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl c_9C1852
+Kd 0.611765 0.094118 0.321569
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl c_A5A69C
+Kd 0.647059 0.650980 0.611765
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl c_CE1831
+Kd 0.807843 0.094118 0.192157
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl c_EFEFE7
+Kd 0.937255 0.937255 0.905882
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl c_F7D331
+Kd 0.968627 0.827451 0.192157
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl c_FFD318
+Kd 1.000000 0.827451 0.094118
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl c_FFEB73
+Kd 1.000000 0.921569 0.450980
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+

@@ -1,0 +1,19 @@
+{
+  "console": "../consoles/neogeocd.obj",
+  "media": "../media/neogeocd.obj",
+  "view": [30, 28],
+  "parts": {
+    "drawer": {"slide": [0, 0, 13.6]}
+  },
+  "path": [
+    {"pos": [0, 17, 33.6], "rot": [-72, 0, 0]},
+    {"pos": [0, 9.2, 25.6], "rot": [-90, 0, 0]},
+    {"pos": [0, 6, 25.6], "rot": [-90, 0, 0]},
+    {"pos": [0, 6, 12], "rot": [-90, 0, 0]}
+  ],
+  "steps": [
+    {"time": 0.4, "open": ["drawer"]},
+    {"time": 0.75, "media": [0, 2]},
+    {"time": 0.5, "close": ["drawer"], "media": [2, 3]}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "console": "../consoles/macintosh.obj",
+  "media": "../media/macintosh.obj",
+  "view": [24, 14],
+  "parts": {},
+  "path": [
+    {"pos": [4.77, 15.86, 30.85], "rot": [-38, 0, 0]},
+    {"pos": [4.77, 10.86, 24.45], "rot": [-90, 0, 0]},
+    {"pos": [4.77, 10.86, 12.85], "rot": [-90, 0, 0]}
+  ],
+  "steps": [
+    {"time": 0.55, "media": [0, 1]},
+    {"time": 0.6, "media": [1, 2]}
+  ]
+}

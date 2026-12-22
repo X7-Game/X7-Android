@@ -1,0 +1,17 @@
+{
+  "console": "../consoles/switch.obj",
+  "media": "../media/switch.obj",
+  "view": [26, 28],
+  "parts": {
+    "flap": {"hinge": {"pivot": [6.365, 10.229999999999999, -0.585], "axis": [1, 0, 0], "angle": -96}}
+  },
+  "path": [
+    {"pos": [6.365, 12.1, -0.09], "rot": [0, 0, 0]},
+    {"pos": [6.365, 6.93, -0.09], "rot": [0, 0, 0]}
+  ],
+  "steps": [
+    {"time": 0.35, "open": ["flap"]},
+    {"time": 0.7, "media": [0, 1]},
+    {"time": 0.35, "close": ["flap"]}
+  ]
+}

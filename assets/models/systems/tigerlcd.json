@@ -1,0 +1,15 @@
+{
+  "console": "../consoles/tigerlcd.obj",
+  "media": "../media/tigerlcd.obj",
+  "view": [24, 16],
+  "parts": {},
+  "path": [
+    {"pos": [0, 8.68, 15], "rot": [-22, 0, 0]},
+    {"pos": [0, 3.18, 2.61], "rot": [0, 0, 0]},
+    {"pos": [0, 3.18, 1.01], "rot": [0, 0, 0]}
+  ],
+  "steps": [
+    {"time": 0.7, "media": [0, 1]},
+    {"time": 0.35, "media": [1, 2]}
+  ]
+}

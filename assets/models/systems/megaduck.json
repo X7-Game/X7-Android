@@ -1,0 +1,16 @@
+{
+  "console": "../consoles/megaduck.obj",
+  "media": "../media/megaduck.obj",
+  "view": [-150, 26],
+  "parts": {
+    "switch": {"slide": [0.45, 0, 0]}
+  },
+  "path": [
+    {"pos": [0, 18.69, -1.06], "rot": [0, 180, 0]},
+    {"pos": [0, 12.19, -1.06], "rot": [0, 180, 0]}
+  ],
+  "steps": [
+    {"time": 0.9, "media": [0, 1]},
+    {"time": 0.25, "open": ["switch"]}
+  ]
+}

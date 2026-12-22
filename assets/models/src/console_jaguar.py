@@ -1,389 +1,205 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Atari Jaguar, the 1993 console (model J8001, FCC ID EBAJ8001), black, front to +Z.
+"""Atari Jaguar (model J8001), low-poly: 24.1 x 5.9 x 25.0 cm.
 
-Real size 24.1 x 6.35 x 25.4 cm (W x H x D, Atari's published size); the
-model is 24.1 x 6.32 x 24.34 (the depth is what the photos' overlays agree
-on, see "Known differences" in the hand-in). Positions below are in the
-final model's cm, z measured from the back edge.
+Measured on five Commons photos at once: "Atari-Jaguar-Bare-HL.jpg",
+"-Bare-LL.jpg" (front right, high and low), "-Bare-LR.jpg" (front left),
+"Atari-Jaguar-Back.jpg" (from behind) and "Atari_jaguar4.jpg" (from above):
+five cameras fitted together to 99 marks, 3.4 pixels off in 960. What makes
+it a Jaguar:
+  * the middle is a CHANNEL: a level floor 12.8 cm wide between two raised
+    wings, open at the back, its front a half circle. The wings stand 1 cm
+    above it at the back and come down to it at the front
+  * a round bowl, 11 cm across, sunk into the channel's floor
+  * the cartridge's pocket behind the bowl, 11 cm wide, its back wall bowed
+  * the wings fall away to the sides and to the front, and end at the back
+    in stacks of ribs; the two outer ribs run on along the sides as rails
+  * the front bezel: a lens let into the front edge, hanging 1.4 cm over the
+    two controller ports, with the big oval power button on its back edge
 
-References (Wikimedia Commons; copies in out/reference/jaguar/, not in git):
-  Atari_jaguar4.jpg (top, nearly straight down: the plan), Atari-Jaguar-Back.jpg
-  (back, straight: heights), Atari-Jaguar-Bare-HL.jpg and Atari-Jaguar-Bare-LL.jpg
-  (front-left high and low: the seat, the pocket, the bezel; the overlays
-  were fitted on these), Atari-Jaguar-Bare-LR.jpg, Atari_Jaguar_console.jpg
-  (front-right), Atari-Jaguar-Console-Set.jpg. No straight side photo exists
-  on Commons.
-
-What makes it read as the Jaguar, ranked:
-  1. the silhouette: a low wedge, 6.3 cm high at the back (the block),
-     the hood at about 4.9 round the seat, falling to about 3 cm at the
-     front; the plan nearly square (24.1 x 24.3), the front corners
-     squeezed in
-  2. the HOOD: the broad centre of the top, its edges creases that run
-     straight back past the pocket and sweep out to the front corners; the
-     lower WINGS either side at the back carry the two ribbed FIN STACKS
-     (dark gaps, 6.2 cm high at the back edge, running down to the middle)
-  3. the RAISED BLOCK across the back between the fin stacks, 13 cm wide
-     (its sides the hood's creases): a flat plateau at 6.3 cm, the
-     highest part of the top, framing the pocket on all four sides (2.2 cm
-     of it behind the pocket, then the back bevel; 0.6 at the ends; a
-     0.5 cm border in front at 5.4). Its front border is a crisp 0.3 step
-     down to the RAMP, which climbs 0.45 from the seat's back edge (7.3 cm
-     from the back) to the step (5.9 from the back); beside the pocket the
-     block's corners fall forward along the creases as lit sloping faces
-  4. the CARTRIDGE POCKET cut into the block: an open well 11.6 cm across,
-     2.9 to 5.3 cm from the back, its floor at 3.0 cm, so 3.3 deep at the
-     back and 2.4 at the front lip. Seen from the front and above you look
-     INTO it: the back wall's inside a lit dark grey, the end walls lit
-     (the near one catches the light), the floor darker, the slot's mouth
-     (11.1 x 2.0, down to 1.3 cm, a gold connector in it) darkest. A
-     cartridge stands in it with its label and handle above the block
-  5. the CD unit's SEAT on the hood in front of the ramp: a flat disc
-     11.0 cm across, centre 13.2 from the back, at 4.6 cm, a little darker
-     than the shell; round it a narrow step (0.15 wide) only slightly
-     darker than the shell, the top round it 0.05 to 0.13 higher behind
-     and at the sides and falling away in front. It reads by its flatness
-     and edge, not an outline
-  6. the front BEZEL: a lens shape 14.4 cm across, 20.2 cm from the back to
-     the front edge, standing 0.4 proud of the hood, darker and glossier;
-     the orange power button (an oval 1.9 x 1.1, raised 0.25) on its upper
-     edge, 20.7 from the back
-  7. the two controller ports under the bezel's lower lip (2.1 x 1.0, dark
-     flush decals with a light pin bar), centred 2.2 cm either side of the
-     middle
-  8. the side rails: 0.35 cm strips along the lower sides
-
-No moving parts (the pocket has no flaps); the cartridge drops straight
-down into the pocket, label to the front (assets/models/systems/jaguar.json).
-No logos or text.
+No moving parts: the cartridge drops into the pocket, label to the front.
 """
 import math
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'tools', 'models'))
 from x7model import Model  # noqa: E402
+from x7shapes import Plane, back, even, front, level, loft, ngon, save_system, skin  # noqa: E402
 
-BODY = (66, 66, 70)          # the black plastic, lit
-WING = (58, 58, 62)          # the wings and fin stacks
-SIDE = (46, 46, 50)          # the walls
-BASE = (36, 36, 40)          # under the nose
-DISH = (66, 66, 71)          # the round dish (smooth, a touch darker)
-FIN = (24, 24, 26)           # the gaps between the fins
-DARK = (10, 10, 12)          # ports, the seam, the slot's mouth
-# the pocket, seen into from the front (Bare-HL, Console-Set): its back
-# wall's inside a lit dark grey, the side walls darker, the floor darker
-# still (it faces the light, so its colour is set lower), the mouth darkest.
-# The values are shared with the shell's so the palette stays small.
-P_BACK = (40, 40, 44)        # the back wall's inside, facing the viewer
-P_SIDE = (66, 66, 70)        # the end walls: the key light misses the one in view (= BODY)
-P_FRONT = (36, 36, 40)       # the front wall's inside, rarely seen (= BASE)
-POCKET = (24, 24, 26)        # the floor (= FIN)
-MOUTH = DARK
-GROOVE = (56, 56, 61)        # the seat's edge: a narrow step, barely darker
-GOLD = (150, 126, 60)        # the connector in the slot
-PIN = (110, 110, 116)        # inside the ports
-BUTTON = (228, 84, 40)       # the power button
-NOSE = (42, 42, 48)          # the nose's top (glossier, a touch darker than the hood)
+SHELL = (74, 73, 74)          # the charcoal shell, lifted so that it shades
+WALL = (74, 73, 74)           # the channel's walls
+BOWL = [(58, 57, 58), (66, 65, 66), (74, 73, 74), (82, 81, 82)]             # the bowl's floor, from its shaded side to its lit one
+BEZEL = (58, 57, 58)          # the bezel: darker, glossier
+RAIL = (49, 49, 49)           # the rails
+GAP = (24, 24, 24)            # between the ribs, under the shell
+SEAM = (16, 16, 16)           # seams, sockets
+POCKET = (49, 48, 49)         # inside the pocket
+BUTTON = (206, 45, 41)        # the power button
+METAL = (140, 141, 140)       # the sockets' rims
 
 m = Model('jaguar', 'console')
-
-ZB, ZF = -11.3, 10.3         # back edge, the front edge where the nose sits
-# the cartridge pocket (Atari_jaguar4: the opening 11.6 cm across near the
-# back edge; Bare-HL, Console-Set: vertical walls, the plateau behind it a
-# little deeper than the opening; its front lip lower than the plateau, so
-# from the front you see into it) and the slot's mouth in its floor (before
-# the KZ, KY stretch)
-SLOT_X, SLOT_Z0, SLOT_Z1 = 5.8, -8.5, -6.2     # the pocket's opening
-Y_POCKET = 2.8                                 # its floor
-MOUTH_X, MOUTH_Z, MOUTH_T = 5.55, -7.2, 0.97   # the slot's mouth: half width, centre, half thickness
-Y_MOUTH = 1.2                                  # the bottom of the slot (the cartridge stands on it)
-W2 = 11.7                    # the shell; the side rails stand out 0.35 more (24.1 cm overall)
-RAIL = 0.35
-
-# the CD unit's seat: a flat disc 11 cm across, a narrow step round it, the
-# top round it a millimetre or two higher at the back and sides and falling
-# away in front; it sits below the block (Atari-Jaguar-Back: seen from behind
-# it only just shows over the block; Bare-HL: the ramp climbs behind it)
-DCZ, DR, DRO, ND = 1.4, 5.5, 5.65, 16
-HD = 4.3                    # the disc's height
-
-# the raised block across the back between the fin stacks (Atari-Jaguar-Back:
-# 13.2 cm wide, its sides the hood's creases; Bare-HL, Console-Set): a flat
-# plateau at 5.85 framing the pocket on all four sides, its front edge a
-# crisp step down to the ramp that climbs to it from the seat's back edge
-ZBLOCK, ZRAMP = -5.7, -5.66
-
-# rows, back to front: z, the top's height on the middle line, the wing's
-# height, the hood's crease (its top edge, the foot on the wing), the plan's
-# squeeze at the front corners, and (optional) the crease's height when it
-# differs from the middle's (Atari_jaguar4, Back, Bare-HL, Bare-LL,
-# Console-Set: the block high at the back, the pocket's front lip, the step
-# and the ramp below it, the hood and the seat lower; before the KZ, KY
-# stretch)
-ROWS = [
-    (-11.3, 5.0, 5.7, 6.4, 6.6, 1.0),
-    (-10.6, 5.85, 6.05, 6.4, 6.6, 1.0),
-    (-8.5, 5.85, 5.45, 6.4, 6.6, 1.0),
-    (-6.2, 5.0, 5.05, 6.4, 6.6, 1.0, 5.85),       # the pocket's front lip; the block's sides stay up
-    (-5.7, 5.0, 4.96, 6.4, 6.6, 1.0, 5.45),       # the border's front edge, the block's sides falling
-    (-5.66, 4.75, 4.95, 6.4, 6.6, 1.0, 5.4),       # the step's foot: the top of the ramp
-    (-4.6, 4.5, 4.75, 6.4, 6.6, 1.0, 4.7),
-    (-2.5, 4.5, 4.3, 6.5, 7.3, 1.0, 4.6),
-    (0.0, 4.5, 3.85, 7.0, 7.9, 1.0, 4.5),
-    (2.5, 4.45, 3.55, 7.8, 8.8, 1.0, 4.45),
-    (5.0, 4.3, 3.35, 8.8, 9.8, 1.0, 4.3),
-    (8.0, 3.6, 3.05, 9.8, 10.7, 0.99),
-    (9.2, 3.1, 2.95, 10.0, 10.8, 0.96),
-    (10.3, 2.8, 2.7, 10.0, 10.8, 0.86),
-]
+FL, W, Z0, ZB = 4.85, 6.4, 0.5, -12.6                    # the channel's floor, half its width, where it turns round, the back
 
 
-def row_points(r):
-    """The row's vertices from -x to +x: (x, y, z)."""
-    z, hc, hw, ei, eo, warp = r[:6]
-    crown = 0.0 if z <= 5.0 else 0.45
-    edge = r[6] if len(r) > 6 else hc - crown       # the hood's crease (the block's side at the back)
-    hw = min(hw, edge - 0.15)
-    m1 = max(eo + 0.5, 10.4)
-    half = [(0.0, hc), (3.0, hc - crown * (3.0 / ei) ** 2), (SLOT_X, hc - crown * (SLOT_X / ei) ** 2),
-            (ei, edge), (eo, hw), (m1, hw - 0.05), (W2, hw - 0.6)]
-    pts = [(-x * warp, y, z) for x, y in reversed(half[1:])] + [(x * warp, y, z) for x, y in half]
-    return pts
+def tri(a, b, c, color, up=(0, 1, 0)):
+    """a triangle that faces the way up points"""
+    e, f = [b[i] - a[i] for i in range(3)], [c[i] - a[i] for i in range(3)]
+    n = (e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0])
+    m.tri(*((a, b, c) if sum(p * q for p, q in zip(n, up)) > 0 else (a, c, b)), color)
 
 
-GRID = [row_points(r) for r in ROWS]
-NC = len(GRID[0])
-MID = NC // 2
+def quad(a, b, c, d, color, up):
+    tri(a, b, c, color, up)
+    tri(a, c, d, color, up)
 
 
-def tri_up(a, b, c, col):
-    n1 = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2])
-    return m.tri(a, b, c, col) if n1 >= 0 else m.tri(a, c, b, col)
+def strip(p, q, color, up):
+    """a band between two rows of points; up(i): the way its i-th piece faces"""
+    for i in range(len(p) - 1):
+        quad(p[i], p[i + 1], q[i + 1], q[i], color, up(i) if callable(up) else up)
 
 
-# ------------------------------------------------------------------ the top
-top_tris = []
-for j in range(len(GRID) - 1):
-    for i in range(NC - 1):
-        a, b, c, d = GRID[j][i], GRID[j][i + 1], GRID[j + 1][i + 1], GRID[j + 1][i]
-        if abs(a[0]) <= SLOT_X + 1e-6 and abs(b[0]) <= SLOT_X + 1e-6 and a[2] == SLOT_Z0:
-            continue                               # the pocket
-        if MID - 3 <= i < MID + 3 and ZRAMP - 1e-6 <= a[2] < 8.0 - 1e-6:
-            continue                               # the disc's surround
-        wing = abs(i - MID + 0.5) > 2.5            # outside the hood's crease
-        col = WING if wing else BODY
-        if i >= MID:
-            top_tris += tri_up(a, b, c, col) + tri_up(a, c, d, col)
-        else:
-            top_tris += tri_up(a, b, d, col) + tri_up(b, c, d, col)
+# ---------------------------------------------------------------- the channel's floor, the bowl, the pocket
+N = 12
+arc = [(W * math.cos(math.pi * i / N), Z0 + W * math.sin(math.pi * i / N)) for i in range(N + 1)]
+pocket = [(-5.5, -6.35), (5.5, -6.35), (5.5, -9.4), (3.6, -9.9), (1.2, -10.1), (-1.2, -10.1), (-3.6, -9.9), (-5.5, -9.4)]
+DZ, SEG = 0.3, 18
+ring = lambda r, y: [(r * math.cos(2 * math.pi * i / SEG), y, DZ - r * math.sin(2 * math.pi * i / SEG)) for i in range(SEG)]           # noqa: E731
+f = level(m, FL)
+f.sheet([(x, -z) for x, z in [(W, ZB)] + arc + [(-W, ZB)]], [[(x, -z) for x, y, z in ring(5.5, 0)], [(x, -z) for x, z in pocket]], SHELL)
+rim, foot = ring(5.5, FL), ring(4.95, FL - 0.42)                          # a crisp lip, then a shallow bowl
+for i in range(SEG):
+    j = (i + 1) % SEG
+    quad(rim[i], rim[j], foot[j], foot[i], SHELL, (0, 1, 0))
+# its floor, in bands across the light: a 16-bit grey has too few steps to shade so flat a hollow by itself
+LX, LZ = 0.63, -0.77                                     # away from the light
+for k, (lo, hi) in enumerate(((-9, -2.3), (-2.3, 0.2), (0.2, 2.7), (2.7, 9))):
+    band = [(x, z - DZ) for x, y, z in foot]
+    for d, sign in ((lo, 1), (hi, -1)):                  # cut the outline to the band
+        out = []
+        for (xa, za), (xb, zb) in zip(band, band[1:] + band[:1]):
+            ea, eb = sign * (xa * LX + za * LZ - d), sign * (xb * LX + zb * LZ - d)
+            if ea >= 0:
+                out.append((xa, za))
+            if ea * eb < 0:
+                t = ea / (ea - eb)
+                out.append((xa + t * (xb - xa), za + t * (zb - za)))
+        band = out
+    m.polygon([(x, FL - 0.42, z + DZ) for x, z in band], BOWL[k], normal=(0, 1, 0))
+PY = 2.1                                                 # the pocket's floor
+for (xa, za), (xb, zb) in zip(pocket, pocket[1:] + pocket[:1]):
+    quad((xa, PY, za), (xb, PY, zb), (xb, FL, zb), (xa, FL, za), POCKET, (-(xa + xb), 0, -8.0 - (za + zb) / 2 if abs(xa + xb) < 10 else 0))
+f = level(m, PY)
+f.poly([(x, -z) for x, z in pocket], GAP)
+f.rect(-4.43, 7.95, 4.43, 8.85, SEAM)
+f.rect(-4.1, 8.2, 4.1, 8.6, METAL, 0.04)
 
-# ------------------------------------------------------------------ the CD seat
-# the top round it: from the groove's outer edge out to the grid (the cells
-# |x| <= 5.8 between the pocket and z = 7.5), zipped by angle round the disc
-ZS_ = [r[0] for r in ROWS]
-jA, jB = ZS_.index(ZRAMP), ZS_.index(8.0)
-cols = range(MID - 3, MID + 4)
-bound = [GRID[jA][i] for i in cols] + [GRID[jB][i] for i in cols]
-bound += [GRID[j][MID - 3] for j in range(jA + 1, jB)] + [GRID[j][MID + 3] for j in range(jA + 1, jB)]
+# ---------------------------------------------------------------- the wings: from the channel's rim out to the shell's edge
+rimy = lambda a: 4.95 + 0.5 * (1 - math.sin(a)) ** 0.8                          # noqa: E731  its height round the half circle
+half = [(x, rimy(math.pi * i / N), z) for i, (x, z) in enumerate(arc[:N // 2 + 1])]
+O = [(11.35, 3.15, 4.4), (11.35, 3.12, 6.8), (11.0, 3.0, 8.7), (9.9, 3.0, 10.15), (8.4, 2.9, 10.85), (6.98, 2.82, 11.42)]             # the edge
+E = [(6.98, 2.82, 11.42), (6.75, 3.45, 10.8), (6.4, 3.92, 10.0), (5.6, 4.22, 9.35), (4.2, 4.47, 8.78), (0, 4.74, 8.3)]                # round the bezel
+RY = lambda x: 5.95 - 0.114 * (x - 6.2) - 0.064 * (x - 6.2) ** 2     # noqa: E731  the wings' height at the back: the ribs' tops
+RD = 0.5                                                 # how deep the grooves between the ribs are
+ZR = lambda x: -11.53 + 0.473 * (x - W)                  # noqa: E731  their back ends
+ZW = lambda x: -7.3 + 0.487 * (x - W)                    # noqa: E731  ... their front ends, at the wing
+for s in (-1, 1):
+    M = lambda p: (s * p[0], p[1], p[2])                 # noqa: E731
+    T = lambda a, b, c: tri(M(a), M(b), M(c), SHELL)     # noqa: E731
+    h = half
+    r0, r1 = (W, 5.9, ZW(W)), (W, 5.87, -4.0)
+    crest = [(9.0, RY(9.0), ZW(9.0)), (9.0, 4.98, -1.0), (8.9, 4.72, 3.0), (8.35, 4.5, 6.0), (7.0, 4.42, 8.0)]             # half way down: the wing bulges
+    q0, q1, q2 = (11.0, RY(11.0), ZW(11.0)), (11.0, 3.7, -1.0), (11.0, 3.38, 4.4)
+    skin(m, [M(p) for p in [r0, r1] + h], [M(p) for p in crest + E[3:]], SHELL)
+    skin(m, [M(p) for p in crest + [E[3]]], [M(p) for p in [q0, q1, q2] + O[1:4] + [E[2], E[3]]], SHELL)
+    T(q2, O[0], O[1])
+    T(E[2], O[3], O[4]); T(E[2], O[4], E[1]); T(E[1], O[4], O[5])              # the lip beside the bezel     # noqa: E702
+    # the channel's wall
+    wall = [(W, RY(W), ZR(W)), r0, r1] + h
+    strip([M(p) for p in wall], [M((p[0], FL, p[2])) for p in wall], WALL, lambda i: (-s * (wall[i][0] + wall[i + 1][0]), 0, -max(0, wall[i][2] - Z0)))
 
+    # ------------------------------------------------------------ the ribs and the rails
+    for xa, xb, ya, yb in ((W, 9.2, 4.85, 3.6), (9.2, 11.52, 3.6, 2.5)):       # their bed, and what closes them behind
+        quad(*[M(p) for p in ((xa, RY(xa) - RD, ZR(xa)), (xb, RY(xb) - RD, ZR(xb)), (xb, RY(xb) - RD, ZW(xb)), (xa, RY(xa) - RD, ZW(xa) + 0.1))], GAP, (0, 1, 0))
+        quad(*[M(p) for p in ((xa, RY(xa), ZR(xa)), (xb, RY(xb), ZR(xb)), (xb, yb, ZR(xb)), (xa, ya, ZR(xa)))], GAP, (0, 0, -1))
+    for i in range(10):
+        x = 6.52 + i * 0.468
+        a, b = x - 0.12, x + 0.12
+        t = [(a, RY(a), ZR(a)), (b, RY(a), ZR(b)), (b, RY(a), ZW(b) + 0.06), (a, RY(a), ZW(a) + 0.06)]
+        quad(*[M(p) for p in t], SHELL, (0, 1, 0))
+        near, far = (t[2], t[1]) if s > 0 else (t[3], t[0])                    # the side that is seen
+        quad(*[M(p) for p in (far, near, (near[0], RY(near[0]) - RD, near[2]), (far[0], RY(far[0]) - RD, far[2]))], RAIL, (1, 0, 0))
+    strip([M(p) for p in (q0, q1, q2)], [M((11.52, 3.5 - 0.0536 * (p[2] + 8.85), p[2])) for p in (q0, q1, q2)], GAP, (0, 1, 0))                         # the groove beside the rails
+    quad(M((11.08, 3.9, ZR(11.1))), M((11.35, 3.8, ZR(11.3))), M((11.35, 3.13, 4.4)), M((11.08, 3.27, 4.4)), SHELL, (0, 1, 0))         # the inner rail
+    top = [(11.52, 3.5, -8.85), (12.05, 3.4, -8.85), (12.05, 2.72, 4.2), (11.52, 2.8, 4.2)]
+    quad(*[M(p) for p in top], SHELL, (0, 1, 0))                               # the outer rail
+    quad(*[M(p) for p in (top[1], top[2], (12.05, 0.9, 4.2), (12.05, 0.9, -8.85))], RAIL, (s, 0, 0))
+    quad(*[M(p) for p in (top[2], top[3], (11.52, 0.9, 4.2), (12.05, 0.9, 4.2))], RAIL, (0, 0, 1))
+    quad(*[M(p) for p in ((11.35, 0.95, 4.4), (11.52, 0.95, 4.2), (11.52, 2.8, 4.2), (11.35, 3.14, 4.4))], GAP, (0, 0, 1))
+    # the back corner's deck, the side below
+    deck = [(W, 4.85, ZB), (10.63, 2.85, -12.4), (10.63, 2.95, ZR(10.63)), (W, 4.85, ZR(W))]
+    quad(*[M(p) for p in deck], SHELL, (0, 1, 0))
+    quad(*[M(p) for p in (deck[1], deck[2], (10.63, 0.95, ZR(10.63)), (10.63, 0.95, -12.3))], RAIL, (s, 0, 0))
+    quad(*[M(p) for p in ((10.2, 1.3, -11.5), (10.2, 1.3, 6.0), (10.2, 0, 6.0), (10.2, 0, -11.5))], GAP, (s, 0, 0))
 
-def ang(p):
-    return math.atan2(p[2] - DCZ, p[0]) % (2 * math.pi)
+    # ------------------------------------------------------------ the front's wall with its seam, the undercut
+    way = lambda i: (s * (O[i][2] - O[i + 1][2]) * -1, 0, O[i][0] - O[i + 1][0])                 # noqa: E731
+    strip([M(p) for p in O], [M((p[0], 0.95, p[2])) for p in O], SHELL, way)
+    for i in range(5):
+        n = way(i)
+        l = math.hypot(n[0], n[2])
+        d = [(s * O[k][0] + n[0] / l * 0.02, O[k][2] + n[2] / l * 0.02) for k in (i, i + 1)]
+        quad((d[0][0], 2.2, d[0][1]), (d[1][0], 2.2, d[1][1]), (d[1][0], 2.1, d[1][1]), (d[0][0], 2.1, d[0][1]), SEAM, n)
+    low = [(10.45, 0, 4.4), (10.45, 0, 6.6), (10.15, 0, 8.1), (9.3, 0, 9.3), (8.0, 0, 9.95), (6.98, 0, 10.4)]
+    strip([M((p[0], 0.95, p[2])) for p in O], [M(p) for p in low], RAIL, lambda i: (way(i)[0], 0, way(i)[2]))
+    quad(M(E[0]), M(E[1]), M((6.98, 0.6, 10.8)), M((6.98, 0.95, 11.42)), SEAM, (-s, 0, 0))                           # the notch beside the bezel
 
+# ---------------------------------------------------------------- the bezel, the gap round it, the button
+by = lambda z: 4.66 - 0.33 * (z - 8.4)                   # noqa: E731  its middle
+bend = lambda x, z: by(z) - 0.2 * (0.95 * (x - 4.13) - 0.312 * (z - 8.92))      # noqa: E731  its ends, bent down
+ends = [(4.13, 8.92), (5.05, 11.72), (6.6, 11.15), (6.6, 10.8), (6.25, 10.07), (5.5, 9.48)]
+mid = [(-5.05, 11.72), (-2.6, 12.22), (0, 12.42), (2.6, 12.22), (5.05, 11.72), (4.13, 8.92), (0, 8.45), (-4.13, 8.92)]
+m.polygon([(x, by(z), z) for x, z in mid], BEZEL, normal=(0, 1, 0.33))
+for s in (-1, 1):
+    m.polygon([(s * x, bend(x, z), z) for x, z in ends], BEZEL, normal=(s * 0.2, 1, 0.3))
+    b = [(6.6, bend(6.6, 11.15), 11.15), (6.6, bend(6.6, 10.8), 10.8), (6.25, bend(6.25, 10.07), 10.07), (5.5, bend(5.5, 9.48), 9.48), (4.13, by(8.92), 8.92), (0, by(8.45), 8.45)]
+    strip([(s * x, y, z) for x, y, z in b[1:]], [(s * x, y, z) for x, y, z in E[1:]], SEAM, (0, 1, 0))
+    quad(*[(s * x, y, z) for x, y, z in (b[0], b[1], (6.6, 2.5, 10.8), (6.6, 2.5, 11.15))], SEAM, (s, 0, 0))
+    quad(*[(s * x, y, z) for x, y, z in (b[1], E[1], (6.98, 2.5, 10.8), (6.6, 2.5, 10.8))], SEAM, (0, 0, 1))
+edge = [(-6.6, 11.15), (-5.05, 11.72), (-2.6, 12.22), (0, 12.42), (2.6, 12.22), (5.05, 11.72), (6.6, 11.15)]
+strip([(x, by(z) if abs(x) < 6 else bend(6.6, z), z) for x, z in edge], [(x, 2.84 - 0.0065 * x * x, z) for x, z in edge], BEZEL,
+      lambda i: (edge[i][1] - edge[i + 1][1], 0, edge[i + 1][0] - edge[i][0]))
+g = Plane(m, (0, by(8.45) + 0.02, 8.45), (1, 0, 0), (0, 0.33, -1))
+low, high = [[g.at(a, b, h) for a, b in ngon(0, 0, rx, 10, 0.5, ry)] for rx, ry, h in ((1.2, 0.62, -0.1), (0.8, 0.36, 0.24))]
+loft(m, low, high, BUTTON)
+m.polygon(high, BUTTON, normal=(0, 1, 0.33))
+g.disc(0, -1.25, 0.2, SEAM, 0.02, seg=6)
+g.disc(0, -1.25, 0.1, BUTTON, 0.04, seg=4)
 
-bound = sorted(bound, key=ang)
+# ---------------------------------------------------------------- the ports under the bezel
+for s in (-1, 1):                                        # the lower shell's feet, beside the ports
+    M = lambda x, y, z: (s * x, y, z)                    # noqa: E731
+    quad(M(5.7, 0.4, 11.4), M(6.98, 0.55, 11.25), M(6.98, 2.5, 11.25), M(5.7, 2.6, 11.4), SHELL, (0, 0, 1))
+    quad(M(5.7, 0.4, 11.4), M(5.7, 2.6, 11.4), M(5.7, 2.6, 10.95), M(5.7, 0.4, 10.95), RAIL, (-s, 0, 0))
+    quad(M(6.5, 2.53, 11.3), M(6.98, 2.5, 11.25), M(6.98, 2.5, 10.8), M(6.5, 2.53, 10.8), SEAM, (0, 1, 0))
+f = front(m, 10.95)
+f.poly([(-6.98, 0.35), (6.98, 0.35), (6.98, 3.0), (6.7, 3.4), (-6.7, 3.4), (-6.98, 3.0)], RAIL)
+for x in (-2.1, 2.1):
+    f.rect(x - 1.15, 0.95, x + 1.15, 2.0, SEAM)
+    f.poly([(x - 0.8, 1.15), (x + 0.8, 1.15), (x + 0.95, 1.8), (x - 0.95, 1.8)], METAL, 0.04)
+    f.poly([(x - 0.68, 1.27), (x + 0.68, 1.27), (x + 0.8, 1.7), (x - 0.8, 1.7)], SEAM, 0.06)
 
-
-def surround(a):
-    """The top's height at the groove's outer edge: a millimetre or two above
-    the disc at the back and sides (the ramp starts there), below it in front,
-    where the top falls away."""
-    s = math.sin(a)
-    return HD + 0.12 + 0.07 * min(0.0, s) - 0.55 * max(0.0, min(1.0, (s - 0.3) / 0.7))
-
-
-outer = [(DRO * math.cos(2 * math.pi * k / ND), surround(2 * math.pi * k / ND), DCZ + DRO * math.sin(2 * math.pi * k / ND))
-         for k in range(ND)]
-i = j = 0
-nb = len(bound)
-while i < ND or j < nb:
-    a_r = 2 * math.pi * (i + 1) / ND if i + 1 < ND else 2 * math.pi
-    a_b = ang(bound[j + 1]) if j + 1 < nb else 2 * math.pi
-    r0, b0 = outer[i % ND], bound[j % nb]
-    if (a_r <= a_b and i < ND) or j >= nb:
-        top_tris += tri_up(r0, outer[(i + 1) % ND], b0, BODY)
-        i += 1
-    else:
-        top_tris += tri_up(r0, bound[(j + 1) % nb], b0, BODY)
-        j += 1
-# the groove (a thin step) and the flat disc
-inner = [(DR * math.cos(2 * math.pi * k / ND), HD, DCZ + DR * math.sin(2 * math.pi * k / ND)) for k in range(ND)]
-for k in range(ND):
-    k1 = (k + 1) % ND
-    top_tris += tri_up(inner[k], outer[k], outer[k1], GROOVE) + tri_up(inner[k], outer[k1], inner[k1], GROOVE)
-m.polygon(inner, DISH, normal=(0, 1, 0))
-
-
-# ------------------------------------------------------------------ the walls
-def wall(tops, normal, col):
-    """A vertical wall under a run of top points (in one vertical plane)."""
-    a, b = tops[0], tops[-1]
-    m.polygon([(a[0], 0.0, a[2])] + list(tops) + [(b[0], 0.0, b[2])], col, normal=normal)
-
-
-wall(GRID[0], (0, 0, -1), SIDE)
-wall(GRID[-1], (0, 0, 1), SIDE)
-straight = [r for r in GRID if abs(abs(r[-1][0]) - W2) < 1e-6]
-for sx, k in ((1, -1), (-1, 0)):
-    wall([r[k] for r in straight], (sx, 0, 0), SIDE)
-    for j in range(len(straight) - 1, len(GRID) - 1):         # the rounded front corners
-        p, q = GRID[j][k], GRID[j + 1][k]
-        wall([p, q], (sx * (q[2] - p[2]), 0, -sx * (q[0] - p[0])) if sx > 0 else
-             (-(q[2] - p[2]), 0, (q[0] - p[0])), SIDE)
-
-# the shell's seam round the sides and back (Bare-LL), just off the walls
-YS0, YS1 = 2.0, 2.15
-zs = straight[-1][0][2]
-for sx in (1, -1):
-    x = sx * (W2 + 0.02)
-    m.polygon([(x, YS0, ZB), (x, YS0, zs), (x, YS1, zs), (x, YS1, ZB)], DARK, normal=(sx, 0, 0))
-m.polygon([(W2, YS0, ZB - 0.02), (-W2, YS0, ZB - 0.02), (-W2, YS1, ZB - 0.02), (W2, YS1, ZB - 0.02)],
-          DARK, normal=(0, 0, -1))
-# the long rails low on the sides, from the back to past the middle (Bare-HL, Bare-LL)
-for sx in (1, -1):
-    x0, x1 = (W2, W2 + RAIL) if sx > 0 else (-W2 - RAIL, -W2)
-    m.box(x0, 0.45, ZB, x1, 1.85, 3.5, SIDE,
-          faces={'bottom': None, ('left' if sx > 0 else 'right'): None, 'top': WING})
-
-
-# ------------------------------------------------------------------ surface heights
-def surface_y(x, z):
-    best = None
-    for t in top_tris:
-        a, b, c = (m.verts[i] for i in m.tris[t][:3])
-        d = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])
-        if abs(d) < 1e-9:
-            continue
-        u = ((x - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (z - a[2])) / d
-        v = ((b[0] - a[0]) * (z - a[2]) - (x - a[0]) * (b[2] - a[2])) / d
-        if u < -1e-6 or v < -1e-6 or u + v > 1 + 1e-6:
-            continue
-        y = a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1])
-        if best is None or y > best:
-            best = y
-    return best
-
-
-# ------------------------------------------------------------------ the fins
-# dark gaps across each fin stack, from its inner edge to the outer edge
-for sx in (-1, 1):
-    for k in range(7):
-        zc = -10.9 + 0.95 * k
-        z0, z1 = zc - 0.2, zc + 0.2
-        xs = (6.75, 10.4, W2 - 0.05)
-        for xa, xb in zip(xs[:-1], xs[1:]):
-            q = [(sx * xa, z0), (sx * xb, z0), (sx * xb, z1), (sx * xa, z1)]
-            q3 = [(x, surface_y(x, z) + 0.03, z) for x, z in q]
-            tri_up(q3[0], q3[1], q3[2], FIN)
-            tri_up(q3[0], q3[2], q3[3], FIN)
-
-# ------------------------------------------------------------------ the pocket
-# an open well with vertical dark walls, its rim the top round it (higher at
-# the back, the raised back edge), its floor round the slot's mouth
-P = [(-SLOT_X, SLOT_Z1), (SLOT_X, SLOT_Z1), (SLOT_X, SLOT_Z0), (-SLOT_X, SLOT_Z0)]
-
-
-def rim_y(z):
-    return ROWS[ZS_.index(z)][1]
-
-
-for k, col in enumerate((P_FRONT, P_SIDE, P_BACK, P_SIDE)):    # walls, facing into the well
-    (xa, za), (xb, zb) = P[k], P[(k + 1) % 4]
-    cx, cz = (xa + xb) / 2, (za + zb) / 2 - (SLOT_Z0 + SLOT_Z1) / 2
-    m.polygon([(xa, Y_POCKET, za), (xb, Y_POCKET, zb), (xb, rim_y(zb), zb), (xa, rim_y(za), za)],
-              col, normal=(-cx, 0, -cz))
-MZ0, MZ1 = MOUTH_Z - MOUTH_T, MOUTH_Z + MOUTH_T
-for x0, z0, x1, z1 in ((-SLOT_X, SLOT_Z0, SLOT_X, MZ0), (-SLOT_X, MZ1, SLOT_X, SLOT_Z1),
-                       (-SLOT_X, MZ0, -MOUTH_X, MZ1), (MOUTH_X, MZ0, SLOT_X, MZ1)):
-    m.polygon([(x0, Y_POCKET, z0), (x1, Y_POCKET, z0), (x1, Y_POCKET, z1), (x0, Y_POCKET, z1)], POCKET,
-              normal=(0, 1, 0))
-M = [(-MOUTH_X, MZ1), (MOUTH_X, MZ1), (MOUTH_X, MZ0), (-MOUTH_X, MZ0)]
-for k in range(4):                    # the slot's mouth, down to the connector
-    (xa, za), (xb, zb) = M[k], M[(k + 1) % 4]
-    cx, cz = (xa + xb) / 2, (za + zb) / 2 - MOUTH_Z
-    m.polygon([(xa, Y_MOUTH, za), (xb, Y_MOUTH, zb), (xb, Y_POCKET, zb), (xa, Y_POCKET, za)], MOUTH,
-              normal=(-cx, 0, -cz))
-m.polygon([(x, Y_MOUTH, z) for x, z in M], MOUTH, normal=(0, 1, 0))
-m.decal_xz([(-4.6, MOUTH_Z - 0.3), (4.6, MOUTH_Z - 0.3), (4.6, MOUTH_Z + 0.3), (-4.6, MOUTH_Z + 0.3)], Y_MOUTH, GOLD,
-           lift=0.02)
-
-# ------------------------------------------------------------------ the nose
-# a lens across the front middle (Atari_jaguar4: 14.4 cm across, its back
-# edge arching up to the power button 2.9 cm behind the front edge, its
-# front 1.8 cm out), standing 0.4 proud of the hood
-NX, NBK, NFR = 7.2, 2.2, 1.8
-NSTEP, NY0, NYF = 0.4, 1.7, 2.2
-NK = 7
-xs = [-NX + 2 * NX * k / NK for k in range(NK + 1)]
-YN0, NSL, NCR = 3.9, 0.425, 0.3   # its top: height at the button, slope down to the front, crown
-
-
-def nose_y(x, z):
-    return YN0 - NSL * (z - (ZF - NBK)) - NCR * (x / NX) ** 2
-
-
-back = [(x, nose_y(x, ZF - NBK * (1 - (x / NX) ** 2)), ZF - NBK * (1 - (x / NX) ** 2)) for x in xs]
-root = [(x, nose_y(x, ZF), ZF) for x in xs]
-front = [(x, nose_y(x, ZF + NFR * (1 - (x / NX) ** 2)), ZF + NFR * (1 - (x / NX) ** 2)) for x in xs]
-for k in (0, NK):               # the tips: all three lines meet
-    root[k] = front[k] = back[k]
-for k in range(NK):
-    for r0, r1 in ((back, root), (root, front)):
-        a, b, c, d = r0[k], r0[k + 1], r1[k + 1], r1[k]
-        tri_up(a, b, c, NOSE)
-        tri_up(a, c, d, NOSE)
-    # the step up from the hood along the back edge
-    p, q = back[k], back[k + 1]
-    n = (q[2] - p[2], 0, -(q[0] - p[0]))
-    if n[2] > 0:
-        n = (-n[0], 0, -n[2])
-    m.polygon([(p[0], surface_y(p[0], p[2]) - 0.1, p[2]), (q[0], surface_y(q[0], q[2]) - 0.1, q[2]), q, p], DARK,
-              normal=n)
-    # the front wall down to the underside
-    p, q = front[k], front[k + 1]
-    n = (q[2] - p[2], 0, -(q[0] - p[0]))
-    if n[2] < 0:
-        n = (-n[0], 0, -n[2])
-    m.polygon([(p[0], NY0, p[2]), (q[0], NY0, q[2]), q, p], SIDE, normal=n)
-# under it: the ports' block, a flat front between the ports
-ZP = ZF + 1.5
-low = [(-6.4, ZF), (-5.5, ZF + 0.9), (-3.6, ZP), (3.6, ZP), (5.5, ZF + 0.9), (6.4, ZF)]
-m.prism(low, 0.0, NY0, BASE, bottom=False)
-for cx in (-2.2, 2.2):               # the two controller ports
-    m.decal_xy(Model.rounded_rect(cx - 1.05, 0.45, cx + 1.05, 1.4, 0.2, 1), ZP, DARK)
-    m.decal_xy([(cx - 0.75, 0.75), (cx + 0.75, 0.75), (cx + 0.75, 1.05), (cx - 0.75, 1.05)], ZP, PIN, lift=0.04)
-
-# the power button on the nose's back edge
-bz = ZF - NBK + 0.5
-by = nose_y(0.0, bz)
-oval = [(0.95 * math.cos(2 * math.pi * k / 8), bz + 0.55 * math.sin(2 * math.pi * k / 8)) for k in range(8)]
-m.prism(oval, by - 0.3, by + 0.25, BUTTON, bottom=False)
-
-# ------------------------------------------------------------------ the back
-m.polygon([(-3.9, 0.15, ZB - 0.04), (3.9, 0.15, ZB - 0.04), (3.9, 1.6, ZB - 0.04), (-3.9, 1.6, ZB - 0.04)], DARK,
-          normal=(0, 0, -1))      # the expansion connector
-for cx, r in ((-9.4, 0.55), (9.4, 0.5)):   # the power socket, the RF socket
-    pts = [(cx + r * math.cos(2 * math.pi * k / 6), 1.3 + r * math.sin(2 * math.pi * k / 6), ZB - 0.04) for k in range(6)]
-    m.polygon(pts, DARK, normal=(0, 0, -1))
-
-# Atari_jaguar4 is taken from above the front, which shortens the depth; the
-# overlays on Bare-HL and Bare-LL ask for more depth and height than it gives:
-# stretch to KZ, KY (the published size is 24.1 x 6.35 x 25.4 cm)
-KZ, KY = float(os.environ.get('JAG_KZ', '1.04')), float(os.environ.get('JAG_KY', '1.08'))
-m.verts = [(x, round(y * KY, 4), round(z * KZ, 4)) for x, y, z in m.verts]
-m._vmap = {}
+# ---------------------------------------------------------------- the back
+k = back(m, ZB + 0.2)
+k.poly([(-10.0, 0), (10.0, 0), (10.63, 0.95), (10.63, 2.85), (W, 4.85), (-W, 4.85), (-10.63, 2.85), (-10.63, 0.95)], RAIL, 0)
+k.rect(-3.6, 0.3, 3.7, 1.75, SEAM)
+k.rect(-6.1, 2.8, 6.1, 3.3, GAP)
+k.disc(8.8, 1.45, 0.55, SEAM, 0.02, seg=8)
+k.rect(-8.9, 0.8, -7.5, 2.2, METAL)
+even(m, SHELL, twins=2)
+even(m, BEZEL, RAIL)
 
 if __name__ == '__main__':
     print(m.stats())
     print(m.save())
-    print('slot: centre z %.3f, bottom y %.3f' % (MOUTH_Z * KZ, Y_MOUTH * KY))
+    print(save_system('jaguar', [28, 30], [((0, 16.0, -8.4), (0, 0, 0)), ((0, 6.5, -8.4), (0, 0, 0)), ((0, PY + 0.1, -8.4), (0, 0, 0))],
+                      steps=[{'time': 0.45, 'media': [0, 1]}, {'time': 0.65, 'media': [1, 2]}]))

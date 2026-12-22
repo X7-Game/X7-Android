@@ -1,0 +1,16 @@
+{
+  "console": "../consoles/wasm4.obj",
+  "media": "../media/wasm4.obj",
+  "view": [25, 18],
+  "parts": {
+    "light": {"slide": [0, 0, 0.14]}
+  },
+  "path": [
+    {"pos": [0, 21.2, -0.2], "rot": [0, 0, 0]},
+    {"pos": [0, 10.7, -0.2], "rot": [0, 0, 0]}
+  ],
+  "steps": [
+    {"time": 0.9, "media": [0, 1]},
+    {"time": 0.2, "open": ["light"]}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "console": "../consoles/onscripter.obj",
+  "media": "../media/onscripter.obj",
+  "view": [22, 20],
+  "parts": {
+    "tray": {"slide": [0, 0, 13.6]}
+  },
+  "path": [
+    {"pos": [21, 51.85, 23.6], "rot": [-90, 0, 0]},
+    {"pos": [21, 38.82, 23.6], "rot": [-90, 0, 0]},
+    {"pos": [21, 38.82, 10], "rot": [-90, 0, 0]}
+  ],
+  "steps": [
+    {"time": 0.5, "open": ["tray"]},
+    {"time": 0.6, "media": [0, 1]},
+    {"time": 0.5, "close": ["tray"], "media": [1, 2]}
+  ]
+}

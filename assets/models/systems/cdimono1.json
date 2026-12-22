@@ -1,0 +1,19 @@
+{
+  "console": "../consoles/cdimono1.obj",
+  "media": "../media/cdimono1.obj",
+  "view": [30, 28],
+  "parts": {
+    "drawer": {"slide": [0, 0, 13.4]}
+  },
+  "path": [
+    {"pos": [-11.95, 15.6, 32.5], "rot": [-72, 0, 0]},
+    {"pos": [-11.95, 8.8, 24.5], "rot": [-90, 0, 0]},
+    {"pos": [-11.95, 4.6, 24.5], "rot": [-90, 0, 0]},
+    {"pos": [-11.95, 4.6, 11.1], "rot": [-90, 0, 0]}
+  ],
+  "steps": [
+    {"time": 0.4, "open": ["drawer"]},
+    {"time": 0.75, "media": [0, 2]},
+    {"time": 0.5, "close": ["drawer"], "media": [2, 3]}
+  ]
+}

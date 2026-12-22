@@ -1,312 +1,195 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Microsoft Xbox, the original 2001 console (black, green jewel), lying flat, front to +Z.
+"""Microsoft Xbox, the original 2001 console, black with the green jewel,
+low-poly: 32.4 x 8.7 x 26.2 cm.
 
-The case carries no model number other than "Xbox" (none found on the
-Commons photos or in the manual), so the unit is the launch console as a
-whole: black case, green jewel, four controller ports.
+The plan is measured on Commons "Xbox-Console-Flat-Top.jpg" (28.1 pixels per
+cm); the heights come from a camera fitted to 14 points of
+"Xbox-Console-FL.jpg" (2.6 pixels off in 960); the front, the sides and the
+back from "Xbox-Console-Front.jpg", "-Side-R.jpg" and "-Back-Flat.jpg". What
+makes it the Xbox:
+  * the X: four broad flat arms from the corners to the middle. Together
+    they are one very shallow pyramid, 7.4 cm high at the corners and 8.6 in
+    the middle
+  * the round green jewel in its dish in the middle of the X
+  * between the arms at the sides the sunk ramps, covered in fins that run
+    over the edge and down the whole side
+  * the front bows a little and has a column in the middle, set back half a
+    centimetre between the two port panels, its top a small triangle in the
+    notch of the X
+  * the groove lines across the front, the disc drive's front between them
+    (the plate at the left and the left half of the column), four oval ports,
+    the round eject button in its green ring over the small power button
 
-Real size 32.4 x 10.2 x 26.4 cm (W x H x D, published); the model is
-32.48 x 9.95 x 26.58. Positions below are in cm from the middle of the plan.
-
-References (Wikimedia Commons; copies in out/reference/xbox/, not in git):
-  Xbox-Console-Flat-Top.jpg (the plan, 28.1 px/cm), Xbox-Console-Front.jpg
-  (front, 28.9 px/cm), Xbox-Console-Side-L.jpg and Xbox-Console-Side-R.jpg
-  (sides: heights, the grille), Xbox-Console-Back-Flat.jpg (back),
-  Xbox-Console-FL.jpg and Xbox-Console-FR.jpg (front-left and front-right
-  from above: the comparison views), Xbox-Console-Open-Drives.jpg (the DVD
-  drive sits behind the left half of the front, so the tray is the left part
-  of the band), DVD-ROM_for_Xbox.jpg (the disc). The front, side and back
-  photos are taken from a little above, not straight.
-
-What makes it read as the Xbox, ranked:
-  1. the silhouette: a big black box, wide and flat (32.4 x 26.4, 7.3 cm at
-     the walls), the top swelling to 9.95 round the jewel; the plan's
-     corners cut 0.8 cm
-  2. the big raised X on the top: four broad arms from the corners to the
-     middle, a little domed, standing about 0.6 above what lies between
-     them
-  3. the round green JEWEL in the middle: 6.8 cm across, glowing green, in a
-     dark dish 8.6 cm across
-  4. between the arms, sunk 0.6 below them: the two big ribbed vent ramps at
-     the sides (fins across, lighter tops, dark gaps) and the two small
-     glossy triangular notches at the front and back
-  5. the front in relief: the centre column (6.8 cm wide, x -3.4..3.4)
-     stands 0.7 cm forward of the port panels either side; its top meets the
-     front notch where the X's arms come down over the front edge; the lip
-     under the arms (y 6.2-7.3) is flush with the column and overhangs the
-     panels
-  6. the dark band across the front (y 4.8-6.2, set back with the panels):
-     its left 12.9 cm is the disc tray's front (the logo plate, over ports
-     1-2, its right end flush with the column)
-  7. in the column, the round silver eject button over the small dark grey
-     power button
-  8. the four controller ports, two on each set-back panel (centred at
-     x = +-5.7 and +-9.3, 2.4 x 1.4, dark, flush decals with a light pin bar)
-  9. the side grilles: very dark, with two rows of tall slots showing the
-     silver shield behind
-
-The disc tray is the moving part "tray" (modelled closed, a slide). It runs
-in a dark tunnel behind the band and slides 13.8 cm out to the front; its
-well (12.5 cm across) takes the 12 cm DVD label side up. How it moves and
-the disc's path are in assets/models/systems/xbox.json. No logos or text.
+The disc drive's front comes out with the tray; the disc is laid on it, label
+up, and goes in with it. The silver behind the side slots shows only from
+straight at the side, so it is left out.
 """
 import math
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'tools', 'models'))
-from x7model import Model, glow  # noqa: E402
+from x7model import Model  # noqa: E402
+from x7shapes import Plane, back, front, left, level, ngon, right, even, save_system, tri_holes  # noqa: E402
 
-BODY = (60, 60, 64)          # the black plastic, matte
-LIP = (52, 52, 56)           # the front's walls (a touch darker than the top)
-BAND = (34, 34, 38)          # the band across the front, the tray's front
-VENT = (26, 26, 28)          # the sunk vent ramps and notches, the dish
-FIN = (74, 74, 80)           # the fins' tops (they catch the light)
-STEP = BAND                  # the step walls round the X's arms
-NOTCH = (44, 44, 48)         # the notches: glossy, a touch darker than the arms
-GRILLE = (14, 14, 16)               # the side grilles: openings, much darker than the shell
-SLOT = (124, 126, 132)         # the metal shield seen through the grille
-DARK = (14, 14, 16)          # ports, seams, the tray tunnel
-PIN = SLOT                   # inside the ports
-EJECT = (178, 180, 188)      # the silver eject button
-POWER = (92, 92, 98)         # the power button
-JEWEL = glow((110, 210, 40))  # the green jewel, lit
-JEWEL_SIDE = (60, 130, 30)   # its edge
-TRAY = (40, 40, 44)          # the tray's top
-WELL = (22, 22, 26)          # the tray's well
-SPINDLE = EJECT
-
-W2, D2, C = 16.2, 13.2, 0.8  # half width, half depth, corner cut of the plan
-HE = 7.3                     # the top at the walls
-HN = 7.0                     # the notches' and the centre column's top at the wall
-HV = 8.0                     # the side wall's top under the vent, in the middle
-STEP_N, STEP_V = 0.6, 0.6    # how far the notches and vents are sunk at their apex
-
-# the band and the tray (the hole in the front)
-YB0, YB1 = 4.8, 6.2          # the band
-HX0, HX1 = -12.85, 0.15      # the hole (= the tunnel) across
-TX0, TX1 = -12.8, 0.1        # the tray's front piece
-TZB = -1.4                   # the back of the tray
-ZT = -2.0                    # the back of the tunnel
-TCX, TCZ, TR = -6.35, 5.8, 6.25   # the tray's well (closed)
-# the front's relief (Xbox-Console-FL, -Front): the centre column stands
-# forward of the port panels and the band by REC; the lip above the band
-# (under the X's arms) is flush with the column and overhangs the panels
-REC = 0.7
-ZR = D2 - REC                # the port panels' and the band's plane
-TY, TF = 5.9, 5.35           # the tray's top, the well's floor
-NT = 16
+BODY = (66, 65, 66)           # the matt black shell
+EDGE = (99, 101, 99)          # its edges, where they catch the light
+FIN = (90, 89, 90)            # the fins
+LINE = (16, 16, 16)           # grooves, openings, between the fins
+PLATE = (49, 49, 49)          # the drive's front, the ledge, the dish
+JEWEL = (123, 190, 58)
+JEWEL2 = (74, 130, 33)        # its rim
+METAL = (181, 182, 189)       # the buttons, the pins
+RING = (173, 255, 90)         # the light round the eject button
+TRAY = (58, 57, 58)
 
 m = Model('xbox', 'console')
+Y0 = 0.35                                                # the shell's lower edge
+XC, ZC, XN, ZN = 16.2, 11.75, 3.65, 13.1                 # the corners; the notch's corners
+XE, ZE = 15.6, 12.35                                     # the corners are cut
+ZV = 10.1                                                # where the arms end at the sides
+VT, NT = 6.45, 9.4                                       # the tips of the side vents (x) and of the notches (z)
+top = lambda x, z: 8.6 - 0.044 * abs(x) - 0.041 * abs(z)                       # noqa: E731
+RD, RJ = 4.17, 3.43                                      # the dish, the jewel
+YR, XR = 6.95, 15.3                                      # the ramps' outer edge
 
+# ---------------------------------------------------------------- the X
+arc = [(RD * math.cos(math.radians(a)), RD * math.sin(math.radians(a))) for a in (0, 30, 60, 90)]
+arm = [(0, NT), (XN, ZN), (XE, ZE), (XC, ZC), (XC, ZV), (VT, 0)] + arc
+for sx in (-1, 1):
+    for sz in (-1, 1):
+        for t in tri_holes(arm):
+            m.polygon([(sx * x, top(x, z), sz * z) for x, z in t], BODY, normal=(0, 1, 0))
+        for (xa, za), (xb, zb), n in (((0, NT), (XN, ZN), (-1, 0.8)), ((XC, ZV), (VT, 0), (1, -1))):           # its edges over the notches and the vents
+            m.polygon([(sx * xa, top(xa, za) - 0.62, sz * za), (sx * xb, top(xb, zb) - 0.62, sz * zb), (sx * xb, top(xb, zb), sz * zb), (sx * xa, top(xa, za), sz * za)],
+                      LINE, normal=(sx * n[0], 0, sz * n[1]))
+ring = lambda r, y, n=12: [(r * math.cos(math.radians(a * 360 / n)), y, r * math.sin(math.radians(a * 360 / n))) for a in range(n)]          # noqa: E731
+o, i0 = [(x, top(x, z), z) for x, _, z in ring(RD, 0)], ring(RJ + 0.12, 8.05)
+for k in range(12):
+    j = (k + 1) % 12
+    mx, mz = o[k][0] + o[j][0], o[k][2] + o[j][2]
+    m.polygon([o[k], o[j], i0[j], i0[k]], PLATE, normal=(-mx * 0.1, 1, -mz * 0.1))
+j0, j1 = ring(RJ + 0.12, 8.05), ring(RJ - 0.15, 8.5)
+for k in range(12):
+    j = (k + 1) % 12
+    m.polygon([j0[k], j0[j], j1[j], j1[k]], JEWEL2, normal=(j0[k][0] + j0[j][0], 1, j0[k][2] + j0[j][2]))
+m.polygon(j1, JEWEL, normal=(0, 1, 0))
 
-def hp(x, z):
-    """The X's top: highest round the jewel, 7.3 at the walls."""
-    s = max(abs(x) / W2, abs(z) / D2)
-    return 10.1 - 2.8 * s
+# ---------------------------------------------------------------- the ramps and the sides, with the fins over both
+FW, FP = 0.46, 0.955                                       # a fin's width, their pitch
+for s in (-1, 1):
+    y1 = top(VT, 0) - 0.55
+    m.polygon([(s * VT, y1, 0), (s * XR, YR, 9.2), (s * XR, YR, -9.2)], LINE, normal=(0, 1, 0))
+    w = (right if s > 0 else left)(m, s * XR)
+    w.rect(-9.7, 0.2, 9.7, YR, LINE, 0)
+    slope = lambda x: y1 + (YR - y1) * (x - VT) / (XR - VT) + 0.24             # noqa: E731
+    for k in range(-9, 10):
+        z = k * FP
+        za, zb = z - FW / 2, z + FW / 2
+        xa, xb = (VT + 0.12 + abs(v) * (XC - VT) / ZV for v in (za, zb))
+        m.polygon([(s * xa, slope(xa), za), (s * xb, slope(xb), zb), (s * (XR + 0.24), slope(XR), zb), (s * (XR + 0.24), slope(XR), za)], FIN, normal=(0, 1, 0))
+        w.rect(-s * z - FW / 2, 0.15, -s * z + FW / 2, slope(XR), FIN, 0.24)
+    for z in (-1, 1):                                    # the corner blocks
+        P = [(XE, ZE), (XC, ZC), (XC, ZV), (XR, 9.45)]
+        for (xa, za), (xb, zb), n in zip(P, P[1:], ((1, 1), (1, 0), (0.6, -1))):
+            m.polygon([(s * xa, Y0, z * za), (s * xb, Y0, z * zb), (s * xb, top(xb, zb) - (0.6 if xb == XR else 0), z * zb), (s * xa, top(xa, za), z * za)],
+                      BODY, normal=(s * n[0], 0, z * n[1]))
+    (right if s > 0 else left)(m, s * 14.9).rect(-12.4, 0, 12.4, Y0 + 0.02, LINE, 0)
 
+# ---------------------------------------------------------------- the front
+L = math.hypot(XE - XN, ZN - ZE)
+fl, fr = Plane(m, (-XE, 0, ZE), (XE - XN, 0, ZN - ZE), (0, 1, 0)), Plane(m, (XN, 0, ZN), (XE - XN, 0, ZE - ZN), (0, 1, 0))
+la = lambda x: (x + XE) * L / (XE - XN)                  # noqa: E731  a place along each
+ra = lambda x: (x - XN) * L / (XE - XN)                  # noqa: E731
+G0, G1 = 5.25, 6.6                                       # the two grooves
+XT = -12.85                                              # the drive's front starts here
+YA, YB = top(XN, ZN), top(XE, ZE)
+fl.sheet([(0, Y0), (L, Y0), (L, G0), (la(XT), G0), (la(XT), G1), (L, G1), (L, YA), (0, YB)], [], BODY)
+fr.poly([(0, Y0), (L, Y0), (L, YB), (0, YA)], BODY)
+ZK = 12.55                                               # the column
+f = front(m, ZK)
+YL = 7.6
+f.sheet([(-XN, Y0), (XN, Y0), (XN, YL), (-XN, YL), (-XN, G1), (0, G1), (0, G0), (-XN, G0)], [], BODY)
+m.polygon([(-XN, YL, ZK), (XN, YL, ZK), (0, YL + 0.04, NT)], PLATE, normal=(0, 1, 0))
+for s in (-1, 1):                                        # the panels' ends beside it
+    e = (right if s < 0 else left)(m, s * XN)
+    a0, a1 = (-ZN, -ZK) if s < 0 else (ZK, ZN)
+    for y0, y1 in ((Y0, G0), (G1, YA)) if s < 0 else ((Y0, YA),):
+        e.rect(a0, y0, a1, y1, LINE, 0)
+for y in (G0, G1):
+    fl.rect(0, y - 0.05, la(XT), y + 0.05, LINE)
+    fl.rect(la(XT), y - 0.02 if y == G1 else y - 0.1, L, y + 0.1 if y == G1 else y + 0.02, LINE)
+    fr.rect(0, y - 0.05, L, y + 0.05, LINE)
+    f.rect(-XN, y - 0.05 if y == G0 else y, XN, y + (0 if y == G0 else 0.05), LINE)
+fl.poly([(0, YB - 0.13), (L, YA - 0.13), (L, YA), (0, YB)], EDGE, 0.02)        # the lit upper edge
+fr.poly([(0, YA - 0.13), (L, YB - 0.13), (L, YB), (0, YA)], EDGE, 0.02)
+f.rect(-XN, YL - 0.1, XN, YL, EDGE)
+for q, at in ((fl, la(-9.4)), (fl, la(-5.85)), (fr, ra(5.85)), (fr, ra(9.4))):                   # the four ports
+    q.poly([(at - 0.75, 1.1), (at + 0.75, 1.1), (at + 1.2, 1.5), (at + 1.2, 2.0), (at + 0.75, 2.4), (at - 0.75, 2.4), (at - 1.2, 2.0), (at - 1.2, 1.5)], LINE)
+    q.rect(at - 0.65, 1.55, at + 0.65, 1.8, EDGE, 0.04)
+f.disc(0, 3.55, 1.0, RING, 0.02, seg=10)
+f.stud(0, 3.55, 0.78, 0.16, METAL, seg=10, base=0.03, inset=0.1)
+f.disc(0, 1.6, 0.62, LINE, 0.02, seg=8)
+f.stud(0, 1.6, 0.46, 0.12, METAL, seg=8, base=0.03, inset=0.08)
+front(m, 12.0).rect(-14.9, 0, 14.9, Y0 + 0.02, LINE, 0)
 
-def tri_up(a, b, c, col):
-    n = ((b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]),
-         (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]),
-         (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
-    return m.tri(a, b, c, col) if n[1] >= 0 else m.tri(a, c, b, col)
-
-
-def P(x, z, y=None):
-    return (x, hp(x, z) if y is None else y, z)
-
-
-# ------------------------------------------------------------------ the X
-# the plateau's boundary, by angle round the middle (one quadrant, mirrored)
-VA = 6.7        # the vent's apex, x
-VB = 9.0        # the vent's base on the side wall, +-z
-NA = 9.4        # the notch's apex, z
-NB = 3.4        # the notch's base on the front wall, +-x
-q = [(VA, 0.0), (W2, VB), (W2, D2 - C), (W2 - C, D2), (NB, D2), (0.0, NA)]
-bound = []
-for sx, sz in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
-    pts = [(sx * x, sz * z) for x, z in q]
-    if sx * sz < 0:
-        pts = pts[::-1]
-    bound += pts
-bound = sorted({(round(x, 6) + 0.0, round(z, 6) + 0.0) for x, z in bound},
-               key=lambda p: math.atan2(p[1], p[0]) % (2 * math.pi))
-
-RR, RJ = 4.3, 3.4           # the dish's rim, the jewel
-YD, YJ, YJC = 9.0, 9.7, 9.95   # the dish's floor, the jewel's edge, its crown
-ring = [(RR * math.cos(2 * math.pi * i / NT), RR * math.sin(2 * math.pi * i / NT)) for i in range(NT)]
-
-
-def ang(p):
-    return math.atan2(p[1], p[0]) % (2 * math.pi)
-
-
-# zip the ring to the boundary, by angle
-i = j = 0
-nb, nr = len(bound), len(ring)
-while i < nr or j < nb:
-    a_r = ang(ring[(i + 1) % nr]) if i + 1 < nr else 2 * math.pi
-    a_b = ang(bound[(j + 1) % nb]) if j + 1 < nb else 2 * math.pi
-    r0, b0 = ring[i % nr], bound[j % nb]
-    if (a_r <= a_b and i < nr) or j >= nb:
-        r1 = ring[(i + 1) % nr]
-        tri_up(P(*r0), P(*r1), P(*b0), BODY)
-        i += 1
-    else:
-        b1 = bound[(j + 1) % nb]
-        tri_up(P(*r0), P(*b1), P(*b0), BODY)
-        j += 1
-
-# the dish and the jewel
-for k in range(NT):
-    a0, a1 = 2 * math.pi * k / NT, 2 * math.pi * (k + 1) / NT
-    o0, o1 = ring[k], ring[(k + 1) % NT]
-    i0 = (RJ * math.cos(a0), RJ * math.sin(a0))
-    i1 = (RJ * math.cos(a1), RJ * math.sin(a1))
-    tri_up(P(*o0), P(*o1), (i1[0], YD, i1[1]), VENT)
-    tri_up(P(*o0), (i1[0], YD, i1[1]), (i0[0], YD, i0[1]), VENT)
-    m.polygon([(i0[0], YD, i0[1]), (i1[0], YD, i1[1]), (i1[0], YJ, i1[1]), (i0[0], YJ, i0[1])], JEWEL_SIDE,
-              normal=(math.cos((a0 + a1) / 2), 0, math.sin((a0 + a1) / 2)))
-    tri_up((i0[0], YJ, i0[1]), (i1[0], YJ, i1[1]), (0.0, YJC, 0.0), JEWEL)
-
-# the sunk notches (front, back) and vents (sides), and the steps down to them
-for sz in (1, -1):
-    apex_hi = P(0.0, sz * NA)
-    apex = (0.0, apex_hi[1] - STEP_N, sz * NA)
-    bl, br = (-NB, HN, sz * D2), (NB, HN, sz * D2)
-    tri_up(bl, br, apex, NOTCH)
-    for sx in (1, -1):
-        top = (sx * NB, HE, sz * D2)
-        low = (sx * NB, HN, sz * D2)
-        m.polygon([top, apex_hi, apex, low], STEP, normal=(-sx * (D2 - NA), 0, sz * NB))
-
-
-def vent_plane(sx, sz):
-    """Height of the vent face (the half towards sz) at (x, z)."""
-    A = (sx * VA, hp(VA, 0) - STEP_V, 0.0)
-    B = (sx * W2, HE, sz * VB)
-    M = (sx * W2, HV, 0.0)
-    # y = A.y + (x - A.x) * gx + z * gz
-    gx = (M[1] - A[1]) / (M[0] - A[0])
-    gz = (B[1] - M[1]) / B[2]
-    return lambda x, z: A[1] + (x - A[0]) * gx + z * gz
-
-
-NF = 6
-for sx in (1, -1):
-    A = (sx * VA, hp(VA, 0) - STEP_V, 0.0)
-    A_hi = P(sx * VA, 0.0)
-    M = (sx * W2, HV, 0.0)
-    for sz in (1, -1):
-        B = (sx * W2, HE, sz * VB)
-        tri_up(A, B, M, VENT)
-        m.polygon([A_hi, B, A], STEP, normal=(sx * VB, 0, -sz * (W2 - VA)))
-        h = vent_plane(sx, sz)
-        for k in range(NF):
-            zc = sz * (0.9 + 1.32 * k)
-            z0, z1 = zc - 0.24, zc + 0.24
-            pts = []
-            for z in (z0, z1):
-                xe = VA + (W2 - VA) * abs(z) / VB + 0.2
-                pts.append((sx * xe, z))
-            q4 = [(pts[0][0], z0), (sx * (W2 - 0.08), z0), (sx * (W2 - 0.08), z1), (pts[1][0], z1)]
-            tri_up(*[(x, h(x, z) + 0.03, z) for x, z in q4[:3]], FIN)
-            tri_up(*[(x, h(x, z) + 0.03, z) for x, z in (q4[0], q4[2], q4[3])], FIN)
-
-# ------------------------------------------------------------------ the walls
-X0 = W2 - C
-# front: the port panels and the band, set back; the centre column; the lip
-XR = W2 - (ZR - (D2 - C))   # where the set-back plane meets the cut corner
-for sx in (1, -1):
-    q = [(sx * NB, 0, ZR), (sx * XR, 0, ZR), (sx * XR, YB0, ZR), (sx * NB, YB0, ZR)]
-    m.polygon(q, LIP, normal=(0, 0, 1))                                     # port panel
-xl = -XR
-m.polygon([(xl, YB0, ZR), (HX0, YB0, ZR), (HX0, YB1, ZR), (xl, YB1, ZR)], BAND, normal=(0, 0, 1))   # left of the tray
-m.polygon([(NB, YB0, ZR), (XR, YB0, ZR), (XR, YB1, ZR), (NB, YB1, ZR)], BAND, normal=(0, 0, 1))     # right band
-# the column: its front (the tray's end passes through its band), and its sides
-m.quad((-NB, 0, D2), (NB, 0, D2), (NB, YB0, D2), (-NB, YB0, D2), LIP)
-m.quad((HX1, YB0, D2), (NB, YB0, D2), (NB, YB1, D2), (HX1, YB1, D2), BAND)
-m.quad((-NB, YB1, D2), (NB, YB1, D2), (NB, HN, D2), (-NB, HN, D2), LIP)
-m.polygon([(NB, 0, D2), (NB, 0, ZR), (NB, YB1, ZR), (NB, YB1, D2)], STEP, normal=(1, 0, 0))
-m.polygon([(-NB, 0, ZR), (-NB, 0, D2), (-NB, YB0, D2), (-NB, YB0, ZR)], STEP, normal=(-1, 0, 0))
-# the lip over the panels, flush with the column, and its underside
-for sx in (1, -1):
-    q = [(sx * NB, YB1, D2), (sx * X0, YB1, D2), (sx * X0, HE, D2), (sx * NB, HE, D2)]
-    m.polygon(q, LIP, normal=(0, 0, 1))
-# back
-m.polygon([(X0, 0, -D2), (-X0, 0, -D2), (-X0, HE, -D2), (-NB, HE, -D2), (-NB, HN, -D2), (NB, HN, -D2),
-           (NB, HE, -D2), (X0, HE, -D2)], LIP, normal=(0, 0, -1))
-# sides: the top rises under the vent
-for sx in (1, -1):
-    x = sx * W2
-    m.polygon([(x, 0, D2 - C), (x, 0, -D2 + C), (x, HE, -D2 + C), (x, HE, -VB), (x, HV, 0.0), (x, HE, VB),
-               (x, HE, D2 - C)], LIP, normal=(sx, 0, 0))
-    # the grille, with the shield showing through in two rows
-    xs = x + sx * 0.02
-    m.polygon([(xs, 0.7, 8.6), (xs, 0.7, -8.6), (xs, 6.9, -8.0), (xs, 6.9, 8.0)], GRILLE, normal=(sx, 0, 0))
-    xs = x + sx * 0.04
-    for y0, y1 in ((1.4, 3.3), (4.0, 5.9)):
-        for k in range(11):           # Side-L: two rows of tall slots, the shield silver behind
-            zc = -7.5 + 1.5 * k
-            m.polygon([(xs, y0, zc + 0.4), (xs, y0, zc - 0.4), (xs, y1, zc - 0.4), (xs, y1, zc + 0.4)], SLOT,
-                      normal=(sx, 0, 0))
-# the cut corners
-for sx in (1, -1):
-    for sz in (1, -1):
-        a, b = (sx * W2, sz * (D2 - C)), (sx * (W2 - C), sz * D2)
-        if sz > 0:            # at the front: the panels' plane below the lip, the whole cut above
-            r = (sx * XR, ZR)
-            m.polygon([(a[0], 0, a[1]), (r[0], 0, r[1]), (r[0], YB1, r[1]), (a[0], YB1, a[1])], LIP,
-                      normal=(sx, 0, sz))
-            m.polygon([(a[0], YB1, a[1]), (b[0], YB1, b[1]), (b[0], HE, b[1]), (a[0], HE, a[1])], LIP,
-                      normal=(sx, 0, sz))
-            continue
-        m.polygon([(a[0], 0, a[1]), (b[0], 0, b[1]), (b[0], HE, b[1]), (a[0], HE, a[1])], LIP,
-                  normal=(sx, 0, sz))
-
-# the tray's tunnel, behind the hole (inside faces, dark)
-m.polygon([(HX0, YB0, ZR), (-NB, YB0, ZR), (-NB, YB0, D2), (HX1, YB0, D2), (HX1, YB0, ZT), (HX0, YB0, ZT)],
-          DARK, normal=(0, 1, 0))                                                   # floor, up
-m.polygon([(HX0, YB1, ZR), (-NB, YB1, ZR), (-NB, YB1, D2), (HX1, YB1, D2), (HX1, YB1, ZT), (HX0, YB1, ZT)],
-          DARK, normal=(0, -1, 0))                                                  # ceiling, down
-m.polygon([(HX0, YB0, ZT), (HX0, YB0, ZR), (HX0, YB1, ZR), (HX0, YB1, ZT)], DARK, normal=(1, 0, 0))   # left wall
-m.polygon([(HX1, YB0, D2), (HX1, YB0, ZT), (HX1, YB1, ZT), (HX1, YB1, D2)], DARK, normal=(-1, 0, 0))  # right wall
-m.quad((HX0, YB0, ZT), (HX1, YB0, ZT), (HX1, YB1, ZT), (HX0, YB1, ZT), DARK)          # back, +z
-
-# ------------------------------------------------------------------ the front's details
-ZD = D2
-for cx in (-9.3, -5.7, 5.7, 9.3):     # controller ports, on the set-back panels
-    m.decal_xy(Model.rounded_rect(cx - 1.2, 0.8, cx + 1.2, 2.2, 0.45, 2), ZR, DARK)
-    m.decal_xy([(cx - 0.75, 1.35), (cx + 0.75, 1.35), (cx + 0.75, 1.65), (cx - 0.75, 1.65)], ZR, PIN, lift=0.04)
-m.cylinder_z(0.0, 3.1, 0.62, ZD, ZD + 0.18, EJECT, segments=10, back=False)        # eject
-m.cylinder_z(0.0, 1.2, 0.42, ZD, ZD + 0.12, POWER, segments=8, back=False)         # power
-
-# ------------------------------------------------------------------ the tray (moving part)
-ZTF = ZR - 0.6                # the back of the tray's front piece
+# ---------------------------------------------------------------- the drive: the tunnel, and the tray that comes out
+ZT0 = -1.0
+zl = lambda x: ZE + (x + XE) * (ZN - ZE) / (XE - XN)      # noqa: E731  the left panel's face
+mouth = [(XT, zl(XT)), (-XN, ZN), (-XN, ZK), (0, ZK), (0, ZT0), (XT, ZT0)]
+for y, n in ((G0, 1), (G1, -1)):
+    m.polygon([(x, y, z) for x, z in mouth], LINE, normal=(0, n, 0))
+m.polygon([(XT, G0, zl(XT)), (XT, G1, zl(XT)), (XT, G1, ZT0), (XT, G0, ZT0)], LINE, normal=(1, 0, 0))
+m.polygon([(0, G0, ZK), (0, G1, ZK), (0, G1, ZT0), (0, G0, ZT0)], LINE, normal=(-1, 0, 0))
+m.polygon([(XT, G0, ZT0), (0, G0, ZT0), (0, G1, ZT0), (XT, G1, ZT0)], LINE, normal=(0, 0, 1))
+XD, ZD = -6.42, 5.95                                     # the disc's middle, tray in
 with m.part('tray'):
-    # its front steps with the front: the logo plate in the band's plane, its
-    # right end flush with the column
-    m.prism([(TX0, ZTF), (TX1, ZTF), (TX1, D2), (-NB, D2), (-NB, ZR), (TX0, ZR)],
-            YB0 + 0.05, YB1 - 0.05, BAND, top=TRAY, bottom=False)
-    hole = [(TCX + TR * math.cos(2 * math.pi * k / NT), TCZ + TR * math.sin(2 * math.pi * k / NT)) for k in range(NT)]
-    back_hole = [hole[k % NT] for k in range(NT, NT // 2 - 1, -1)]
-    front_hole = [hole[k] for k in range(NT // 2, -1, -1)]
-    PX0, PX1 = TX0 + 0.05, TX1 - 0.05
-    m.polygon([(PX0, TY, TCZ), (PX0, TY, TZB), (PX1, TY, TZB), (PX1, TY, TCZ)] +
-              [(x, TY, z) for x, z in back_hole], TRAY, normal=(0, 1, 0))
-    m.polygon([(PX1, TY, TCZ), (PX1, TY, ZTF), (PX0, TY, ZTF), (PX0, TY, TCZ)] +
-              [(x, TY, z) for x, z in front_hole], TRAY, normal=(0, 1, 0))
-    YP0 = YB0 + 0.2
-    m.quad((PX0, YP0, TZB), (PX0, YP0, ZTF), (PX0, TY, ZTF), (PX0, TY, TZB), TRAY)        # left side
-    m.quad((PX1, YP0, ZTF), (PX1, YP0, TZB), (PX1, TY, TZB), (PX1, TY, ZTF), TRAY)        # right side
-    m.quad((PX1, YP0, TZB), (PX0, YP0, TZB), (PX0, TY, TZB), (PX1, TY, TZB), TRAY)        # back
-    for k in range(NT):       # the well: wall facing in, floor
-        (xa, za), (xb, zb) = hole[k], hole[(k + 1) % NT]
-        mx, mz = (xa + xb) / 2 - TCX, (za + zb) / 2 - TCZ
-        m.polygon([(xa, TF, za), (xb, TF, zb), (xb, TY, zb), (xa, TY, za)], WELL, normal=(-mx, 0, -mz))
-    m.polygon([(x, TF, z) for x, z in hole], WELL, normal=(0, 1, 0))
-    m.cylinder(TCX, TCZ, 0.6, TF, TF + 0.25, SPINDLE, segments=8, bottom=False)
+    b0, b1, x1 = G0 + 0.06, G1 - 0.06, -0.06
+    YT = 5.72
+    fl.rect(la(XT) + 0.06, b0, L, b1, PLATE, 0)          # the front: the plate, its end, the column's half
+    right(m, -XN).rect(-ZN, b0, -ZK, b1, LINE, 0)
+    f.rect(-XN, b0, x1, b1, PLATE, 0)
+    fl.rect(la(-11.9), 5.65, la(-6.6), 6.15, METAL, 0.02)                      # where the name stands
+    zl = lambda x: ZE + (x + XE) * (ZN - ZE) / (XE - XN)                       # noqa: E731
+    m.polygon([(XT + 0.06, b1, zl(XT)), (-XN, b1, ZN), (-XN, b1, ZK), (x1, b1, ZK), (x1, b1, 12.2), (XT + 0.06, b1, 12.2)], TRAY, normal=(0, 1, 0))
+    m.polygon([(XT + 0.06, YT, 12.2), (x1, YT, 12.2), (x1, b1, 12.2), (XT + 0.06, b1, 12.2)], TRAY, normal=(0, 0, -1))
+    m.polygon([(x1, b0, ZK), (x1, b0, 12.2), (x1, b1, 12.2), (x1, b1, ZK)], TRAY, normal=(1, 0, 0))
+    u = level(m, YT)
+    u.rect(XT + 0.25, -12.2, -0.25, 0.4, TRAY, 0)
+    u.disc(XD, -ZD, 6.15, LINE, 0.02, seg=14)
+    u.disc(XD, -ZD, 5.95, PLATE, 0.03, seg=14)
+    u.disc(XD, -ZD, 1.9, LINE, 0.045, seg=8)
+    for s in (-1, 1):
+        x = -0.25 if s > 0 else XT + 0.25
+        (right if s > 0 else left)(m, x).rect(*((-12.2, b0, 0.4, YT) if s > 0 else (-0.4, b0, 12.2, YT)), PLATE, 0)
+    m.polygon([(XT + 0.25, b0, -0.4), (-0.25, b0, -0.4), (-0.25, YT, -0.4), (XT + 0.25, YT, -0.4)], PLATE, normal=(0, 0, -1))
+
+# ---------------------------------------------------------------- the back
+bl, br = Plane(m, (XE, 0, -ZE), (XN - XE, 0, ZE - ZN), (0, 1, 0)), Plane(m, (-XN, 0, -ZN), (XN - XE, 0, ZN - ZE), (0, 1, 0))
+bl.poly([(0, Y0), (L, Y0), (L, YA), (0, YB)], BODY)
+br.poly([(0, Y0), (L, Y0), (L, YB), (0, YA)], BODY)
+k = back(m, -ZK - 0.35)
+k.rect(-XN, Y0, XN, 6.6, BODY, 0)
+k.rect(-XN, 6.6, XN, YL, PLATE, 0)
+m.polygon([(-XN, YL, -ZK - 0.35), (XN, YL, -ZK - 0.35), (0, YL + 0.04, -NT)], PLATE, normal=(0, 1, 0))
+for y in (4.0, 4.75, 5.5, 6.25):
+    bl.rect(L - 8.4, y, L, y + 0.4, LINE)
+    br.rect(0, y, 8.4, y + 0.4, LINE)
+    k.rect(-XN, y, XN, y + 0.25, LINE)
+for i in range(4):
+    bl.rect(L - 4.3, 0.75 + i * 0.75, L - 0.3, 1.15 + i * 0.75, METAL)
+bl.rect(L - 7.9, 1.2, L - 5.3, 2.8, LINE)
+k.rect(0.6, 1.2, 3.6, 2.3, LINE)
+br.rect(5.6, 1.1, 7.2, 2.7, METAL)
+br.rect(5.85, 1.4, 6.95, 2.4, LINE, 0.04)
+back(m, -12.0).rect(-14.9, 0, 14.9, Y0 + 0.02, LINE, 0)
+even(m, BODY, TRAY)
+
 
 if __name__ == '__main__':
     print(m.stats())
     print(m.save())
+    OUT, y = 13.6, YT + 0.13
+    print(save_system('xbox', [30, 28], [((XD, y + 11.0, ZD + OUT + 14.0), (-72, 0, 0)), ((XD, y + 2.5, ZD + OUT + 6.0), (-90, 0, 0)), ((XD, y, ZD + OUT + 6.0), (-90, 0, 0)),
+                                         ((XD, y, ZD + 6.0), (-90, 0, 0))],
+                      parts={'tray': {'slide': [0, 0, OUT]}},
+                      steps=[{'time': 0.4, 'open': ['tray']}, {'time': 0.75, 'media': [0, 2]}, {'time': 0.5, 'close': ['tray'], 'media': [2, 3]}]))

@@ -1,85 +1,74 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Atari Jaguar game cartridge (the standard black shell, 1993-), low-poly.
+"""Atari Jaguar game cartridge, low-poly: 10.8 x 8.84 x 1.8 cm, standing,
+label to the front.
 
-Real size 10.8 x 8.84 x 1.95 cm (W x H with the handle x thickness at most;
-measured outside size from AtariAge forum thread 347627, as no spec sheet
-gives it). The model is 10.8 x 8.8 x 1.85.
-
-References: Wikimedia Commons Atari-Jaguar-CD-Memory-Track-Cart.jpg (the
-same shell in grey; copy in out/reference/jaguar/cart.jpg), and the
-cartridge seated in the console in Atari-Jaguar-Console-Set.jpg.
-
-Standing upright: label facing +Z, connector edge at y = 0.
-
-What makes it read as a Jaguar cartridge, ranked:
-  1. the silhouette: a flat black slab 10.8 wide and 7.5 tall, with the
-     HANDLE along its top: a round bar 1.45 cm thick across nearly the whole
-     width (10.5), its ends rounded, set towards the back so a strip of the
-     slab's top shows in front of it (top at 8.8)
-  2. the wide LABEL on the front: the picture area, 10.0 x 5.4 cm (aspect
-     1.85), its top 0.5 under the slab's top, lifted off the face
-  3. the ribbed grip band under the label: dark grooves across, the part
-     that goes into the console
-  4. the back: plain, a shallow recess, slightly lighter than the grooves
-
-Insertion (the console's pocket at the back, straight down, label to +Z):
-the lower part goes in; the label's top and the handle stand above the
-shell, as on the real console (assets/models/systems/jaguar.json).
+Measured on the Commons photo "Atari-Jaguar-CD-Memory-Track-Cart.jpg" (the
+same shell) and scaled to the published size over all; 10.8 is the handle's
+length, the slab under it is narrower:
+  * the HANDLE: a round bar 1.8 cm thick, longer than the slab is wide, its
+    ends a little thicker than its middle, on a narrower neck
+  * the slab, 10.2 x 7.0 cm, with a raised frame round its sides and top
+  * in the frame the label, 9.45 x 4.42 cm, its upper corners rounded, and
+    under it a ribbed band that takes the lowest 2.1 cm
 """
 import math
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'tools', 'models'))
 from x7model import Model  # noqa: E402
+from x7shapes import back, even, front, loft  # noqa: E402
 
-SHELL = (52, 52, 56)          # the black plastic
-HANDLE = (62, 62, 66)         # the handle (it catches the light)
-RIB = (30, 30, 33)            # the grip band's grooves
-BACKREC = (42, 42, 46)        # the back's recess
-DARK = (18, 18, 20)           # the connector edge
-LABEL = (150, 40, 40)         # picture fallback: a red label
+SHELL = (66, 65, 66)
+HANDLE = (74, 73, 74)
+BAND = (49, 48, 49)           # between the ribs
+SEAM = (24, 24, 24)
+LABEL = (150, 40, 40)
 
-W2 = 5.4                      # half width (10.8)
-H = 7.5                       # the slab
-ZF, ZB = 0.85, -0.85          # 1.7 thick
-HR = 0.725                    # handle radius (1.45 thick)
-HY, HZ = H + 0.6, -0.25       # handle axis: top at 8.825
-HL = 5.25                     # handle half length
+W, H = 5.09, 6.98             # half the slab's width, its height
+ZF, ZB = 0.8, -0.8
+LW, L0, L1 = 4.72, 2.14, 6.56 # the label: half its width, bottom, top
+R = 0.34                      # its rounded corners
 
 m = Model('jaguar', 'media', shell=[SHELL, HANDLE])
 
-# ---- the slab
-m.box(-W2, 0.0, ZB, W2, H, ZF, SHELL)
+# ---- the slab: sides, top, back
+f = front(m, ZF)
+corner = [(LW - R + R * math.cos(math.radians(a)), L1 - R + R * math.sin(math.radians(a))) for a in (0, 45, 90)]
+inner = corner + [(-x, y) for x, y in corner[::-1]]                            # the label's upper edge, right to left
+f.poly([(LW, 0), (W, 0), (W, H), (LW, L1 - R)], SHELL)                         # the frame
+f.poly([(-LW, 0), (-LW, L1 - R), (-W, H), (-W, 0)], SHELL)
+f.sheet([(LW, L1 - R), (W, H), (-W, H), (-LW, L1 - R)] + inner[1:-1][::-1], [], SHELL)
+rim = [(LW, 0)] + inner + [(-LW, 0)]
+loft(m, [(x, y, ZF) for x, y in rim], [(x, y, ZF - 0.1) for x, y in rim], BAND, closed=False, inward=True)
+for s in (-1, 1):
+    m.polygon([(s * W, 0, ZF), (s * W, 0, ZB), (s * W, H, ZB), (s * W, H, ZF)], SHELL, normal=(s, 0, 0))
+    m.polygon([(s * (W + 0.02), 0, 0.05), (s * (W + 0.02), 0, -0.07), (s * (W + 0.02), H, -0.07), (s * (W + 0.02), H, 0.05)], SEAM, normal=(s, 0, 0))
+m.polygon([(-W, H, ZF), (W, H, ZF), (W, H, ZB), (-W, H, ZB)], SHELL, normal=(0, 1, 0))
+b = back(m, ZB)
+b.poly([(-W, 0), (W, 0), (W, H), (-W, H)], SHELL)
+b.rect(-4.4, 0.0, 4.4, 1.9, BAND)
+for x in (-3.9, 3.9):
+    b.disc(x, 5.9, 0.28, SEAM, seg=6)
 
-# ---- the handle: a 10-sided bar along x with bevelled ends
+# ---- the label and the ribbed band, in the frame
+m.image_xy(-LW, L0, LW, L1, ZF - 0.1, fallback=LABEL, lift=0.0, outline=[(-LW, L0), (LW, L0)] + inner)
+f = front(m, ZF - 0.1)
+f.rect(-LW, 0, LW, L0, BAND, 0)
+for k in range(7):
+    y = 0.1 + 0.293 * k
+    f.rect(-LW, y, LW, y + 0.16, SHELL)
+
+# ---- the neck and the handle
+for z, n in ((0.45, 1), (-0.45, -1)):
+    m.polygon([(-4.8, H, z), (4.8, H, z), (4.8, H + 0.5, z), (-4.8, H + 0.5, z)], SHELL, normal=(0, 0, n))
 N = 10
-ring = [(HZ + HR * math.cos(2 * math.pi * k / N), HY + HR * math.sin(2 * math.pi * k / N)) for k in range(N)]
-# the part of the bar inside the slab is never seen: keep the bar whole, its
-# lower faces sink into the slab's top
-m.extrude_yz(ring, -HL + 0.35, HL - 0.35, HANDLE, right=False, left=False)
-for sx in (-1, 1):            # the ends: a short taper to a smaller ring
-    x0, x1 = sx * (HL - 0.35), sx * HL
-    small = [(HZ + 0.6 * HR * math.cos(2 * math.pi * k / N), HY + 0.6 * HR * math.sin(2 * math.pi * k / N))
-             for k in range(N)]
-    for k in range(N):
-        (za, ya), (zb, yb) = ring[k], ring[(k + 1) % N]
-        (sa, ta), (sb, tb) = small[k], small[(k + 1) % N]
-        q = [(x0, ya, za), (x0, yb, zb), (x1, tb, sb), (x1, ta, sa)]
-        m.polygon(q if sx > 0 else q[::-1], HANDLE)
-    m.polygon([(x1, t, s) for s, t in (small if sx < 0 else small[::-1])], HANDLE, normal=(sx, 0, 0))
-
-# ---- the label: the game's picture
-m.image_xy(-5.0, 1.6, 5.0, 7.0, ZF, fallback=LABEL, lift=0.03)
-
-# ---- the grip band under the label: grooves across the front
-for k in range(4):
-    y = 0.45 + 0.3 * k
-    m.decal_xy([(-5.2, y), (5.2, y), (5.2, y + 0.12), (-5.2, y + 0.12)], ZF, RIB)
-m.decal_xy([(-5.2, 0.0), (5.2, 0.0), (5.2, 0.2), (-5.2, 0.2)], ZF, DARK)
-
-# ---- the back's recess
-m.polygon([(-4.6, 1.4, ZB - 0.02), (4.6, 1.4, ZB - 0.02), (4.6, 6.6, ZB - 0.02), (-4.6, 6.6, ZB - 0.02)], BACKREC,
-          normal=(0, 0, -1))
+ring = lambda x, r: [(x, 7.94 + r * math.sin(2 * math.pi * (i + 0.5) / N), r * math.cos(2 * math.pi * (i + 0.5) / N)) for i in range(N)]   # noqa: E731
+rings = [ring(-5.4, 0.74), ring(-5.24, 0.9), ring(0, 0.85), ring(5.24, 0.9), ring(5.4, 0.74)]
+for p, q in zip(rings, rings[1:]):
+    loft(m, p, q, HANDLE)
+m.polygon(rings[0], HANDLE, normal=(-1, 0, 0))
+m.polygon(rings[-1], HANDLE, normal=(1, 0, 0))
+even(m, SHELL, HANDLE, BAND)
 
 if __name__ == '__main__':
     print(m.stats())

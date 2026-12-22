@@ -1,0 +1,33 @@
+# X7 Game model colours: every one an exact RGB565 colour
+newmtl c_181818
+Kd 0.094118 0.094118 0.094118
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl c_424142
+Kd 0.258824 0.254902 0.258824
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl c_5A595A
+Kd 0.352941 0.349020 0.352941
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl c_CE9A39
+Kd 0.807843 0.603922 0.223529
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+# the game's picture; Kd is the colour drawn when there is none
+newmtl image
+Kd 0.905882 0.905882 0.905882
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+map_Kd image.png
+

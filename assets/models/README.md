@@ -4,7 +4,8 @@ Low-poly models of each system's console and its cartridge (or disc, card,
 disk or board) for the frontend game list. When a game is selected, its
 media moves into the console, while lids, doors and trays open and close.
 
-- `consoles/<id>.obj` + `.mtl`: the 38 consoles. Two are upright arcade
+- `consoles/<id>.obj` + `.mtl`: the 114 consoles: the 38 of X7 Game's first set, described here, and the ones
+  under "More systems". Two are upright arcade
   cabinets: `arcade` (MAME) is a two-player multi-game cabinet in the look
   of MAME's branding (indigo space, a blue planet, chrome-blue strokes, no
   logo), and `fbneo` a classic single-game one. `ports`, for games ported
@@ -17,7 +18,7 @@ media moves into the console, while lids, doors and trays open and close.
   - `vectrex` has its own vector screen (glowing lines), `virtualboy`
     stands on its bipod, and `pico` (the Japanese yellow-and-navy Sega
     Pico) is modelled open
-- `media/<id>.obj` + `.mtl`: the 38 cartridges/media. The disc systems (segacd,
+- `media/<id>.obj` + `.mtl`: the 114 cartridges/media, likewise. The disc systems (segacd,
   pcenginecd, psx) are bare discs, `fds` is a disk card, `arcade` and
   `fbneo` are the same game board (`src/media_arcade.py` writes both), and
   `ports` is a microSD card, which goes into the R36S's TF1 slot.
@@ -38,8 +39,10 @@ media moves into the console, while lids, doors and trays open and close.
 - `previews/`: renders at the frontend's 320x240 in RGB565, doubled to 640x480:
   - `console_*` and `media_*`, one per model
   - `system_*`, a four-frame insertion strip per system
-  - contact sheets: `sheet_console`, `sheet_media`, and `sheet_system_1` to `_6`
-    (`_3` and `_4` have seven systems, the others six)
+  - here they exist for the systems under "More systems" and for `megadrive`,
+    `sega32x` and `nes`, whose cartridges were redesigned. The contact sheets
+    and the settings and switcher previews below are X7 Game's and are not
+    copied here
   - `settings_*`, the settings-page models in several states, on a flat grey
     (`404040`), because glass shows the background
   - `switcher_frame`, the picture frame at 4:3, 3:2, 10:9, 16:9, 1:2 and 2:1,
@@ -50,7 +53,92 @@ Ids are the ROM folder names: nes, fds, snes, gb, gbc, gba, mastersystem,
 megadrive, gamegear, sg1000, segacd, sega32x, pcengine, pcenginecd, ngp, ngpc,
 wswan, wswanc, atari2600, atari7800, lynx, psx, neogeo, fbneo, arcade, ports,
 colecovision, intellivision, vectrex, o2em, pokemini, virtualboy, atari5200,
-pico, msx1, msx2, zxspectrum, amstradcpc.
+pico, msx1, msx2, zxspectrum, amstradcpc, and the ids under "More systems".
+
+## More systems
+
+X7-Android has 114 systems. The 38 above are X7 Game's first set; these 76 came later, 27 of them from X7 Game too
+(`pico8` and the ones TreeFrogUI has). One line each, from each script's own notes: read the script for which photos the
+model follows, what is an estimate, and what is made up because the system is a program and not a machine.
+
+| id | The console | Its script | The medium's script |
+|---|---|---|---|
+| `3do` | Panasonic FZ-1 R.E.A.L. 3DO Interactive Multiplayer (1993), front to +Z. | `console_3do.py` | `media_gamecube.py` |
+| `3ds` | Nintendo 3DS (CTR-001, 2011) in Aqua Blue, open, front to +Z. | `console_3ds.py` | `media_3ds.py` |
+| `advision` | Entex Adventure Vision (1982), front to +Z. | `console_advision.py` | `media_advision.py` |
+| `amiga600` | Commodore Amiga 500 (1987), 47 x 33 x 6.2 cm. | `console_amiga600.py` | `media_atarist.py` |
+| `amigacd32` | Amiga CD32 (Commodore, 1993), front to +Z. | `console_amigacd32.py` | `media_gamecube.py` |
+| `apple2` | Apple IIe (1983) with a Disk II on its lid, front to +Z. | `console_apple2.py` | `media_apple2.py` |
+| `arduboy` | Arduboy (2016), 5.4 x 8.6 x 0.9 cm: the size of a credit card, standing upright, screen to +Z. | `console_arduboy.py` | `media_arduboy.py` |
+| `astrocde` | Bally Professional Arcade, later Astrocade (1978), front to +Z. | `console_astrocde.py` | `media_astrocde.py` |
+| `atari800` | Atari 800 (1979), 40.6 x 31.8 cm and 15 cm high. | `console_atari800.py` | `media_atari800.py` |
+| `atarist` | Atari 1040STF (1986), 47 x 28 x 6.4 cm. | `console_atarist.py` | `media_atarist.py` |
+| `atarixegs` | Atari XE Game System (1987), front to +Z. | `console_atarixegs.py` | `media_atarixegs.py` |
+| `bbcmicro` | BBC Micro Model B (Acorn, 1981) with Acorn's own disc drive beside it, front to +Z. | `console_bbcmicro.py` | `media_bbcmicro.py` |
+| `c128` | Commodore 128 (1985) with its 1571 disk drive beside it, front to +Z. | `console_c128.py` | `media_c128.py` |
+| `c16` | Commodore 16 (1984), front to +Z. | `console_c16.py` | `media_c16.py` |
+| `c64` | Commodore 64 (1982) and VIC-20 (1980): the same "breadbin" case, so this writes consoles/c64 and consoles/vic20 and their systems/. | `console_c64.py` | `media_c64.py` |
+| `cavestory` | A Windows PC of about 1999, for five game engines: a mid tower (20 x 43 x 44 cm), a 17" monitor beside it, keyboard and mouse. | `console_cavestory.py` | `media_cavestory.py` |
+| `cdimono1` | Philips CD-i 220 (1992, the European CD-i 910), front to +Z. | `console_cdimono1.py` | `media_gamecube.py` |
+| `channelf` | Fairchild Channel F (Video Entertainment System, 1976), about 31.8 x 28 x 10.4 cm. | `console_channelf.py` | `media_channelf.py` |
+| `chip8` | RCA COSMAC VIP (1977) with a cassette recorder beside it. | `console_chip8.py` | `media_zxspectrum.py` |
+| `doom` | A 486 PC of about 1993, for Doom and Wolfenstein 3D: a mini tower (18 x 35 x 40 cm), a 14" monitor beside it and the keyboard in front. | `console_doom.py` | `media_doom.py` |
+| `dos` | IBM Personal Computer 5150 (1981): the system unit (50 x 40.6 x 14.2 cm) with the 5151 monitor on it and the keyboard in front. | `console_dos.py` | `media_dos.py` |
+| `dragon` | Dragon 32 (1982), front to +Z. | `console_dragon.py` | `media_dragon.py` |
+| `dreamcast` | Sega Dreamcast (HKT-3020, 1998-99), white, 19.0 x 7.55 x 19.55 cm. | `console_dreamcast.py` | `media_gamecube.py` |
+| `easyrpg` | A Windows PC of about 1999, for five game engines: a mid tower (20 x 43 x 44 cm), a 17" monitor beside it, keyboard and mouse. | `console_cavestory.py` | `media_cavestory.py` |
+| `enterprise` | Enterprise 64 (1985) with a cassette recorder beside it. | `console_enterprise.py` | `media_enterprise.py` |
+| `gamecube` | Nintendo GameCube (DOL-001, 2001), indigo, 15.0 x 11.0 x 15.0 cm and the handle behind it. | `console_gamecube.py` | `media_gamecube.py` |
+| `gw` | Nintendo Game & Watch, Wide Screen series (Fire, 1981), 11.2 x 6.7 x 1.3 cm, standing on its wire stand. | `console_gw.py` | `media_gw.py` |
+| `gx4000` | Amstrad GX4000 (1990), front to +Z. | `console_gx4000.py` | `media_gx4000.py` |
+| `j2me` | Sony Ericsson K750i (2005), a phone of the Java games' time, 4.6 x 10.0 x 2.05 cm, standing upright, screen to +Z. | `console_j2me.py` | `media_j2me.py` |
+| `jaguar` | Atari Jaguar (model J8001): 24.1 x 5.9 x 25.0 cm. | `console_jaguar.py` | `media_jaguar.py` |
+| `lowresnx` | LowRes NX, 17.4 x 12.6 x 2.6 cm, standing upright, screen to +Z. | `console_lowresnx.py` | `media_lowresnx.py` |
+| `macintosh` | Apple Macintosh (1984, the 128K and 512K case), front to +Z. | `console_macintosh.py` | `media_macintosh.py` |
+| `megaduck` | Mega Duck / Cougar Boy (1993), standing upright, front to +Z. | `console_megaduck.py` | `media_megaduck.py` |
+| `mv` | Milton Bradley Microvision (1979), standing upright, front to +Z. | `console_mv.py` | `media_mv.py` |
+| `n64` | Nintendo 64 (NUS-001), charcoal, 26 x 18.6 x 7.2 cm. | `console_n64.py` | `media_n64.py` |
+| `nds` | Nintendo DS, the original model (NTR-001, 2004) in silver, open; 14.9 x 8.5 x 2.9 cm closed (Nintendo's own figures). | `console_nds.py` | `media_nds.py` |
+| `neogeocd` | Neo Geo CD, the first one, with the front tray (SNK, 1994), front to +Z. | `console_neogeocd.py` | `media_gamecube.py` |
+| `onscripter` | A Windows PC of about 1999, for five game engines: a mid tower (20 x 43 x 44 cm), a 17" monitor beside it, keyboard and mouse. | `console_cavestory.py` | `media_cavestory.py` |
+| `openbor` | Four-player beat 'em up cabinet for OpenBOR, 100 x 178 x 87 cm. | `console_openbor.py` | `media_arcade.py` |
+| `palm` | Palm m505 / m515 (2001), 7.9 x 11.4 x 1.27 cm, standing upright with the screen to +Z. The m515 is the Palm that the emulator copies. | `console_palm.py` | `media_palm.py` |
+| `pc88` | NEC PC-8801mkIISR (1985): the computer (39.8 x 34.3 x 12.6 cm) with its keyboard in front of it. | `console_pc88.py` | `media_dos.py` |
+| `pc98` | NEC PC-9801VM (1985): the computer (39.8 x 33.5 x 15 cm) with its keyboard (46 x 18 x 3.5 cm) in front of it. | `console_pc98.py` | `media_pc98.py` |
+| `pcfx` | NEC PC-FX (1994), 13.2 x 24.7 x 24.4 cm: the console that stands up like a tower PC. | `console_pcfx.py` | `media_pcenginecd.py` |
+| `pico8` | PICO-8 console: a home console for the fantasy console's cartridges. | `console_pico8.py` | `media_pico8.py` |
+| `piece` | Aquaplus P/ECE (PME-001, 2001), standing upright with the screen to +Z. | `console_piece.py` | `media_piece.py` |
+| `pocketstation` | Sony PS one (2000) with a PocketStation in memory card slot 2; the PS one is 19.3 x 14.4 x 3.8 cm. | `console_pocketstation.py` | `media_pocketstation.py` |
+| `ps2` | Sony PlayStation 2 "slim" (SCPH-70001, 2004), black, lying flat: 23.0 x 2.8 x 15.2 cm. | `console_ps2.py` | `media_gamecube.py` |
+| `ps3` | PlayStation 3 (CECHA01, 2006, the first 60 GB one), piano black, lying flat, front to +Z. | `console_ps3.py` | `media_gamecube.py` |
+| `psp` | Sony PlayStation Portable (PSP-1000, piano black), 17.0 x 7.3 x 2.3 cm, standing upright on its long edge, screen to +Z. | `console_psp.py` | `media_psp.py` |
+| `psvita` | PlayStation Vita (PCH-1000, 2011) in crystal black, standing upright, front to +Z. | `console_psvita.py` | `media_psvita.py` |
+| `puzzlescript` | A Windows PC of about 1999, for five game engines: a mid tower (20 x 43 x 44 cm), a 17" monitor beside it, keyboard and mouse. | `console_cavestory.py` | `media_cavestory.py` |
+| `saturn` | Sega Saturn, the black Western model 1 (MK-80000): 26.0 x 8.3 x 23.0 cm. | `console_saturn.py` | `media_gamecube.py` |
+| `scummvm` | A multimedia PC of about 1995, for ScummVM: the desktop case (42 x 36 x 11 cm), the monitor with its two loudspeakers, keyboard, mouse. | `console_scummvm.py` | `media_pcenginecd.py` |
+| `scv` | Epoch Super Cassette Vision (1984), front to +Z. | `console_scv.py` | `media_scv.py` |
+| `solarus` | A Windows PC of about 1999, for five game engines: a mid tower (20 x 43 x 44 cm), a 17" monitor beside it, keyboard and mouse. | `console_cavestory.py` | `media_cavestory.py` |
+| `supergrafx` | NEC PC Engine SuperGrafx (PI-TG4, 1989). | `console_supergrafx.py` | `media_supergrafx.py` |
+| `supervision` | Watara Supervision (1992), the first model with the bending neck: 11.7 cm wide, the control half 8.8 cm long, the screen half 9 cm. | `console_supervision.py` | `media_supervision.py` |
+| `switch` | Nintendo Switch (HAC-001, 2017) in handheld mode with its neon blue and neon red Joy-Cons, standing upright, front to +Z. | `console_switch.py` | `media_switch.py` |
+| `thomson` | Thomson TO7/70 (1984), 44 x 24 x 5.6 cm. | `console_thomson.py` | `media_thomson.py` |
+| `ti994a` | Texas Instruments TI-99/4A (1981), front to +Z. | `console_ti994a.py` | `media_ti994a.py` |
+| `tic80` | TIC-80, 20 x 17 x 16 cm. | `console_tic80.py` | `media_tic80.py` |
+| `tigerlcd` | Tiger Electronics LCD handheld, the white case of 1988-1992 (Gauntlet, Batman, Castlevania II, Sonic 2), standing upright, front to +Z. | `console_tigerlcd.py` | `media_tigerlcd.py` |
+| `trs80coco` | TRS-80 Color Computer (1980), the first model in grey, front to +Z. | `console_trs80coco.py` | `media_trs80coco.py` |
+| `tvc` | Videoton TV-Computer (1986) with a cassette recorder beside it. | `console_tvc.py` | `media_tvc.py` |
+| `uzebox` | Uzebox (2008), the open console on one bare board, front to +Z. | `console_uzebox.py` | `media_uzebox.py` |
+| `vaporspec` | VaporSpec, 30 x 21 x 7 cm. | `console_vaporspec.py` | `media_vaporspec.py` |
+| `vic20` | Commodore 64 (1982) and VIC-20 (1980): the same "breadbin" case, so this writes consoles/c64 and consoles/vic20 and their systems/. | `console_c64.py` | `media_vic20.py` |
+| `vircon32` | Vircon32, 20 x 6.4 x 19 cm. | `console_vircon32.py` | `media_vircon32.py` |
+| `vmu` | Sega Visual Memory unit (1998), white, 4.7 x 8.0 x 1.6 cm, standing up with its screen to +Z. See media_vmu.py for its shape. | `console_vmu.py` | `media_vmu.py` |
+| `wasm4` | WASM-4, 9 x 14.2 x 2.4 cm, standing upright with the screen to +Z. | `console_wasm4.py` | `media_wasm4.py` |
+| `wii` | Nintendo Wii (RVL-001, 2006), white, standing in its grey cradle: the console 4.4 x 15.7 x 21.5 cm (Nintendo's own figures), 22 cm high with the cradle. | `console_wii.py` | `media_gamecube.py` |
+| `wolf` | A 486 PC of about 1993, for Doom and Wolfenstein 3D: a mini tower (18 x 35 x 40 cm), a 14" monitor beside it and the keyboard in front. | `console_doom.py` | `media_doom.py` |
+| `x1` | Sharp X1F (1985) in rose red: the computer (39 x 33 x 10.4 cm) with its keyboard in front of it. | `console_x1.py` | `media_dos.py` |
+| `x68000` | Sharp X68000 (1987), the black twin tower, front to +Z. | `console_x68000.py` | `media_pc98.py` |
+| `xbox` | Microsoft Xbox, the original 2001 console, black with the green jewel: 32.4 x 8.7 x 26.2 cm. | `console_xbox.py` | `media_gamecube.py` |
+| `zx81` | Sinclair ZX81 (1981) with a cassette recorder beside it. | `console_zx81.py` | `media_zxspectrum.py` |
 
 ## Conventions
 
@@ -258,6 +346,11 @@ dark walnut, 16.2 x 13.2 x 1.85 cm round a 12 x 9 cm (4:3) opening.
     `Model`; saving writes the `# shell` header line (see
     `tools/frontend/README.md`).
   - `glass(rgb, opacity)` and `glow(rgb)` go wherever a colour goes.
+- **`x7shapes.py`:** shapes several scripts share, on top of `x7model`: work
+  on a plane at any slope (`Plane`: panels with openings, raised blocks, wells,
+  rows of keys), a side profile run across a console (`body`), a skin
+  between two outlines (`loft`), floppy drives, desk keyboards, and
+  `save_system()`, which writes `systems/<id>.json`.
 - **`settings.py`:** loads a settings-page JSON file, and gives the model as
   drawn in a state (`SettingsModel(path).scene(state)`): a charge such as
   `"0.6,charging"`, shares such as `"games:0.3,music:0.05"`, or a shell preset

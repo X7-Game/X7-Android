@@ -1,0 +1,17 @@
+{
+  "console": "../consoles/psvita.obj",
+  "media": "../media/psvita.obj",
+  "view": [26, 28],
+  "parts": {
+    "cover": {"hinge": {"pivot": [-2.675, 8.4, -0.16], "axis": [1, 0, 0], "angle": -100}}
+  },
+  "path": [
+    {"pos": [-2.675, 10.15, 0.18], "rot": [0, 0, 0]},
+    {"pos": [-2.675, 5.23, 0.18], "rot": [0, 0, 0]}
+  ],
+  "steps": [
+    {"time": 0.35, "open": ["cover"]},
+    {"time": 0.7, "media": [0, 1]},
+    {"time": 0.35, "close": ["cover"]}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "console": "../consoles/ti994a.obj",
+  "media": "../media/ti994a.obj",
+  "view": [22, 32],
+  "parts": {
+    "switch": {"slide": [0.9, 0, 0]}
+  },
+  "path": [
+    {"pos": [12.05, 9.6, 15], "rot": [0, 0, 0]},
+    {"pos": [12.05, 3.66, 4.6], "rot": [0, 0, 0]},
+    {"pos": [12.05, 3.66, -3.45], "rot": [0, 0, 0]}
+  ],
+  "steps": [
+    {"time": 0.6, "media": [0, 1]},
+    {"time": 0.5, "media": [1, 2]},
+    {"time": 0.25, "open": ["switch"]}
+  ]
+}

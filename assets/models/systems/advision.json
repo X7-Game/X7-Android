@@ -1,0 +1,15 @@
+{
+  "console": "../consoles/advision.obj",
+  "media": "../media/advision.obj",
+  "view": [34, 24],
+  "parts": {},
+  "path": [
+    {"pos": [0, 16.5, 12.97], "rot": [-62, 0, 0]},
+    {"pos": [0, 7.4, 5.97], "rot": [-90, 0, 0]},
+    {"pos": [0, 2.9, 5.97], "rot": [-90, 0, 0]}
+  ],
+  "steps": [
+    {"time": 0.55, "media": [0, 1]},
+    {"time": 0.45, "media": [1, 2]}
+  ]
+}

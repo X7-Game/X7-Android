@@ -1,67 +1,50 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Nintendo DS game card, standing upright, label to +Z, the contacts' end
-down. Real size 3.3 x 3.5 x 0.38 cm.
+"""Nintendo DS game card, 3.3 x 3.5 x 0.38 cm, standing on its contact end
+with the label to +Z.
 
-Measured on photos (Wikimedia Commons), on a pixel grid:
-
-  * the BACK, "Nintendo-ds-cartridge.jpg" (straight on, 812 px = 3.3 cm):
-    a plain dark grey card, nearly square; on its back the contacts'
-    window, open at the bottom edge, 2.7 cm wide and 1.08 cm high, with 17
-    gold contacts between ribs; seen from the front, a shallow notch in the
-    LEFT edge 1.31 to 1.67 cm up (0.06 deep, a recess in the back behind
-    it), the edge stepping in 0.07 below 0.6 cm, the bottom left corner
-    round (r 0.2), a small cut corner at the top left
-  * the FRONT, "Nintendo game cartridges, cards (...).jpg" (70 px = 3.5
-    cm): a large white label filling most of the front, 0.26 cm in from
-    either side, 0.19 from the top, 0.29 from the bottom, its corners
-    rounded, a thin dark line round it. No bump on the top edge.
-
-The label is the picture area. The card goes into the DS's Slot-1 label
-down, contacts first (see systems/nds.json).
+Measured on the straight photos Commons "Nintendo DS game card.jpg" (front)
+and "Nintendo-ds-cartridge.jpg" (back). Signature features: the small dark
+grey shell with a raised rim round the big label, the label's one cut
+corner, the little arrow under it, the notch in one side that locks it in
+the slot; at the back the contacts deep in a comb of black ribs.
 """
 import os
 import sys
-
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'tools', 'models'))
 from x7model import Model  # noqa: E402
+from x7shapes import back, front, rect  # noqa: E402
 
-GREY = (72, 72, 76)          # the shell
-GREY_D = (44, 44, 48)        # the line round the label, the contacts' window
-LABEL = (238, 238, 236)      # the label paper (picture fallback)
-GOLD = (214, 170, 72)        # the contacts
+GREY = (82, 81, 90)           # the shell
+RIM = (107, 105, 115)         # its rim, the sides
+DEEP = (49, 48, 57)           # the recess, the ribs
+GOLD = (206, 125, 41)         # the contacts
+BOARD = (66, 121, 66)
+WHITE = (231, 231, 231)       # plain label (picture fallback)
 
-W2, H = 1.65, 3.5
-T2 = 0.19                    # half the thickness
-
-m = Model('nds', 'media', shell=[GREY, GREY_D])
-
-# ---- the outline seen from the front (x, y), measured on the back photo
-# (back photo, 3x grid, 246 px/cm across and 249 up, mirrored to the front)
-OUTLINE = [(-1.38, 0.0), (W2, 0.0), (W2, 3.46), (1.61, H), (-1.56, H), (-W2, 3.41),
-           (-W2, 1.67), (-1.59, 1.66), (-1.59, 1.32), (-W2, 1.31), (-W2, 0.71), (-1.58, 0.60),
-           (-1.58, 0.20), (-1.52, 0.06)]
-m.extrude_xy(OUTLINE, -T2, T2, GREY)
-
-# ---- the label: a thin dark line round it, the picture area
-LX0, LY0, LX1, LY1 = -1.39, 0.29, 1.39, 3.31
-m.decal_xy(Model.rounded_rect(LX0 - 0.04, LY0 - 0.04, LX1 + 0.04, LY1 + 0.04, 0.17, segments=2), T2, GREY_D,
-           lift=0.012)
-m.image_xy(LX0, LY0, LX1, LY1, T2, fallback=LABEL, lift=0.025,
-           outline=Model.rounded_rect(LX0, LY0, LX1, LY1, 0.14, segments=2))
-
-# ---- the back: the contacts' window at the bottom, 17 gold contacts in it
-ZB = -T2
-
-
-def back(pts, col, lift):
-    m.polygon([(x, y, ZB - lift) for x, y in pts], col, normal=(0, 0, -1))
-
-
-back([(-1.30, 0.0), (1.38, 0.0), (1.38, 1.08), (-1.30, 1.08)], GREY_D, 0.012)
-back([(-1.59, 1.32), (-1.49, 1.32), (-1.49, 1.66), (-1.59, 1.66)], GREY_D, 0.012)    # the recess behind the notch
+W, H, T = 1.65, 3.5, 0.19
+m = Model('nds', 'media', shell=[GREY, RIM])
+o = [(-W + 0.1, 0.0), (W - 0.28, 0.0), (W - 0.1, 0.12), (W - 0.1, 0.3), (W, 0.42), (W, H - 0.1), (W - 0.1, H), (-W + 0.1, H), (-W, H - 0.1),
+     (-W, 1.72), (-W + 0.15, 1.62), (-W + 0.15, 1.36), (-W, 1.26), (-W, 0.1)]
+f, b = front(m, T), back(m, -T)
+hole = (-1.45, 0.24, 1.45, H - 0.12)
+f.sheet(o, [hole], RIM)
+f.walls(rect(*hole), -0.05, 0, DEEP, inward=True)
+f.rect(*hole, GREY, -0.05)
+b.poly([(-x, y) for x, y in o][::-1], GREY)
+for i in range(len(o)):
+    (x0, y0), (x1, y1) = o[i], o[(i + 1) % len(o)]
+    m.polygon([(x0, y0, -T), (x1, y1, -T), (x1, y1, T), (x0, y0, T)], RIM, normal=(y1 - y0, x0 - x1, 0))
+lab = [(-1.12, 0.4), (1.36, 0.4), (1.36, 3.32), (-1.36, 3.32), (-1.36, 0.64)]
+m.image_polygon([(x, y, T - 0.02) for x, y in lab], ((-1.36, 0.4, T - 0.02), (1.36, 0.4, T - 0.02), (-1.36, 3.32, T - 0.02)), WHITE, normal=(0, 0, 1))
+f.poly([(0.0, 0.05), (0.16, 0.2), (-0.16, 0.2)], DEEP, 0.01)
+# the back: the contacts between their ribs, the moulded panel
+b.rect(-1.35, 0.0, 1.35, 1.0, DEEP, 0.01)
+b.rect(-1.3, 0.78, 1.3, 0.95, BOARD, 0.02)
 for i in range(17):
-    x = -1.16 + 2.48 * i / 16
-    back([(x - 0.04, 0.10), (x + 0.04, 0.10), (x + 0.04, 0.93), (x - 0.04, 0.93)], GOLD, 0.024)
+    x = -1.28 + i * 0.153
+    b.rect(x, 0.12, x + 0.1, 0.78, GOLD, 0.02)
+b.rect(-1.3, 1.25, 1.3, 1.29, DEEP, 0.01)
+b.rect(-0.55, 2.55, 0.55, 2.85, RIM, 0.01)
 
 if __name__ == '__main__':
     print(m.stats())

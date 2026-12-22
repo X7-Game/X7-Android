@@ -1,300 +1,189 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Sony PlayStation Portable (PSP-1000, piano black), handheld standing upright
-on its long bottom edge, screen to +Z. Real size 17.0 x 7.4 x 2.3 cm.
+"""Sony PlayStation Portable (PSP-1000, piano black), low-poly, 17.0 x 7.3 x
+2.3 cm, standing upright on its long edge, screen to +Z.
 
-Measured on straight photos (the owner's: the PSP-1000 front and back, and a
-PSP-3000 front), on a pixel grid, 435 px = 17.0 cm. The front is three kinds
-of part, not one outline:
+Measured on straight photos, 72 px to the cm: the front on Commons
+"PSP1.JPG", the back on "PSP In Hand Back.JPG", the layers on "Psp-top.jpg",
+the look on "Sony-PSP-1000-Body.jpg", the open door on "PSP med UMD luckan
+oppen.JPG". What makes it a PSP:
+  * the black face is one plate: the wide middle, full height, with the two
+    rounded grips a step lower at every corner
+  * the clear L and R triggers fill the steps at the top, the silver strap
+    loop the one at the lower left; a silver band runs round the edge
+    between the front and the back
+  * the 16:9 screen (lit here: the blue wave with its row of icons), the
+    speaker grille over it, the row of buttons under it
+  * the directional pad's four pointed keys in a ring, the round nub under
+    them; the four round buttons on a ring at the right
+  * the back: the UMD door across the middle with the big silver ring
 
-  * the SPINE, the full 7.4 cm tall, 11.7 cm wide: the screen, the top
-    grille, the row of buttons along the bottom edge
-  * two GRIPS, 6.1 cm tall (0.63 to 6.76 cm up), each ending in one wide
-    round arc, stepping down from the spine at the four corners
-  * in the steps: the silver L and R caps on the top corners (solid, set back
-    from the face: they are the shoulder buttons); at the bottom left a thin
-    silver lanyard loop, the strap's hole the gap between loop and body; at
-    the bottom right nothing - the body just steps up
-  * the face: the screen (LCD 9.8 x 5.6 cm, 1.17 cm up) in a black glass;
-    the D-pad, four keys pointing to their centre in a ring, 1.9 cm in from
-    the left end; the nub right under it; the four round face buttons 1 cm
-    from their centre, in a ring, at the right; the power lamp by the right
-    end; Home, volume - / +, display, sound, Select, Start along the bottom
-  * the sides: a silver band round the lower half
-  * the back: the UMD door, CENTRED, the full height, with the round silver
-    ring of its window; the grips flat either side (the battery cover on the
-    right)
-
-The door is the moving part "door" (modelled closed, flush with the back). It
-turns about its top edge, backwards and up (see systems/psp.json). Its top
-inner edge is chamfered so that it clears the body and the UMD as it opens.
-No logos or printed symbols.
+The door is hinged along the bottom and opens at the top. The UMD slides
+down into it, printed side out, and the door closes with the disc in it. So
+the view is from behind.
 """
 import math
 import os
 import sys
-
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'tools', 'models'))
-from x7model import Model  # noqa: E402
+from x7model import Model, glass  # noqa: E402
+from x7shapes import back, front, save_system  # noqa: E402
 
-# greys are picked so that RGB565 keeps them neutral
-BODY = (24, 24, 24)          # piano black: the face
-BODY_L = (66, 66, 66)        # the rings, the top grille
-SILVER_L = (198, 198, 198)   # the caps' and the loop's fronts, the band
-SILVER = (165, 165, 165)     # their sides
-SIDE = (33, 33, 33)          # the sides
-BACK = (49, 49, 49)          # the back (lighter than the face in the photos)
-BACK_B = (49, 49, 49)        # the back's roll
-GLASS = (16, 16, 16)         # the screen's glass, the bay
-SCREEN = (82, 82, 82)        # the LCD, off
-KEY = (66, 66, 66)           # the keys and buttons: dark grey, lighter than the face
-WELL = (33, 33, 33)          # the faint round wells of the D-pad and the face buttons
-PILL = (123, 125, 123)       # the bottom row
-DOOR = (57, 57, 57)          # the UMD door
-WINDOW = (33, 33, 33)        # its window
-LED = (60, 220, 100)         # the power lamp
+FACE = (41, 45, 49)           # piano black
+KEY = (90, 93, 99)            # keys
+WELL = (24, 24, 24)           # the round wells, the bay
+BACK = (57, 61, 74)           # the back, a metallic blue-black
+SILVER = (206, 210, 214)      # the band, the loop, the ring
+CLEAR = glass((214, 223, 231), 0.625)    # the triggers
+MARK = (173, 174, 181)        # the printed marks
+SKY = (33, 85, 181)           # the lit screen
+WAVE = (90, 170, 231)
+ICON = (247, 247, 247)
+LED = (82, 231, 99)
 
 m = Model('psp', 'console')
-
-H = 7.4
-ZF, ZB = 1.15, -1.15         # the front and the back
-
-# ---- the measured outline, right half (the left mirrors it), (x, y) cm.
-# The spine meets each grip in a SQUARE step (a vertical wall and the grip's
-# flat edge), at the top and at the bottom; not a diagonal.
-SPX = 5.72                   # the spine's half width at the steps
-GRIP = [(6.82, 0.63), (7.70, 1.18), (8.30, 2.20), (8.50, 3.70), (8.32, 5.30),
-        (7.80, 6.35), (7.21, 6.76)]
-# each step a short, steep, rounded diagonal (the owner's photos): off the
-# spine's edge, down the slant, rounding onto the grip's flat edge
-STEP_BOT = [(SPX - 0.10, 0.00), (SPX + 0.06, 0.10), (SPX + 0.16, 0.40), (SPX + 0.36, 0.60)]
-STEP_TOP = [(SPX + 0.36, 6.79), (SPX + 0.16, 6.99), (SPX + 0.06, 7.30), (SPX - 0.10, 7.40)]
-RIGHT = STEP_BOT + GRIP + STEP_TOP
-OUTLINE = RIGHT + [(-x, y) for x, y in reversed(RIGHT)]      # counter-clockwise
-# the cap (L / R) fills the top step: its outer edge the measured arc, its
-# inner edges against the spine and the grip's top (hidden behind the face)
-# (the outer edge on the measured outline: the grip's arc carried on up to the top edge, flush)
-CAP = [(SPX - 0.06, 7.40), (6.58, 7.33), (7.03, 7.02), (7.45, 6.70), (7.78, 6.33),
-       (SPX - 0.06, 6.62)]# the lanyard loop (bottom left only): along the bottom, round the corner
-# and up into the grip; the hole is the square step behind it
-LOOP = [(-5.60, 0.00), (-6.80, 0.00), (-7.20, 0.22), (-7.48, 0.62), (-7.62, 1.18)]   # its end inside the grip's edge
-# the UMD bay: a pocket in the back face, centred, under the door
-BX0, BX1 = -3.6, 3.6
-BY0, BY1 = 0.4, 7.0
-PD = 0.8                     # its depth: the floor at ZB + PD
-CX, CY = 0.0, 3.9
-DX0, DX1 = BX0 + 0.05, BX1 - 0.05      # the door
-DY0, DY1 = BY0 + 0.05, BY1 - 0.05
-DT = 0.18                    # its thickness
+ZF, Z1, Z2, ZB = 1.15, 0.35, -0.2, -1.15                 # the face, the band, the back
+DW, D0 = 3.75, 0.42                                      # the door: half width, its bottom (the hinge)
+half = [(5.3, 0.03), (6.05, 0.6), (7.3, 0.66), (7.85, 1.35), (8.4, 2.75), (8.5, 4.1), (8.02, 5.7), (7.3, 6.62), (6.0, 6.85),
+        (5.72, 7.3)]
+O = half + [(DW, 7.3), (-DW, 7.3)] + [(-x, y) for x, y in half[::-1]]
+n = len(O)
 
 
-def hull(pts):
-    """The convex hull, counter-clockwise (Andrew's monotone chain)."""
-    pts = sorted(set(pts))
-
-    def cross(o, a, b):
-        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
-    lo, up = [], []
-    for p in pts:
-        while len(lo) >= 2 and cross(lo[-2], lo[-1], p) <= 1e-9:
-            lo.pop()
-        lo.append(p)
-    for p in reversed(pts):
-        while len(up) >= 2 and cross(up[-2], up[-1], p) <= 1e-9:
-            up.pop()
-        up.append(p)
-    return lo[:-1] + up[:-1]
+def back_in(p):
+    """the back's outline: the grips rounded off, the middle only bevelled"""
+    x, y = p
+    t = min(1.0, max(0.0, (abs(x) - 5.2) / 2.2))
+    d = (0.2 if y > 3.65 else 0.38) + 0.4 * t
+    return (x - math.copysign(0.75 * t, x), y - math.copysign(d * min(1.0, abs(y - 3.65) / 2.6), y - 3.65))
 
 
-def mirror(pts):
-    return [(-x, y) for x, y in pts]
+K = [back_in(p) for p in O]
 
 
-def offset(pts, d):
-    """Move every vertex of a convex CCW polygon inwards by d."""
-    out = []
-    n = len(pts)
-    for i in range(n):
-        p0, p1, p2 = pts[i - 1], pts[i], pts[(i + 1) % n]
-        e1 = (p1[0] - p0[0], p1[1] - p0[1])
-        e2 = (p2[0] - p1[0], p2[1] - p1[1])
-        n1 = (e1[1] / math.hypot(*e1), -e1[0] / math.hypot(*e1))
-        n2 = (e2[1] / math.hypot(*e2), -e2[0] / math.hypot(*e2))
-        b = (n1[0] + n2[0], n1[1] + n2[1])
-        bl = math.hypot(*b)
-        b = (b[0] / bl, b[1] / bl)
-        k = -d / max(0.3, b[0] * n1[0] + b[1] * n1[1])
-        out.append((p1[0] + b[0] * k, p1[1] + b[1] * k))
-    return out
+def unit_normal(p, q, r):
+    u, v = [q[k] - p[k] for k in range(3)], [r[k] - p[k] for k in range(3)]
+    c = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+    l = math.sqrt(sum(x * x for x in c)) or 1.0
+    return [x / l for x in c]
 
 
-def clip(poly, x0, x1, y0, y1):
-    """A convex polygon cut to a rectangle (Sutherland-Hodgman)."""
-    def cut(pts, inside, cross):
-        res = []
-        for i in range(len(pts)):
-            a, b = pts[i - 1], pts[i]
-            ia, ib = inside(a), inside(b)
-            if ia != ib:
-                res.append(cross(a, b))
-            if ib:
-                res.append(b)
-        return res
-
-    def at_x(xv):
-        return lambda a, b: (xv, a[1] + (b[1] - a[1]) * (xv - a[0]) / (b[0] - a[0]))
-
-    def at_y(yv):
-        return lambda a, b: (a[0] + (b[0] - a[0]) * (yv - a[1]) / (b[1] - a[1]), yv)
-    p = list(poly)
-    for ins, cr in ((lambda q: q[0] >= x0, at_x(x0)), (lambda q: q[0] <= x1, at_x(x1)),
-                    (lambda q: q[1] >= y0, at_y(y0)), (lambda q: q[1] <= y1, at_y(y1))):
-        if p:
-            p = cut(p, ins, cr)
-    return p
-
-
-def disc(cx, cy, r, n=12, a0=0.0):
-    return [(cx + r * math.cos(a0 + 2 * math.pi * i / n), cy + r * math.sin(a0 + 2 * math.pi * i / n))
-            for i in range(n)]
-
-
-CEN = (0.0, H / 2, 0.0)
-
-
-def quad(pts, col, cen=CEN, outward=False):
-    """A quad, its normal from its own winding (outward=True: as wound;
-    else turned away from cen)."""
-    (ax, ay, az), (bx, by, bz), (cx, cy, cz) = pts[0], pts[1], pts[2]
-    u = (bx - ax, by - ay, bz - az)
-    v = (cx - ax, cy - ay, cz - az)
-    nrm = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
-    mc = [sum(p[k] for p in pts) / len(pts) - cen[k] for k in range(3)]
-    if outward:                        # these quads are wound front to back: the cross product points in
-        nrm = tuple(-c for c in nrm)
-    elif sum(nrm[k] * mc[k] for k in range(3)) < 0:
-        nrm = tuple(-c for c in nrm)
-    m.polygon(pts, col, normal=nrm)
-
-
-def ring(cx, cy, r0, r1, n, col):
-    """A thin ring on the face (an annulus of quads)."""
-    a, b = disc(cx, cy, r1, n), disc(cx, cy, r0, n)
-    z = ZF + 0.015
+def ring(a, za, b, zb, color, skip=()):
+    """the strip between two outlines, a in front of b; what faces straight
+    down is left out"""
     for i in range(n):
         j = (i + 1) % n
-        m.polygon([(a[i][0], a[i][1], z), (a[j][0], a[j][1], z), (b[j][0], b[j][1], z),
-                   (b[i][0], b[i][1], z)], col, normal=(0, 0, 1))
+        nx, ny = O[j][1] - O[i][1], O[i][0] - O[j][0]
+        l = math.hypot(nx, ny)
+        if i in skip or ny / l < -0.95:
+            continue
+        q = [(*a[i], za), (*b[i], zb), (*b[j], zb), (*a[j], za)]
+        best = None
+        for t in (((0, 1, 2), (0, 2, 3)), ((0, 1, 3), (1, 2, 3))):       # the diagonal that creases it least
+            ns = [unit_normal(*(q[k] for k in tri)) for tri in t]
+            c = sum(ns[0][k] * ns[1][k] for k in range(3))
+            if best is None or c > best[0] + 1e-9:
+                best = (c, t)
+        for tri in best[1]:
+            m.tri(*(q[k] for k in tri), color)
 
 
-# ---- the body: the outline lofted along the side profile measured on the
-# edge-on photos: the glossy black front lip rolling off the face, a silver
-# band round the whole edge through the middle third (darker along the top,
-# where the port plate is), the black back bulging out and rolling in.
-OUT = OUTLINE
-N = len(OUT)
-PROF = [(ZF, 0.12), (0.62, 0.0), (-0.05, 0.0), (ZB, 0.25)]   # the back's inset stays under the steps' depth
-RINGS = [(z, offset(OUT, d) if d else list(OUT)) for z, d in PROF]
-for k in range(len(RINGS) - 1):
-    (za, ra), (zb, rb) = RINGS[k], RINGS[k + 1]
-    for i in range(N):
-        j = (i + 1) % N
-        my = (OUT[i][1] + OUT[j][1]) / 2
-        col = (BODY, SILVER if my > H - 0.05 else SILVER_L, BACK_B)[k]
-        quad([(ra[i][0], ra[i][1], za), (ra[j][0], ra[j][1], za),
-              (rb[j][0], rb[j][1], zb), (rb[i][0], rb[i][1], zb)], col, outward=True)
-m.polygon([(x, y, ZF) for x, y in RINGS[0][1]], BODY, normal=(0, 0, 1))
-for rect in ((-99, BX0, -99, 99), (BX1, 99, -99, 99), (BX0, BX1, BY1, 99), (BX0, BX1, -99, BY0)):
-    piece = clip(RINGS[-1][1], *rect)
-    if len(piece) >= 3:
-        m.polygon([(x, y, ZB) for x, y in piece], BACK, normal=(0, 0, -1))
+f = front(m, ZF)
+f.poly(O, FACE)
+ring(O, ZF, O, Z1, FACE)
+ring(O, Z1, O, Z2, SILVER)
+top = O.index((DW, 7.3))                                 # the edge from (DW, 7.3) to (-DW, 7.3)
+ring(O, Z2, K, ZB, BACK)
+b = back(m, ZB)
+b.poly([(-x, y) for x, y in K[:top + 1] + [(DW, K[0][1])]][::-1], BACK)
+b.poly([(-x, y) for x, y in [(-DW, K[0][1])] + K[top + 1:]][::-1], BACK)
 
-# ---- the L and R caps: solid silver blocks filling the top steps, set back
-# from the face (they are the shoulder buttons)
-CZ0, CZ1 = ZB + 0.3, ZF - 0.3
-for sx in (1, -1):
-    pts = [(sx * x, y) for x, y in CAP]
-    if sx > 0:
-        pts.reverse()                  # CAP runs clockwise on the right
-    for i in range(len(pts)):
-        a, b = pts[i], pts[(i + 1) % len(pts)]
-        quad([(a[0], a[1], CZ1), (b[0], b[1], CZ1), (b[0], b[1], CZ0), (a[0], a[1], CZ0)], SILVER, outward=True)
-    m.polygon([(x, y, CZ1) for x, y in pts], SILVER_L, normal=(0, 0, 1))
-    m.polygon([(x, y, CZ0) for x, y in pts], SILVER, normal=(0, 0, -1))
-# ---- the lanyard loop: a thin silver bar off the bottom left corner; the
-# gap between it and the body is the strap's hole
-LW = 0.18
-inner = []
-for i, (x, y) in enumerate(LOOP):
-    a, b = LOOP[max(0, i - 1)], LOOP[min(len(LOOP) - 1, i + 1)]
-    tx, ty = b[0] - a[0], b[1] - a[1]
-    ln = math.hypot(tx, ty)
-    nx, ny = -ty / ln, tx / ln
-    if nx * (0 - x) + ny * (H / 2 - y) < 0:
-        nx, ny = -nx, -ny
-    inner.append((x + nx * LW, y + ny * LW))
-LZ0, LZ1 = -0.55, ZF - 0.22
-for i in range(len(LOOP) - 1):
-    o0, o1, i0, i1 = LOOP[i], LOOP[i + 1], inner[i], inner[i + 1]
-    quad([(o0[0], o0[1], LZ1), (o1[0], o1[1], LZ1), (i1[0], i1[1], LZ1), (i0[0], i0[1], LZ1)], SILVER_L)
-    quad([(o0[0], o0[1], LZ0), (o1[0], o1[1], LZ0), (o1[0], o1[1], LZ1), (o0[0], o0[1], LZ1)], SILVER)
-    quad([(i0[0], i0[1], LZ0), (i1[0], i1[1], LZ0), (i1[0], i1[1], LZ1), (i0[0], i0[1], LZ1)], SILVER,
-         cen=(-30.0, -30.0, 0.0))       # its inner face, toward the body
-    quad([(o0[0], o0[1], LZ0), (o1[0], o1[1], LZ0), (i1[0], i1[1], LZ0), (i0[0], i0[1], LZ0)], SILVER,
-         cen=(0.0, H / 2, 30.0))        # its back
+# ---------------------------------------------------------------- the bay behind the door
+ZI, D1 = -0.42, K[top][1]                                # its floor, the door's top
+back(m, ZI).rect(-DW, D0, DW, D1, WELL, 0)
+m.polygon([(-DW, D0, ZI), (DW, D0, ZI), (DW, D0, ZB), (-DW, D0, ZB)], WELL, normal=(0, 1, 0))
+for s in (-1, 1):
+    m.polygon([(s * DW, D0, ZI), (s * DW, D0, ZB), (s * DW, D1, ZB), (s * DW, D1, ZI)], WELL, normal=(-s, 0, 0))
 
-# ---- the bay (faces point into it) and the spindle on its floor
-ZFL = ZB + PD
-m.polygon([(BX0, BY1, ZB), (BX1, BY1, ZB), (BX1, BY1, ZFL), (BX0, BY1, ZFL)], GLASS, normal=(0, -1, 0))
-m.polygon([(BX0, BY0, ZB), (BX1, BY0, ZB), (BX1, BY0, ZFL), (BX0, BY0, ZFL)], GLASS, normal=(0, 1, 0))
-m.polygon([(BX0, BY0, ZB), (BX0, BY1, ZB), (BX0, BY1, ZFL), (BX0, BY0, ZFL)], GLASS, normal=(1, 0, 0))
-m.polygon([(BX1, BY0, ZB), (BX1, BY1, ZB), (BX1, BY1, ZFL), (BX1, BY0, ZFL)], GLASS, normal=(-1, 0, 0))
-m.polygon([(BX0, BY0, ZFL), (BX1, BY0, ZFL), (BX1, BY1, ZFL), (BX0, BY1, ZFL)], BACK_B, normal=(0, 0, -1))
-SY = 0.5 + 3.3               # where the UMD's disc centre is when it is seated
-m.polygon([(x, y, ZFL - 0.02) for x, y in disc(CX, SY, 0.9, 6)], PILL, normal=(0, 0, -1))
-
-# ---- the door (moving part), closed: flush with the back, its top inner
-# edge chamfered; the window's silver ring
+# ---------------------------------------------------------------- the door, a flat panel
 with m.part('door'):
-    prof = [(ZB, DY0), (ZB + DT, DY0), (ZB + DT, DY1 - 0.7), (ZB, DY1)]       # (z, y)
-    m.extrude_yz(prof, DX0, DX1, DOOR, side=DOOR)
-    zz = ZB - 0.02
-    m.polygon([(x, y, zz) for x, y in disc(CX, CY, 2.6, 10)], SILVER_L, normal=(0, 0, -1))
-    m.polygon([(x, y, zz - 0.02) for x, y in disc(CX, CY, 1.9, 10)], WINDOW, normal=(0, 0, -1))
+    g, q = 0.04, 0.1                                     # the gap round it, its thickness
+    d = back(m, ZB)
+    d.rect(-DW + g, D0, DW - g, D1 - g, BACK, 0)
+    d.disc(0, 3.85, 2.66, SILVER, 0.015, seg=14)
+    d.disc(0, 3.85, 1.95, BACK, 0.03, seg=12)
+    d.rect(-0.95, 3.78, 0.95, 3.92, MARK, 0.04)
+    front(m, ZB + q).rect(-DW + g, D0, DW - g, D1 - g, WELL, 0)
+    m.polygon([(-DW + g, D1 - g, ZB), (DW - g, D1 - g, ZB), (DW - g, D1 - g, ZB + q), (-DW + g, D1 - g, ZB + q)], SILVER, normal=(0, 1, 0))
+    for s in (-1, 1):
+        x = s * (DW - g)
+        m.polygon([(x, D0, ZB), (x, D1 - g, ZB), (x, D1 - g, ZB + q), (x, D0, ZB + q)], WELL, normal=(s, 0, 0))
 
-# ---- the face: the screen's glass and the LCD; the grille along the top
-m.decal_xy([(-5.2, 0.98), (5.2, 0.98), (5.2, 7.0), (-5.2, 7.0)], ZF, GLASS, lift=0.01)
-m.decal_xy([(-4.89, 1.17), (4.89, 1.17), (4.89, 6.76), (-4.89, 6.76)], ZF, SCREEN, lift=0.03)
-m.decal_xy([(-5.3, 7.12), (4.9, 7.12), (4.9, 7.24), (-5.3, 7.24)], ZF, BODY_L, lift=0.01)
+# ---------------------------------------------------------------- the triggers and the strap loop
+tr = [(5.76, 7.2), (6.02, 6.86), (7.3, 6.63), (8.0, 5.75), (7.98, 6.3), (7.55, 6.93), (6.95, 7.2)]
+for s in (-1, 1):
+    t = [(s * x, y) for x, y in tr]
+    m.polygon([(x, y, Z1) for x, y in t], CLEAR, normal=(0, 0, 1))
+    for i in (3, 4, 5, 6):
+        (x0, y0), (x1, y1) = t[i], t[(i + 1) % 7]
+        m.polygon([(x0, y0, Z1), (x1, y1, Z1), (x1, y1, Z2 - 0.1), (x0, y0, Z2 - 0.1)], CLEAR, normal=(s * abs(y1 - y0), abs(x1 - x0), 0))
+lo = [(-5.35, 0.02), (-6.7, 0.02), (-7.35, 0.35), (-7.7, 0.95)]
+li = [(-5.75, 0.18), (-6.62, 0.18), (-7.18, 0.46), (-7.42, 0.85)]
+for i in range(3):
+    q4 = [lo[i], lo[i + 1], li[i + 1], li[i]]
+    m.polygon([(x, y, 0.2) for x, y in q4], SILVER, normal=(0, 0, 1))
+    m.polygon([(x, y, -0.15) for x, y in q4], SILVER, normal=(0, 0, -1))
 
-# ---- the D-pad: four keys pointing to their centre, in a thin ring
-DPX, DPY = -6.63, 4.03
-m.decal_xy(disc(DPX, DPY, 1.42, 8, math.pi / 8), ZF, WELL, lift=0.01)
-for k in range(4):
-    c, s = math.cos(k * math.pi / 2), math.sin(k * math.pi / 2)
-    key = [(0.0, 0.39), (0.45, 0.70), (0.42, 1.25), (-0.42, 1.25), (-0.45, 0.70)]
-    m.extrude_xy([(DPX + x * c - y * s, DPY + x * s + y * c) for x, y in key], ZF, ZF + 0.12, KEY,
-                 back=False, side=False)
-
-# ---- the nub, right under the D-pad
-NX, NY = -6.51, 1.76
-m.decal_xy(disc(NX, NY, 0.62, 10), ZF, GLASS, lift=0.02)
-m.cylinder_z(NX, NY, 0.52, ZF, ZF + 0.14, KEY, segments=10, back=False, side=False)
-
-# ---- the face buttons, 1 cm from their centre, in a thin ring
-FX, FY = 6.67, 4.07
-m.decal_xy(disc(FX, FY, 1.52, 8, math.pi / 8), ZF, WELL, lift=0.01)
-for dx, dy in ((0, 1.02), (0.98, 0), (0, -1.02), (-0.98, 0)):
-    m.cylinder_z(FX + dx, FY + dy, 0.43, ZF, ZF + 0.1, KEY, segments=7, back=False, side=False)
-
-# ---- the row along the bottom edge: Home, volume - / +, display, sound,
-# Select, Start
-for x, w in ((-4.83, 0.7), (-3.62, 0.42), (-2.48, 0.42), (2.01, 0.38), (2.64, 0.38), (3.70, 0.85),
-             (4.87, 0.85)):
-    m.decal_xy([(x - w / 2, 0.32), (x + w / 2, 0.32), (x + w / 2, 0.58), (x - w / 2, 0.58)], ZF, PILL, lift=0.03)
-
-# ---- the power lamp by the right end
-m.decal_xy([(7.92, 2.13), (8.06, 2.13), (8.06, 2.27), (7.92, 2.27)], ZF, LED, lift=0.03)
+# ---------------------------------------------------------------- the face
+f.rect(-5.6, 6.93, 5.6, 7.08, KEY)                       # the speaker grille
+f.rect(-4.98, 1.05, 5.02, 6.76, WELL, 0.02)
+f.rect(-4.88, 1.15, 4.92, 6.66, SKY, 0.03)
+f.poly([(-4.88, 2.3), (-2.4, 3.3), (0.6, 3.4), (4.92, 2.4), (4.92, 4.3), (2.4, 5.2), (-1.6, 5.35), (-4.88, 4.5)], WAVE, 0.035)
+for i in range(5):                                       # the row of icons, one picked
+    x, s = -3.1 + i * 1.62, 0.42 if i == 1 else 0.3
+    f.rect(x - s, 4.75 - s, x + s, 4.75 + s, ICON, 0.045)
+for y in (3.6, 2.75):
+    f.rect(-1.8, y, 0.6, y + 0.24, ICON, 0.045)
+# the directional keys
+px, py = -6.7, 4.0
+f.disc(px, py, 1.34, WELL, 0.015, seg=12)
+key = [(-0.43, 1.24), (-0.43, 0.68), (0.0, 0.26), (0.43, 0.68), (0.43, 1.24)]
+for a in range(4):
+    c, s = round(math.cos(math.pi / 2 * a)), round(math.sin(math.pi / 2 * a))
+    f.raise_([(px + x * c - y * s, py + x * s + y * c) for x, y in key], 0.16, KEY, base=0.02, inset=0.05, skip=(1, 2))
+f.disc(-6.63, 1.72, 0.72, WELL, 0.02, seg=8)
+f.stud(-6.63, 1.72, 0.58, 0.2, KEY, seg=8, inset=0.1, skip=(4, 5, 6))
+# the round buttons
+qx, qy = 6.67, 4.0
+f.disc(qx, qy, 1.12, WELL, 0.015, seg=12)
+f.disc(qx, qy, 0.9, FACE, 0.02, seg=8)
+for dx, dy in ((0, 1.0), (0.98, 0), (0, -1.0), (-0.98, 0)):
+    f.stud(qx + dx, qy + dy, 0.46, 0.2, KEY, seg=6, base=0.02, inset=0.08, skip=(3, 4))
+u = front(m, ZF + 0.22)
+u.poly([(qx, qy + 1.2), (qx - 0.2, qy + 0.87), (qx + 0.2, qy + 0.87)], MARK, 0.01)
+u.disc(qx + 0.98, qy, 0.2, MARK, 0.01, seg=6)
+u.rect(qx - 0.23, qy - 1.05, qx + 0.23, qy - 0.95, MARK, 0.01)
+u.rect(qx - 1.16, qy - 0.17, qx - 0.8, qy + 0.17, MARK, 0.01)
+# the row under the screen, the power light
+for x in (-4.85, 3.75, 4.85):
+    f.poly([(x - 0.36, 0.22), (x + 0.36, 0.22), (x + 0.5, 0.66), (x - 0.5, 0.66)], KEY, 0.02)
+for x in (-3.6, -2.45, 1.85, 2.62):
+    f.rect(x - 0.28, 0.24, x + 0.28, 0.62, KEY, 0.02)
+f.rect(-1.0, 0.36, 1.2, 0.5, MARK, 0.02)
+f.rect(7.95, 2.12, 8.15, 2.32, LED, 0.02)
 
 if __name__ == '__main__':
-    m.save()
     print(m.stats())
+    print(m.save())
+    OPEN = 24                                            # the door's angle
+    h = (0.0, D0, ZB)                                    # its hinge
+    y0, z0 = D0 + 0.03, ZB + 0.1 + 0.07 + 0.21           # the disc in it, closed: bottom, middle
+
+    def held(a, up=0.0):
+        """the disc in the door, the door a degrees open; up: slid out of it"""
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        dy, dz = y0 + up - h[1], z0 - h[2]
+        return ((0, h[1] + dy * c + dz * s, h[2] - dy * s + dz * c), (a, 180, 0))
+
+    path = [held(OPEN, 8.5)] + [held(OPEN * (1 - i / 5)) for i in range(6)]
+    print(save_system('psp', [-152, 22], path, parts={'door': {'hinge': {'pivot': list(h), 'axis': [1, 0, 0], 'angle': -OPEN}}},
+                      steps=[{'time': 0.3, 'open': ['door']}, {'time': 0.8, 'media': [0, 1]}, {'time': 0.35, 'close': ['door'], 'media': [1, 6]}]))

@@ -1,0 +1,16 @@
+{
+  "console": "../consoles/c16.obj",
+  "media": "../media/c16.obj",
+  "view": [60, 34],
+  "parts": {
+    "switch": {"slide": [0, 0, -0.55]}
+  },
+  "path": [
+    {"pos": [12.25, 0.98, -22.65], "rot": [-90, 0, 0]},
+    {"pos": [12.25, 0.98, -6.65], "rot": [-90, 0, 0]}
+  ],
+  "steps": [
+    {"time": 0.9, "media": [0, 1]},
+    {"time": 0.25, "open": ["switch"]}
+  ]
+}

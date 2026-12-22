@@ -29,7 +29,7 @@ nds                     sa:drastic,sa:seedlessds,sa:melonds,sa:melonds_nightly,r
 3ds|n3ds                sa:azahar,sa:azaharplus,sa:azaharrf,sa:lime3ds,sa:citra,sa:citra_mmj,ra:citra Nintendo 3DS
 virtualboy              ra:mednafen_vb                              Virtual Boy
 pokemini|pokemonmini    ra:pokemini,sa:arqpckt                                 Pokémon mini
-gameandwatch            ra:gw                                       Game & Watch
+gameandwatch@gw         ra:gw                                       Game & Watch
 mastersystem            ra:genesis_plus_gx,ra:picodrive,ra:smsplus,sa:arqgen Sega Master System
 megadrive|genesis       ra:genesis_plus_gx,ra:picodrive,ra:genesis_plus_gx_wide,sa:arqgen Sega Mega Drive / Genesis
 msumd@megadrive         ra:genesis_plus_gx                          Mega Drive MSU
@@ -93,7 +93,7 @@ c64                     ra:vice_x64                                 Commodore 64
 c128                    ra:vice_x128                                Commodore 128
 c16                     ra:vice_xplus4                              Commodore 16 / Plus4
 vic20                   ra:vice_xvic                                Commodore VIC-20
-amiga1200|amiga|amiga600 ra:puae                                    Amiga
+amiga1200|amiga|amiga600@amiga600 ra:puae                                    Amiga
 amigacd32               ra:puae                                     Amiga CD32
 macintosh|vmac          ra:minivmac                                 Apple Macintosh
 apple2                  ra:mamemess                                 Apple II
