@@ -1105,7 +1105,8 @@ static void thin_lines_are_seen(void)
 }
 
 /* silver with the picture in the middle and a line above it, as Atari's (2:
- * a bluish scan of it); or black with the title at the top, as Absolute's */
+ * a bluish scan of it); black with the title at the top, as Absolute's (1); or
+ * with a title in two lines from end to end on cream paper, as Froggo's (3) */
 static unsigned label_7800(double x, double y, const void *arg)
 {
 	int kind = *(const int *)arg;
@@ -1113,6 +1114,9 @@ static unsigned label_7800(double x, double y, const void *arg)
 	if (kind == 1)
 		return x > 0.1 && x < 0.9 && y > 0.05 && y < 0.2 ? 0xF0DC1E :
 		       x > 0.35 && x < 0.65 && y > 0.5 && y < 0.65 ? 0xFFFFFF : 0x080808;
+	if (kind == 3)
+		return x > 0.05 && x < 0.5 && y > 0.03 && y < 0.15 ? 0x0A5A14 :
+		       x > 0.03 && x < 0.95 && y > 0.22 && y < 0.4 ? 0x142814 : 0xECEAD8;
 	return x > 0.2 && x < 0.8 && y > 0.17 && y < 0.8 ? 0xC81E1E :
 	       x > 0.1 && x < 0.9 && y > 0.03 && y < 0.14 ? 0x101010 :
 	       kind ? 0xA9BBCD : 0xB4B4B4;
@@ -1120,10 +1124,11 @@ static unsigned label_7800(double x, double y, const void *arg)
 
 static void atari_7800_labels(void)
 {
-	static const int kind[3] = { 0, 1, 2 };
+	static const int kind[4] = { 0, 1, 2, 3 };
 	struct img own = cartridge(0.82, s_atari7800[0].label, label_7800, &kind[0]);
 	struct img other = cartridge(0.82, s_atari7800[0].label, label_7800, &kind[1]);
 	struct img scan = paint(384, 480, label_7800, &kind[2]);
+	struct img cream = paint(384, 480, label_7800, &kind[3]);
 	struct sticker s = fit(own, "atari7800", FIT_PHOTO);
 
 	CHECK(suits(s) && near(s, 0.5, 0.05, 0xC81E1E) && near(s, 0.5, 0.95, 0xC81E1E) &&
@@ -1136,6 +1141,11 @@ static void atari_7800_labels(void)
 	CHECK(suits(s) && near(s, 0.5, 0.05, 0xC81E1E) && near(s, 0.5, 0.95, 0xC81E1E) &&
 	      near(s, 0.05, 0.5, 0xA9BBCD), "a bluish scan");
 	free(s.px);
+	s = fit(cream, "atari7800", FIT_LABEL);
+	CHECK(suits(s) && near(s, 0.25, 0.13, 0x0A5A14) && near(s, 0.5, 0.43, 0x142814) &&
+	      near(s, 0.5, 0.9, 0xECEAD8), "cream paper is no silver");
+	free(s.px);
+	free(cream.px);
 	free(own.px);
 	free(other.px);
 	free(scan.px);

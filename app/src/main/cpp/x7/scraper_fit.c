@@ -1351,14 +1351,17 @@ static struct pic own_parts(struct pic img, const char *model, double aspect,
 	}
 	/* the model's label is the lower half only: the picture, without the
 	 * ATARI 7800 line above it and the small print below. The label of
-	 * another maker, not silver at the side, has its title at the top and
-	 * more small print: what fits, from the top */
+	 * another maker, not plain silver at the side, has its title at the top
+	 * and more small print: what fits, from the top */
 	if (!strcmp(model, "atari7800") && a >= 0.74 && a < 0.92) {
 		int y0 = (int)(img.h * 0.163), y1 = (int)(img.h * 0.803);
+		struct pic edge = view(img, img.w / 40, y0, img.w / 12, y1 - y0);
 		uint8_t side[3];
 
-		thumb(view(img, img.w / 40, y0, img.w / 12, y1 - y0), side, 1, 1);
-		if (min3(side) <= 120 || max3(side) >= 230 || max3(side) - min3(side) >= 45) {
+		thumb(edge, side, 1, 1);
+		/* (Atari's vary by up to 4; 23 and more with print there) */
+		if (min3(side) <= 120 || max3(side) >= 230 ||
+		    max3(side) - min3(side) >= 45 || spread(edge) >= 14.0) {
 			y0 = 0;
 			y1 = (int)(img.h * 0.71);
 		}
