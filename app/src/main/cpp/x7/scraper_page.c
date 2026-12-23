@@ -83,11 +83,21 @@ static void set_source(int r, int s)
 
 /* ------------------------------------------------------- the main page */
 
+/* what the user should know of the run */
+static void say_status(struct wlist *l, struct scrape_snapshot *snap)
+{
+	char *line, *save = NULL;
+
+	for (line = strtok_r(snap->status, "\n", &save); line;
+	     line = strtok_r(NULL, "\n", &save))
+		wl_text(l, line);
+}
+
 static void main_build(struct page *p)
 {
 	struct wlist *l = &p->wl;
 	struct scrape_snapshot snap;
-	char v[96], *line, *save = NULL;
+	char v[96];
 	int i;
 
 	ensure_loaded();
@@ -103,6 +113,7 @@ static void main_build(struct page *p)
 			wl_info(l, R_CURRENT, T("Now"), snap.current);
 		if (snap.message[0])
 			wl_text(l, snap.message);
+		say_status(l, &snap);
 		wl_row(l, R_CANCEL, T("Cancel"), NULL, NULL, 0);
 		wl_end(l);
 		return;
@@ -112,15 +123,13 @@ static void main_build(struct page *p)
 		snprintf(v, sizeof(v), T("%d found, %d missing, %d skipped"),
 			 snap.found, snap.missing, snap.skipped);
 		wl_text(l, snap.total ? v : snap.message);
-		for (line = strtok_r(snap.status, "\n", &save); line;
-		     line = strtok_r(NULL, "\n", &save))
-			wl_text(l, line);
+		say_status(l, &snap);
 	}
 	wl_section(l, T("Games"));
 	if (scraper.all_systems)
 		snprintf(v, sizeof(v), "%s", T("All systems"));
 	else
-		snprintf(v, sizeof(v), T("%d systems"), active_systems());
+		snprintf(v, sizeof(v), T("%d chosen"), active_systems());
 	wl_row(l, R_SYSTEMS, T("Systems"), NULL, v, WF_CHEVRON);
 	wl_toggle(l, R_MISSING, T("Missing pictures only"),
 		  T("Keep the pictures games already have"),

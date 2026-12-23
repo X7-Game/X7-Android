@@ -207,12 +207,14 @@ static struct rest { char host[64]; time_t until; int rc; } rests[8];
 #define LR_SERVER	"https://thumbnails.libretro.com/"
 static int lr_off;
 
-static time_t uptime(void)
+static long long uptime_ms(void)
 {
 	struct timespec t;
 	clock_gettime(CLOCK_MONOTONIC, &t);
-	return t.tv_sec;
+	return t.tv_sec * 1000LL + t.tv_nsec / 1000000;
 }
+
+static time_t uptime(void) { return (time_t)(uptime_ms() / 1000); }
 
 /* the place of <url>'s server, a new one's instead of the one that needs it
  * the least */
@@ -245,6 +247,18 @@ static int passing(const char *url, int rc)
 	return rc == -1 || rc == -429 || rc <= -500 || (rc == -403 && github);
 }
 
+/* ScreenScraper's lookups start 1.2 s apart or more (X7 Scraper's pace
+ * without an account); its pictures need not wait. Never two at once */
+static void ss_pace(const char *url)
+{
+	static long long next;
+	long long now;
+
+	if (!strstr(url, "screenscraper.fr/api2/jeu")) return;
+	while ((now = uptime_ms()) < next && !scraper.cancel) usleep((useconds_t)(next - now) * 1000);
+	next = now + 1200;
+}
+
 /* One GET, into the file <path> or, when that is NULL, into <r>: 0, else less,
  * the HTTP status (-404) or -1. After a failure that passes it is tried again
  * in 2, 4 and 8 seconds, only once when it took long to fail; a server that
@@ -256,10 +270,12 @@ static int request(const char *url, const char *path, struct reply *r, int timeo
 	struct rest *s = rest_of(url);
 	int rc, slow = 0;
 
-	if (scraper.cancel) return -1;
 	if (uptime() < s->until) return s->rc;
 	for (int n = 0; ; n++) {
-		time_t t = uptime();
+		time_t t;
+		ss_pace(url);
+		if (scraper.cancel) return -1;
+		t = uptime();
 		if (path) rc = http_android_download(url, path, NULL, &scraper.cancel, timeout);
 		else {
 			free(r->data);
@@ -268,13 +284,10 @@ static int request(const char *url, const char *path, struct reply *r, int timeo
 			rc = r->code == 200 && r->n ? 0 : r->code == 200 || r->code < 1 ? -1 : -r->code;
 		}
 		slow |= uptime() - t > 15;
-		/* one request at a time: kind to the API quota */
-		if (strstr(url, "screenscraper.fr/")) usleep(700000);
 		if (scraper.cancel || !passing(url, rc)) return rc;
 		if (!strncmp(url, LR_SERVER, sizeof(LR_SERVER) - 1)) { lr_off = 1; return rc; }
 		if (n == 3 || (n && slow) || rc == -403) break;
 		for (int ms = 2000 << n; ms > 0 && !scraper.cancel; ms -= 100) usleep(100000);
-		if (scraper.cancel) return rc;
 	}
 	s->rc = rc;
 	s->until = uptime() + (rc == -1 && !slow ? 60 : 300);
@@ -364,7 +377,7 @@ struct art {
 	unsigned silent;	/* the sources (1 << SRC_x) that did not answer */
 	/* asked once, kept for every kind of picture */
 	int ss_asked, lb_asked, nnames;
-	struct jval *ss;
+	struct jval *ss, *game;	/* ScreenScraper's answer, the game in it */
 	struct scrape_lb_game lb;
 	struct scrape_rom rom;
 	char names[SCRAPE_NAMES][512];
@@ -492,81 +505,178 @@ static int try_url(struct art *a, const char *from, enum want want, int src, enu
 
 /* ------------------------------------------------------------ ScreenScraper */
 
-/* it answers no more in this run, and why */
-static const char *ss_off;
+#define SS_API	"https://api.screenscraper.fr/api2/"
 
-/* the reason, by the code or the words of an answer that is no game; NULL: it
- * may answer the next time */
-static const char *ss_refusal(int code, const char *text)
+/* why it refused the last time it was asked, for the user */
+static const char *ss_why;
+
+static int ss_rests(void) { return uptime() < rest_of(SS_API)->until; }
+
+/* Does its answer refuse, by the code or its words? Then it is left alone for
+ * 5 minutes: a busy server's no is over soon, that of the day's quota at
+ * midnight in France */
+static int ss_refused(int code, const char *text)
 {
 	static const struct { int code; const char *words, *why; } no[] = {
-		/* the login error names whose login it is */
-		{0, "veloppeur", "it does not accept this build's key"},
-		{403, "identifiants", "the user name or the password is wrong"},
+		{0, "utilisateur", "the user name or the password is wrong"},
+		{403, "veloppeur", "it does not accept this build's key"},
 		{401, "non membres", "only its members can use it at the moment"},
 		{423, "totalement ferm", "it is closed at the moment"},
 		{426, "blacklist", "it does not accept this version"},
 		{430, "quota", "today's quota is used up"},
-		{431, "faites du tri", "too many games it does not know today"},
 	};
-	for (size_t i = 0; i < sizeof(no) / sizeof(no[0]); i++) if ((code && code == no[i].code) || strcasestr(text, no[i].words)) return no[i].why;
-	return NULL;
+	for (size_t i = 0; i < sizeof(no) / sizeof(no[0]); i++) {
+		struct rest *s;
+		if (!(code && code == no[i].code) && !strcasestr(text, no[i].words)) continue;
+		if (ss_why != no[i].why) scraper_log("ScreenScraper refuses (%d): %s", code, no[i].why);
+		ss_why = no[i].why;
+		s = rest_of(SS_API);
+		s->rc = -(code ? code : 403);
+		s->until = uptime() + 300;
+		return 1;
+	}
+	return 0;
 }
 
-static void ss_refused(int code, const char *text)
+/* "&<key>=<val>" at the end of <url> */
+static void ss_arg(char *url, size_t n, const char *key, const char *val)
 {
-	const char *why = ss_refusal(code, text);
-	if (why && !ss_off) scraper_log("ScreenScraper left out from here on (%d): %s", code, why);
-	if (why) ss_off = why;
+	char q[2048];
+	size_t used = strlen(url);
+	enc(val, q, sizeof(q));
+	snprintf(url + used, n - used, "&%s=%s", key, q);
 }
 
-/* the game on ScreenScraper: one request, its answer kept. NULL: not asked
- * (no key, no system, left out), not found or no answer */
+/* the address of <page> with <args>, the key and the login */
+static void ss_url(char *url, size_t n, const char *page, const char *args)
+{
+	snprintf(url, n, SS_API "%s.php?output=json%s", page, args);
+	ss_arg(url, n, "devid", SS_DEV_ID);
+	ss_arg(url, n, "devpassword", SS_DEV_PASSWORD);
+	ss_arg(url, n, "softname", scraper.soft);
+	if (!scraper.user[0]) return;
+	ss_arg(url, n, "ssid", scraper.user);
+	ss_arg(url, n, "sspassword", scraper.password);
+}
+
+/* With a wrong password it gives its games all the same, but no more of them a
+ * day than to a visitor. Only this page of it says so, and counts for none */
+static int ss_bad_login;
+
+static void ss_login(void)
+{
+	char url[4096];
+	struct reply got = {0};
+	if (!scraper.user[0] || !SS_DEV_ID[0] || !SS_DEV_PASSWORD[0]) return;
+	ss_url(url, sizeof(url), "ssuserInfos", "");
+	ss_bad_login = request(url, NULL, &got, 30000) == -403 && got.data && strcasestr((const char *)got.data, "utilisateur");
+	free(got.data);
+	if (ss_bad_login) scraper_log("ScreenScraper: the user name or the password is wrong");
+}
+
+/* One request, for <page> with <args>: the answer. NULL: none, or *unknown,
+ * no such game */
+static struct jval *ss_ask(struct art *a, const char *page, const char *args, int *unknown)
+{
+	char url[4096];
+	struct reply got = {0};
+	struct jval *v = NULL;
+	const char *text;
+	int rc;
+
+	ss_url(url, sizeof(url), page, args);
+	rc = request(url, NULL, &got, 30000);
+	/* a refusal is no JSON, which has a "quotarefu" */
+	text = got.data && got.data[0] != '{' ? (const char *)got.data : "";
+	/* 431: not found, and too many of those today for it to note this one */
+	*unknown = rc == -404 || rc == -431;
+	if (!rc) v = json_parse((const char *)got.data, got.n);
+	if (v || *unknown) ss_why = NULL;
+	/* neither a game nor a refusal is no answer */
+	else if (passing(url, rc) || ss_refused(-rc, text) || !rc) a->silent |= 1u << SRC_SS;
+	free(got.data);
+	return v;
+}
+
+/* is the title one of the game's names (it has one for each region)? */
+static int ss_named(struct jval *game, const char *title)
+{
+	struct jval *names = json_get(game, "noms");
+	char want[512], k[512];
+	scrape_title_key(title, want, sizeof(want));
+	for (struct jval *v = names ? names->items : NULL; v && want[0]; v = v->next) {
+		struct jval *t = json_get(v, "text");
+		if (!t || !t->s) continue;
+		scrape_title_key(t->s, k, sizeof(k));
+		if (!strcmp(k, want)) return 1;
+	}
+	return 0;
+}
+
+/* It may answer "Virtua Fighter 4" to "Virtua Fighter 4 - Evolution". When
+ * the file's title is that of the game and more, the game of the whole title
+ * is looked for; if there is none, that was just its shorter name */
+static void ss_whole_title(struct art *a, int sid)
+{
+	char title[512], args[2100];
+	size_t len = strcspn(a->stem, "([");
+	struct jval *found, *games;
+	int shorter = 0, unknown;
+
+	for (const char *s = a->stem; (s = strstr(s, " - ")); s += 3) {
+		snprintf(title, sizeof(title), "%.*s", (int)(s - a->stem), a->stem);
+		shorter |= ss_named(a->game, title);
+	}
+	if (!shorter || ss_named(a->game, a->stem)) return;
+	while (len && a->stem[len - 1] == ' ') len--;
+	snprintf(title, sizeof(title), "%.*s", (int)len, a->stem);
+	snprintf(args, sizeof(args), "&systemeid=%d", sid);
+	ss_arg(args, sizeof(args), "recherche", title);
+	found = ss_ask(a, "jeuRecherche", args, &unknown);
+	games = json_get(json_get(found, "response"), "jeux");
+	for (struct jval *g = games ? games->items : NULL; g; g = g->next) {
+		struct jval *id = json_get(json_get(g, "systeme"), "id");
+		if ((id && id->s && atoi(id->s) != sid) || !ss_named(g, title)) continue;
+		json_free(a->ss);
+		a->ss = found;
+		a->game = g;
+		return;
+	}
+	json_free(found);
+}
+
+/* the game on ScreenScraper: asked for once, the answer kept. NULL: not asked
+ * (no key, no system), not found or no answer */
 static struct jval *ss_game(struct art *a)
 {
 	int sid;
-	char q[2048], url[4096];
+	char args[2600];
 	const struct scrape_rom *r;
-	if (a->ss_asked) return a->ss;
+	if (a->ss_asked) return a->game;
 	a->ss_asked = 1;
-	if (!scrape_ss_system(a->key[SRC_SS], 0) || !SS_DEV_ID[0] || !SS_DEV_PASSWORD[0] || ss_off) return NULL;
+	if (!scrape_ss_system(a->key[SRC_SS], 0) || !SS_DEV_ID[0] || !SS_DEV_PASSWORD[0]) return NULL;
+	if (ss_rests()) { a->silent |= 1u << SRC_SS; return NULL; }
 	r = rom(a, 256LL * 1024 * 1024);
 	/* a system's second id only when its first does not know the game */
 	for (int n = 0; (sid = scrape_ss_system(a->key[SRC_SS], n)) && !scraper.cancel; n++) {
-		struct reply got = {0};
 		struct jval *no;
-		int rc, unknown;
-		enc(SS_DEV_ID, q, sizeof(q));
-		snprintf(url, sizeof(url), "https://api.screenscraper.fr/api2/jeuInfos.php?devid=%s", q);
-		size_t used = strlen(url);
-		enc(SS_DEV_PASSWORD, q, sizeof(q));
-		used += (size_t)snprintf(url + used, sizeof(url) - used, "&devpassword=%s", q);
-		enc(scraper.soft, q, sizeof(q));
-		used += (size_t)snprintf(url + used, sizeof(url) - used, "&softname=%s&output=json&systemeid=%d&romtype=rom", q, sid);
-		enc(r->name, q, sizeof(q));
-		used += (size_t)snprintf(url + used, sizeof(url) - used, "&romnom=%s&romtaille=%lld", q, r->size);
-		if (r->crc[0]) used += (size_t)snprintf(url + used, sizeof(url) - used, "&crc=%s", r->crc);
-		if (r->md5[0]) used += (size_t)snprintf(url + used, sizeof(url) - used, "&md5=%s&sha1=%s", r->md5, r->sha1);
-		if (scraper.user[0]) {
-			enc(scraper.user, q, sizeof(q));
-			used += (size_t)snprintf(url + used, sizeof(url) - used, "&ssid=%s", q);
-			enc(scraper.password, q, sizeof(q));
-			used += (size_t)snprintf(url + used, sizeof(url) - used, "&sspassword=%s", q);
-		}
-		rc = request(url, NULL, &got, 30000);
-		unknown = rc == -404;
-		if (!rc) a->ss = json_parse((const char *)got.data, got.n);
-		if (passing(url, rc)) a->silent |= 1u << SRC_SS;
-		else if (!a->ss && !unknown) ss_refused(-rc, got.data ? (const char *)got.data : "");
-		/* neither a game nor a refusal is no answer */
-		if (!rc && !a->ss && !ss_off) a->silent |= 1u << SRC_SS;
-		free(got.data);
+		size_t used;
+		int unknown;
+		snprintf(args, sizeof(args), "&systemeid=%d&romtype=rom", sid);
+		ss_arg(args, sizeof(args), "romnom", r->name);
+		used = strlen(args);
+		used += (size_t)snprintf(args + used, sizeof(args) - used, "&romtaille=%lld", r->size);
+		if (r->crc[0]) used += (size_t)snprintf(args + used, sizeof(args) - used, "&crc=%s", r->crc);
+		if (r->md5[0]) snprintf(args + used, sizeof(args) - used, "&md5=%s&sha1=%s", r->md5, r->sha1);
+		a->ss = ss_ask(a, "jeuInfos", args, &unknown);
+		a->game = json_get(json_get(a->ss, "response"), "jeu");
 		/* a file it knows as no game: a BIOS, a demo disc */
-		no = json_get(json_get(json_get(a->ss, "response"), "jeu"), "notgame");
-		if (no && no->s && !strcmp(no->s, "true")) { json_free(a->ss); a->ss = NULL; unknown = 1; }
+		no = json_get(a->game, "notgame");
+		if (no && no->s && !strcmp(no->s, "true")) { json_free(a->ss); a->ss = a->game = NULL; unknown = 1; }
 		if (!unknown) break;
 	}
-	return a->ss;
+	if (a->game) ss_whole_title(a, sid);
+	return a->game;
 }
 
 /* ScreenScraper's region code for what the settings may say */
@@ -594,9 +704,9 @@ static const char *ss_media(struct jval *v, const char *type, int *disc1)
  * the user's regions in order, then no region, then the others; for the NES
  * a Japanese one after all of them. Of a game on several discs, disc 1's.
  * They point into the answer. */
-static int ss_pictures(struct jval *root, const char *type, const char *model, const char **url)
+static int ss_pictures(struct jval *game, const char *type, const char *model, const char **url)
 {
-	struct jval *medias = json_get(json_get(json_get(root, "response"), "jeu"), "medias"), *v;
+	struct jval *medias = json_get(game, "medias"), *v;
 	char prefs[128], *save = NULL, ptok[8][8];
 	int np = 0, n = 0, first = 0, disc1, score[TRIES];
 
@@ -630,15 +740,16 @@ static void ss_offer(struct art *a, enum want want)
 {
 	static const char *const types[] = {"support-texture", "box-2D", "sstitle", "ss"};
 	const char *url[TRIES];
-	struct jval *root = ss_game(a);
-	int n = root ? ss_pictures(root, types[want], a->model, url) : 0;
-	for (int i = 0; i < n && !a->enough && !scraper.cancel && !ss_off; i++) {
+	struct jval *game = ss_game(a);
+	/* its pictures are refused too, but may be there when it is down */
+	int n = game && !(ss_why && ss_rests()) ? ss_pictures(game, types[want], a->model, url) : 0;
+	for (int i = 0; i < n && !a->enough && !scraper.cancel; i++) {
 		/* no bigger than a sticker needs */
 		char small[4096];
 		int rc;
 		snprintf(small, sizeof(small), "https:%s%cmaxwidth=480&maxheight=480&outputformat=png", strstr(url[i], "//"), strchr(url[i], '?') ? '&' : '?');
 		rc = try_url(a, small, want, SRC_SS, shows_as(a, want), 0);
-		if (rc < 0) ss_refused(-rc, "");
+		if (rc < 0 && ss_refused(-rc, "")) { a->silent |= 1u << SRC_SS; break; }
 	}
 }
 
@@ -1051,7 +1162,7 @@ static int art_for(struct art *a, const char *dest)
 	else if (has && a->silent) rc = 2;
 	else if (a->px) rc = write_label(dest, a->px, a->w, a->h, a->silent != 0);
 	free(a->px); a->px = NULL;
-	json_free(a->ss); a->ss = NULL;
+	json_free(a->ss); a->ss = a->game = NULL;
 	scrape_lb_free(&a->lb);
 	return rc;
 }
@@ -1252,8 +1363,9 @@ static void game_done(struct scrape_syscopy *sys, struct scrape_gamecopy *game, 
 }
 
 /* what the user should know of the run, a line each: why it ended early, which
- * sources did not answer, why one was left out */
-static void set_status(const struct scrape_plan *plan)
+ * sources did not answer, why one was left out. <over>: else the run may still
+ * get the better pictures itself */
+static void set_status(const struct scrape_plan *plan, int over)
 {
 	char s[sizeof(scraper.status)] = "";
 	unsigned silent = no_list;
@@ -1263,7 +1375,7 @@ static void set_status(const struct scrape_plan *plan)
 
 	for (int i = 0; i < plan->nsys; i++) {
 		n += plan->sys[i].nsilent;
-		for (int g = 0; g < plan->sys[i].ng; g++) silent |= plan->sys[i].games[g].silent;
+		for (int g = 0; plan->sys[i].nsilent && g < plan->sys[i].ng; g++) silent |= plan->sys[i].games[g].silent;
 	}
 	if (no_room) silent &= ~(1u << SRC_LB);
 	if (no_write) SAY("Stopped, as the pictures can't be saved: %s\n", strerror(no_write));
@@ -1271,8 +1383,9 @@ static void set_status(const struct scrape_plan *plan)
 	for (int i = 0; n && i < SRC_OWN; i++) if (silent >> i & 1) SAY("%s%s", k > from ? ", " : "No answer from ", src_name[i]);
 	if (k > from) SAY("\n");
 	if (no_room) SAY("LaunchBox: its list needs %d MB of free storage\n", SCRAPE_LB_ROOM);
-	if (n) SAY("%d of the games can get a better picture later: run it again\n", n);
-	if (ss_off) SAY("ScreenScraper: %s\n", ss_off);
+	if (n && over) SAY("%d of the games can get a better picture later: run it again\n", n);
+	if (ss_bad_login) SAY("ScreenScraper: the user name or the password is wrong\n");
+	if (ss_why) SAY("ScreenScraper: %s\n", ss_why);
 #undef SAY
 	pthread_mutex_lock(&loglock);
 	snprintf(scraper.status, sizeof(scraper.status), "%s", s);
@@ -1293,7 +1406,7 @@ static void *worker(void *arg)
 	int want[5] = {0, 0, 0, 0, 0};
 	for (int i = 0; i < 5; i++) if (scraper.priority[i] >= 0 && scraper.priority[i] < 5) want[scraper.priority[i]] = 1;
 	memset(rests, 0, sizeof(rests));
-	ss_off = NULL; lr_off = 0; no_list = 0; no_room = 0; no_write = 0;
+	ss_why = NULL; ss_bad_login = 0; lr_off = 0; no_list = 0; no_room = 0; no_write = 0;
 	scraper_cache_path(root, sizeof(root), ""); scraper_mkdirs(root);
 	scraper_cache_path(sub, sizeof(sub), "dat"); scraper_mkdirs(sub);
 	scraper_cache_path(sub, sizeof(sub), "index"); scraper_mkdirs(sub);
@@ -1304,6 +1417,8 @@ static void *worker(void *arg)
 	scraper.total = plan ? plan->total : 0;
 	pthread_mutex_unlock(&loglock);
 	if (!plan || !plan->total) { set_msg("Nothing to scrape"); set_running(0); plan_free(plan); return NULL; }
+	if (want[SRC_SS]) ss_login();
+	if (ss_bad_login) set_status(plan, 0);
 	if (want[SRC_TGDB] && !scraper.cancel) {
 		set_msg("Downloading TheGamesDB index...");
 		if (scrape_tgdb_index(&scraper)) no_list |= 1u << SRC_TGDB;
@@ -1360,6 +1475,7 @@ static void *worker(void *arg)
 			ok = art_for(&a, dest);
 			if (ok < 0) break;
 			game_done(sys, game, again, ok, a.silent);
+			set_status(plan, 0);
 			if (ok == 1) scraper_log("%s/%s: %s from %s, loss %.2f%s", sys->folder, key, want_name[a.want],
 						 src_name[a.src], (double)a.loss, a.silent ? ", for now" : "");
 			else scraper_log("%s/%s: %s", sys->folder, key, ok ? "kept, a source did not answer" : "missing");
@@ -1367,7 +1483,7 @@ static void *worker(void *arg)
 	}
 	if (scraper.cancel) set_msg("Cancelled");
 	else set_msgf("Done: %d found, %d missing, %d skipped", scraper.found, scraper.missing, scraper.skipped);
-	set_status(plan);
+	set_status(plan, 1);
 	{
 		struct scrape_snapshot done;
 

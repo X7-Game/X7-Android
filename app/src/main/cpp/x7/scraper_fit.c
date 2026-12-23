@@ -19,6 +19,8 @@
 #define SQUEEZE		1.12
 /* bare plastic, by its spread() */
 #define BARE		4.0
+/* a pixel with less alpha than this is not the picture's */
+#define SOLID		200
 /* no picture is bigger: w * h still fits an int */
 #define SIDE_MAX	16384
 #define PI		3.14159265358979323846
@@ -1034,9 +1036,9 @@ static struct pic square_off(struct pic img, const uint8_t hole[3], uint8_t **ow
 		uint8_t *d = *own + (size_t)y * out.stride;
 		int a = 0, b = img.w - 1;
 
-		while (a < img.w && pix(img, a, y)[3] < 200)
+		while (a < img.w && pix(img, a, y)[3] < SOLID)
 			a++;
-		while (b >= 0 && pix(img, b, y)[3] < 200)
+		while (b >= 0 && pix(img, b, y)[3] < SOLID)
 			b--;
 		for (x = 0; x < img.w; x++, d += 3) {
 			const uint8_t *c = pix(img, x, y);
@@ -1057,11 +1059,50 @@ static struct pic square_off(struct pic img, const uint8_t hole[3], uint8_t **ow
 	return out;
 }
 
+/* how much of a row of the copy is blue, at the end where there is less */
+static double blue_ends(const uint8_t *row, const int edge[4])
+{
+	double least = 1.0;
+	int i, x;
+
+	for (i = 0; i < 4; i += 2) {
+		int n = 0;
+
+		for (x = edge[i]; x < edge[i + 1]; x++)
+			n += row[x * 3 + 2] > row[x * 3] + 40 &&
+			     row[x * 3 + 2] > row[x * 3 + 1] + 20;
+		least = fmin(least, (double)n / (edge[i + 1] - edge[i]));
+	}
+	return least;
+}
+
+/*
+ * Where the blue band at the foot of a European Mega Drive label starts, in
+ * rows of the copy s: solid blue at first, and much of it further down, by
+ * its letters and small print. -1: none.
+ */
+static int blue_top(const uint8_t *s, int sw, int sh, const int edge[4])
+{
+	int foot = sh * 98 / 100, top = -1, run = 0, y;
+	double sum = 0.0;
+
+	for (y = foot - 1; y >= sh * 7 / 10; y--) {
+		double blue = blue_ends(s + (size_t)y * sw * 3, edge);
+
+		sum += blue;
+		run = blue < 0.6 ? 0 : run + 1;
+		if (run >= 4 && sum >= 0.4 * (foot - y))
+			top = y;
+	}
+	/* a picture as blue as the band hides where it starts */
+	return run ? -1 : top;
+}
+
 /*
  * Where the black band at the foot of a Genesis / Mega Drive label starts:
  * from the bottom up, the rows that are dark at both ends (its logo is in
- * the middle). -1: the label has none (Japan, and the USA from 1993 on);
- * -2: no memory.
+ * the middle); else the blue one (blue_top()). -1: the label has none (Japan,
+ * and the USA from 1993 on); -2: no memory.
  */
 static int band_top(struct pic img)
 {
@@ -1123,10 +1164,14 @@ static int band_top(struct pic img)
 				n++;
 				bright += luma(s + ((size_t)y * sw + x) * 3) > 130.0;
 			}
-	free(s);
 	logo = (double)bright / (n > 1 ? n : 1);
-	if (best < 0 || !(logo >= 0.06 && logo <= 0.75))
-		return -1;
+	if (best < 0 || !(logo >= 0.06 && logo <= 0.75)) {
+		best = blue_top(s, sw, sh, edge);
+		free(s);
+		/* SEGA, in its middle, stands a bit above it */
+		return best < 0 ? -1 : (int)((best - 0.035 * sw) * img.h / sh);
+	}
+	free(s);
 	/* the light line above the band goes with it, and on most labels the
 	 * arch that line makes over the logo, in the middle of the picture (its
 	 * height goes by the label's width, as the whole band does) */
@@ -1313,7 +1358,7 @@ static struct pic own_parts(struct pic img, const char *model, double aspect,
 		uint8_t side[3];
 
 		thumb(view(img, img.w / 40, y0, img.w / 12, y1 - y0), side, 1, 1);
-		if (min3(side) <= 120 || max3(side) >= 230 || max3(side) - min3(side) >= 30) {
+		if (min3(side) <= 120 || max3(side) >= 230 || max3(side) - min3(side) >= 45) {
 			y0 = 0;
 			y1 = (int)(img.h * 0.71);
 		}
@@ -1558,9 +1603,13 @@ static int at_least_1(double v)
 	return (int)fmax(floor(v + 0.5), 1.0);
 }
 
+/* where the title is in a picture too tall for the area: near the top more
+ * often than not, on a box more so than on a label, or always */
+enum lean { ON_LABEL, ON_BOX, AT_TOP };
+
 /* Where the part to show is, where there is the most to see. Its shape is
  * the area's, or as far from it as it may be squeezed. 0: no memory. */
-static int place(struct pic img, double aspect, int on_box, int *x, int *y,
+static int place(struct pic img, double aspect, enum lean lean, int *x, int *y,
 		 int *w, int *h)
 {
 	int nw = at_least_1(img.h * aspect * SQUEEZE);
@@ -1582,8 +1631,8 @@ static int place(struct pic img, double aspect, int on_box, int *x, int *y,
 		*x = (int)((img.w - nw) * at);
 		*w = nw;
 	} else {
-		/* the title is near the top more often than not */
-		at = best(sum, n, (double)nh / img.h, on_box ? 0.1 : 0.25);
+		at = lean == AT_TOP ? 0.0 :
+		     best(sum, n, (double)nh / img.h, lean == ON_BOX ? 0.1 : 0.25);
 		*y = (int)((img.h - nh) * at);
 		*h = nh;
 	}
@@ -1593,12 +1642,12 @@ static int place(struct pic img, double aspect, int on_box, int *x, int *y,
 
 /* the part of the picture to show, and how much was cut off. 0: no
  * memory */
-static int crop(struct pic img, double aspect, int on_box, struct pic *out,
+static int crop(struct pic img, double aspect, enum lean lean, struct pic *out,
 		double *loss)
 {
 	int x, y, w, h;
 
-	if (!place(img, aspect, on_box, &x, &y, &w, &h))
+	if (!place(img, aspect, lean, &x, &y, &w, &h))
 		return 0;
 	*loss = w == img.w && h == img.h ? 0.0 :
 		1.0 - ((double)w * h) / ((double)img.w * img.h);
@@ -1715,14 +1764,16 @@ static void label_size(double aspect, int *w, int *h)
 		*w = at_least_1(FIT_LONG_SIDE * aspect);
 }
 
-/* without a see-through margin (scans often come with an empty one) */
-static struct pic trim(struct pic p)
+/* Without a see-through margin (scans often come with one): a row or column
+ * with nothing of at least that alpha is margin. ScreenScraper's are not quite
+ * empty (1 or 2 of 255), and the edge of a disc may be soft */
+static struct pic trim(struct pic p, int least)
 {
 	int x, y, x0 = p.w, y0 = p.h, x1 = -1, y1 = -1;
 
 	for (y = 0; y < p.h; y++)
 		for (x = 0; x < p.w; x++) {
-			if (!pix(p, x, y)[3])
+			if (pix(p, x, y)[3] < least)
 				continue;
 			if (x < x0)
 				x0 = x;
@@ -1818,7 +1869,7 @@ static uint16_t *label(struct pic img, const char *model, double aspect,
 	if (photo) {
 		if (!cut_label(img, model, &cut))
 			return NULL;
-		img = cut;
+		img = trim(cut, SOLID);
 	}
 	img = square_off(img, m && (m->flags & TAPE) ? tape : white, &square);
 	if (!img.px || spread(img) < BARE)	/* the label is blank */
@@ -1837,7 +1888,8 @@ static uint16_t *label(struct pic img, const char *model, double aspect,
 		img = own_parts(img, model, aspect, &own);
 		/* nothing left of a picture a pixel or so high */
 		if (!img.px || img.w <= 0 || img.h <= 0 ||
-		    !crop(img, aspect, 0, &img, loss))
+		    !crop(img, aspect, !strcmp(model, "megadrive") ? AT_TOP : ON_LABEL,
+			  &img, loss))
 			goto out;
 	}
 	px = pack(img, img.w, img.h, 0, 0, tw, th, 1.0f);
@@ -1865,7 +1917,8 @@ int scraper_fit(const struct fit_image *img, const char *model, float aspect,
 	    !(aspect > 0.05f && aspect < 20.0f))
 		return -1;
 	p = (struct pic){ img->rgba, (size_t)img->w * 4, img->w, img->h, 4 };
-	p = trim(p);
+	/* a photo's outline is found by its own measure */
+	p = trim(p, shows == FIT_PHOTO ? 1 : SOLID);
 	label_size(aspect, &tw, &th);
 
 	switch (shows) {
@@ -1873,7 +1926,7 @@ int scraper_fit(const struct fit_image *img, const char *model, float aspect,
 		*px = screen(p, aspect, tw, th);
 		break;
 	case FIT_BOX:
-		if (crop(p, aspect, 1, &cut, &lost))
+		if (crop(p, aspect, ON_BOX, &cut, &lost))
 			*px = pack(cut, cut.w, cut.h, 0, 0, tw, th, 1.0f);
 		break;
 	case FIT_LABEL:

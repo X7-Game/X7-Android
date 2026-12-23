@@ -463,6 +463,60 @@ static void genesis_band_on_a_scan(void)
 	free(n.px);
 }
 
+/* a European one: a blue band with the part's number in a white box, and
+ * white letters nearly from end to end */
+static unsigned blue_px(double x, double y, const void *arg)
+{
+	double from = *(const double *)arg;
+
+	if (y < from)
+		return art(x, y, 6.0);
+	if (x < 0.2 && y >= from + 0.03 && y < from + 0.07)
+		return 0xF0F0FA;
+	return y >= 0.87 && y < 0.93 && (int)(x * 60) % 2 ? 0xF0F0FA : 0x0A2878;
+}
+
+static void mega_drive_band_goes(void)
+{
+	double from = 0.775, y;
+	struct img m = paint(480, 400, blue_px, &from);
+	struct sticker s = fit(m, "megadrive", FIT_LABEL);
+
+	y = band_top(whole(m)) / 400.0;
+	/* 0.775, less what stands above it of its SEGA: 0.035 of the width */
+	CHECK(y >= 0.72 && y < 0.745, "%f", y);
+	CHECK(s.px && s.loss == 0.0f && !near(s, 0.04, 0.99, 0x0A2878), "%f", s.loss);
+	free(s.px);
+	free(m.px);
+	/* a picture as blue as the band: where that starts can't be told */
+	from = 0.5;
+	m = paint(480, 400, blue_px, &from);
+	CHECK(band_top(whole(m)) == -1, "%d", band_top(whole(m)));
+	free(m.px);
+	/* a scrap of a picture */
+	from = 0.775;
+	m = paint(480, 40, blue_px, &from);
+	CHECK(band_top(whole(m)) == -1, "%d", band_top(whole(m)));
+	free(m.px);
+}
+
+/* the title in the first rows, and more to see at the foot */
+static unsigned top_line(double x, double y, const void *arg)
+{
+	(void)arg;
+	return y < 0.03 ? 0xFA2828 : y > 0.6 ? art(x, y, 20.0) : 0x1E1E78;
+}
+
+static void genesis_label_from_the_top(void)
+{
+	struct img m = paint(480, 400, top_line, NULL);
+	struct sticker s = fit(m, "megadrive", FIT_LABEL);
+
+	CHECK(s.px && s.loss > 0.01 && near(s, 0.5, 0.0, 0xFA2828), "%f", s.loss);
+	free(s.px);
+	free(m.px);
+}
+
 static unsigned ea_px(double x, double y, const void *arg)
 {
 	(void)arg;
@@ -660,6 +714,37 @@ static void see_through_parts(void)
 	free(disc.px);
 }
 
+/* ScreenScraper's margins are not quite empty (1 or 2 of 255), and a disc's
+ * edge may be soft: what is solid goes up to the sticker's edges */
+static void margins_that_are_not_empty(void)
+{
+	struct img disc = blank(240, 240, 0xFFFFFF, 2), box = blank(300, 400, 0xFFFFFF, 1);
+	struct img front = paint(240, 330, fields, NULL);
+	struct sticker s;
+	int x, y, i;
+
+	for (y = 0; y < 240; y++)
+		for (x = 0; x < 240; x++) {
+			double r = hypot(x - 119.5, y - 119.5);
+
+			if (r >= 30.0 && r < 106.0)
+				put(disc, x, y, 0x143CA0, r < 100.0 ? 255 : 120);
+		}
+	for (i = 0; i < 2; i++) {
+		s = fit(disc, "ps2", i ? FIT_PHOTO : FIT_LABEL);
+		CHECK(s.px && near(s, 0.5, 0.0, 0x143CA0) && near(s, 0.5, 0.999, 0x143CA0) &&
+		      near(s, 0.0, 0.5, 0x143CA0) && near(s, 0.999, 0.5, 0x143CA0), "%d", i);
+		free(s.px);
+	}
+	replace(box, front, 30, 40);
+	s = fit(box, "wii", FIT_BOX);
+	CHECK(s.px && near(s, 0.0, 0.0, 0xC81E1E) && near(s, 0.999, 0.0, 0xC81E1E), "box");
+	free(s.px);
+	free(disc.px);
+	free(box.px);
+	free(front.px);
+}
+
 static unsigned top_title(double x, double y, const void *arg)
 {
 	const double *band = arg;
@@ -674,21 +759,25 @@ static void crops_where_the_title_is(void)
 	struct img m = paint(300, 420, top_title, top);
 	int x, y, w, h;
 
-	CHECK(place(whole(m), 1.67, 1, &x, &y, &w, &h) && x == 0 && w == 300 &&
+	CHECK(place(whole(m), 1.67, ON_BOX, &x, &y, &w, &h) && x == 0 && w == 300 &&
 	      y <= 0.05 * 420 && y + h >= 0.25 * 420, "%d %d", y, h);
 	free(m.px);
 	/* near the foot */
 	m = paint(300, 420, top_title, foot);
-	CHECK(place(whole(m), 1.67, 1, &x, &y, &w, &h) &&
+	CHECK(place(whole(m), 1.67, ON_BOX, &x, &y, &w, &h) &&
 	      y <= 0.71 * 420 && y + h >= 0.91 * 420, "%d %d", y, h);
+	free(m.px);
+	/* unless it is known to be at the top */
+	m = paint(300, 420, top_title, foot);
+	CHECK(place(whole(m), 1.67, AT_TOP, &x, &y, &w, &h) && !y && h < 420, "%d %d", y, h);
 	free(m.px);
 	/* nothing to go by: a box near its top, a wide picture in the middle */
 	m = plain(300, 420, 0x283C78);
-	CHECK(place(whole(m), 1.0, 1, &x, &y, &w, &h) &&
+	CHECK(place(whole(m), 1.0, ON_BOX, &x, &y, &w, &h) &&
 	      fabs((double)y / (420 - h) - 0.1) < 0.03, "%d %d", y, h);
 	free(m.px);
 	m = plain(600, 200, 0x283C78);
-	CHECK(place(whole(m), 1.0, 0, &x, &y, &w, &h) &&
+	CHECK(place(whole(m), 1.0, ON_LABEL, &x, &y, &w, &h) &&
 	      fabs((double)x / (600 - w) - 0.5) < 0.01, "%d %d", x, w);
 	free(m.px);
 }
@@ -704,12 +793,12 @@ static void squeezed_before_it_is_cut(void)
 
 	for (i = 0; i < 3; i++) {
 		m = chequer((int)(400.0 * shapes[i]), 400, 8.0);
-		CHECK(crop(whole(m), 1.0, 0, &out, &loss) && loss == 0.0, "%f %f", shapes[i], loss);
+		CHECK(crop(whole(m), 1.0, ON_LABEL, &out, &loss) && loss == 0.0, "%f %f", shapes[i], loss);
 		free(m.px);
 	}
 	/* beyond that only the rest is cut */
 	m = chequer(800, 400, 8.0);
-	CHECK(crop(whole(m), 1.0, 0, &out, &loss) &&
+	CHECK(crop(whole(m), 1.0, ON_LABEL, &out, &loss) &&
 	      fabs(loss - (1.0 - SQUEEZE / 2.0)) < 0.01 && loss > FIT_SUITS, "%f", loss);
 	CHECK(out.w == 448, "%d", out.w);
 	free(m.px);
@@ -1015,22 +1104,26 @@ static void thin_lines_are_seen(void)
 	}
 }
 
-/* silver with the picture in the middle and a line above it, as Atari's; or
- * black with the title at the top, as Absolute's */
+/* silver with the picture in the middle and a line above it, as Atari's (2:
+ * a bluish scan of it); or black with the title at the top, as Absolute's */
 static unsigned label_7800(double x, double y, const void *arg)
 {
-	if (*(const int *)arg)
+	int kind = *(const int *)arg;
+
+	if (kind == 1)
 		return x > 0.1 && x < 0.9 && y > 0.05 && y < 0.2 ? 0xF0DC1E :
 		       x > 0.35 && x < 0.65 && y > 0.5 && y < 0.65 ? 0xFFFFFF : 0x080808;
 	return x > 0.2 && x < 0.8 && y > 0.17 && y < 0.8 ? 0xC81E1E :
-	       x > 0.1 && x < 0.9 && y > 0.03 && y < 0.14 ? 0x101010 : 0xB4B4B4;
+	       x > 0.1 && x < 0.9 && y > 0.03 && y < 0.14 ? 0x101010 :
+	       kind ? 0xA9BBCD : 0xB4B4B4;
 }
 
 static void atari_7800_labels(void)
 {
-	static const int kind[2] = { 0, 1 };
+	static const int kind[3] = { 0, 1, 2 };
 	struct img own = cartridge(0.82, s_atari7800[0].label, label_7800, &kind[0]);
 	struct img other = cartridge(0.82, s_atari7800[0].label, label_7800, &kind[1]);
+	struct img scan = paint(384, 480, label_7800, &kind[2]);
 	struct sticker s = fit(own, "atari7800", FIT_PHOTO);
 
 	CHECK(suits(s) && near(s, 0.5, 0.05, 0xC81E1E) && near(s, 0.5, 0.95, 0xC81E1E) &&
@@ -1039,8 +1132,13 @@ static void atari_7800_labels(void)
 	s = fit(other, "atari7800", FIT_PHOTO);
 	CHECK(suits(s) && near(s, 0.5, 0.15, 0xF0DC1E) && near(s, 0.5, 0.8, 0xFFFFFF), "another's title, %f", s.loss);
 	free(s.px);
+	s = fit(scan, "atari7800", FIT_LABEL);
+	CHECK(suits(s) && near(s, 0.5, 0.05, 0xC81E1E) && near(s, 0.5, 0.95, 0xC81E1E) &&
+	      near(s, 0.05, 0.5, 0xA9BBCD), "a bluish scan");
+	free(s.px);
 	free(own.px);
 	free(other.px);
+	free(scan.px);
 }
 
 static void nintendo_cartridges(void)
@@ -1375,11 +1473,13 @@ int main(int argc, char **argv)
 	} tests[] = {
 		T(label_from_a_photo), T(every_label_box_is_on_the_cartridge),
 		T(genesis_band_goes), T(genesis_band_on_a_scan),
+		T(mega_drive_band_goes), T(genesis_label_from_the_top),
 		T(electronic_arts_art_is_whole), T(yellow_bar_goes),
 		T(master_system_title_is_whole), T(card_without_its_white_edge),
 		T(msx_cartridges_and_cassettes), T(a_computers_cartridges_and_cassettes),
 		T(disks_either_way_up), T(floppy_disks_and_discs),
-		T(see_through_parts), T(what_is_around_a_cartridge),
+		T(see_through_parts), T(margins_that_are_not_empty),
+		T(what_is_around_a_cartridge),
 		T(crops_where_the_title_is), T(squeezed_before_it_is_cut),
 		T(screens_are_shown_whole), T(thin_lines_are_seen),
 		T(nintendo_cartridges), T(sony_media),
