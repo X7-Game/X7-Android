@@ -97,6 +97,11 @@ int fb_open(void)
 	return 0;
 }
 
+void fb_wc_restore(void)
+{
+	/* the console driver's switch: the window's buffers are Android's */
+}
+
 void fb_close(void)
 {
 }

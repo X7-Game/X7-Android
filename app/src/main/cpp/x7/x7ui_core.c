@@ -15,6 +15,10 @@
  * scroll bars at the left; a paragraph aligns by its own direction. What an
  * app draws itself (x7ui_fill, x7ui_text ...) is at the app's coordinates:
  * x7ui_rtl() tells it to mirror them.
+ *
+ * X7 Android has no processes of its own: the one app of X7 Game there, the
+ * File Manager, runs inside the frontend (launch.c run_app()) and this file
+ * is a part of it. The look, the buttons and the clock are the frontend's.
  */
 /* rtl: mirrored */
 #define _GNU_SOURCE
@@ -49,12 +53,18 @@
 #include "mirror.h"
 #include "motion.h"
 #include "overlay.h"
+#include "pinwheel.h"
 #include "ripple.h"
 #include "sysconf.h"
 #include "theme.h"
 #include "toast.h"
+#include "touch.h"
 #include "wlist.h"
 #include "x7ui.h"
+#ifdef X7_ANDROID
+#include "plat.h"
+#include "standby.h"
+#endif
 
 _Static_assert((int)X7UI_UP == (int)K_UP && (int)X7UI_A == (int)K_A &&
 	       (int)X7UI_B == (int)K_B && (int)X7UI_START == (int)K_START &&
@@ -64,11 +74,14 @@ _Static_assert((int)X7UI_UP == (int)K_UP && (int)X7UI_A == (int)K_A &&
 #define SETTINGS	"/share/system/x7-settings.cfg"
 #define PAD		20		/* the text's left and right margin */
 #define TOP		56		/* under the title */
-#define BOTTOM		450		/* above the hints */
+#define BOTTOM		(450 + GFX_EXTRA)	/* above the hints; the lists
+						   stand at a taller screen's
+						   top (gfx_anchor()) */
 #define LH		23		/* a 16 px line of text */
 
 /* ---------------------------------------------- what the frontend has */
 
+#ifndef X7_ANDROID
 /* the frontend's (games.c), for the files these drawing files read: every
  * absolute path under $X7FE_ROOT in a test build */
 void path_of(char *dst, size_t n, const char *path)
@@ -114,6 +127,7 @@ long long now_ms(void)
 	return ts.tv_sec * 1000LL + ts.tv_nsec / 1000000;
 }
 #endif
+#endif /* X7_ANDROID */
 
 /* ------------------------------------------------------------ session */
 
@@ -124,8 +138,19 @@ static struct {
 	long long last;		/* the last frame, for the motion's dt */
 } ui;
 
+#ifdef X7_ANDROID
+#define stop_flag	quit_sig	/* the activity is going (main.h) */
+#else
 static volatile sig_atomic_t stop_flag;
+#endif
+static void (*drawn_hook)(void);
 
+void x7ui_dialog_drawn(void (*fn)(void))
+{
+	drawn_hook = fn;
+}
+
+#ifndef X7_ANDROID
 /* The look the console shows: its boot copies first (what the frontend
  * draws its loading screen with), then the settings when they can be
  * read. Inside an app's sandbox neither may be there; the sandbox then
@@ -175,6 +200,7 @@ static int text_console(void)
 	return text;
 #endif
 }
+#endif /* X7_ANDROID */
 
 /* why the last x7ui_open() failed, for a log */
 static const char *open_error = "";
@@ -184,6 +210,44 @@ const char *x7ui_error(void)
 	return open_error;
 }
 
+/* the canvas in the page's colour: a wider screen's margins and a taller
+ * one's rows too (gfx.h) */
+static void bg_fill(void)
+{
+	gfx_set_clip(GFX_X0, GFX_Y0, GFX_X1, GFX_Y1);
+	gfx_fill(GFX_X0, GFX_Y0, gfx_cw, gfx_ch, C_BG);
+	gfx_set_clip(0, 0, 640, 480);
+}
+
+#ifdef X7_ANDROID
+/* the frontend gave its buffers back for the app (launch.c), and makes them
+ * again after it */
+int x7ui_open(void)
+{
+	if (ui.open)
+		return X7UI_OK;
+	if (gfx_alloc()) {
+		open_error = "no memory for the screen's picture";
+		return X7UI_ERROR;
+	}
+	open_error = "";
+	overlay_menu_open();
+	bg_fill();
+	ui.last = now_ms();
+	ui.open = 1;
+	return X7UI_OK;
+}
+
+void x7ui_close(void)
+{
+	if (!ui.open)
+		return;
+	overlay_menu_close();
+	touch_clear();
+	gfx_release();
+	ui.open = 0;
+}
+#else
 int x7ui_open(void)
 {
 	if (ui.open)
@@ -225,6 +289,14 @@ int x7ui_open(void)
 	/* what the pill's file says now is an old step */
 	overlay_menu_open();
 	gfx_set_clip(0, 0, 640, 480);
+	/* The canvas starts as the page that is on the screen (the background,
+	 * when the screen was taken over), never as whatever memory held: an
+	 * app that presents a screen it has drawn only part of, or toasts
+	 * before it draws, shows the page it came from. */
+	if (ui.over && fb_overlay_page())
+		memcpy(gfx_hi[0], fb_overlay_page(), (size_t)640 * 480 * 2);
+	else
+		bg_fill();
 	ui.last = now_ms();
 	ui.open = 1;
 	return X7UI_OK;
@@ -254,6 +326,7 @@ void x7ui_close(void)
 	gfx_release();
 	ui.open = 0;
 }
+#endif /* X7_ANDROID */
 
 void x7ui_stop(void)
 {
@@ -266,7 +339,9 @@ int x7ui_stopped(void)
 }
 
 /* idle: the caller would wait for a button for ever. A test script that
- * has run out then ends the dialog, as a signal would. */
+ * has run out then ends the dialog, as a signal would. With X7FE_BLOCK in
+ * the environment the test build waits instead (sleeping, as the device
+ * does), and only x7ui_stop() ends it: that is how a real signal is tested. */
 static int key_in(int timeout_ms, int idle)
 {
 	int k;
@@ -274,10 +349,14 @@ static int key_in(int timeout_ms, int idle)
 	if (stop_flag)
 		return -1;
 #ifdef X7_HEADLESS
-	(void)timeout_ms;
 	vm_now += 16;
 	k = input_poll(0);
 	if (k < 0 && script_done() && idle) {
+		if (getenv("X7FE_BLOCK")) {
+			if (timeout_ms > 0)
+				usleep((useconds_t)timeout_ms * 1000);
+			return -1;
+		}
 		fprintf(stderr, "x7ui: the script ended\n");
 		stop_flag = 1;
 	}
@@ -288,9 +367,51 @@ static int key_in(int timeout_ms, int idle)
 	return k;
 }
 
+/* how long x7ui_key() waits in one go: a signal that lands between the
+ * stop_flag test and the wait (or one that only interrupts the wait, which
+ * the pad's read starts again) is noticed within this */
+#define KEY_SLICE_MS	100
+
 int x7ui_key(int timeout_ms)
 {
-	return key_in(timeout_ms, timeout_ms < 0);
+	long long end = timeout_ms < 0 ? -1 : now_ms() + timeout_ms;
+#ifdef X7_ANDROID
+	unsigned gen = plat_window_gen;
+#endif
+
+	for (;;) {
+		int slice = KEY_SLICE_MS, w = INT_MAX, k;
+
+		if (stop_flag)
+			return -1;
+#ifdef X7_ANDROID
+		/* behind another app, or the screen off: it sleeps (a copy,
+		 * which only looks for B, goes on) */
+		if (timeout_ms)
+			standby_hold();
+		/* another window, or the same again: the caller draws its
+		 * screen again */
+		if (gen != plat_window_gen)
+			return -1;
+#endif
+		/* the pill (volume, brightness) over the app's screen: shown
+		 * again when it changes, and its own wake-up taken */
+		if (ui.open && x7ui_pill_tick(&w))
+			x7ui_present();
+		if (w < slice)
+			slice = w;
+		if (end >= 0) {
+			long long left = end - now_ms();
+
+			if (left < slice)
+				slice = left < 0 ? 0 : (int)left;
+		}
+		k = key_in(slice, timeout_ms < 0);
+		if (k >= 0)
+			return k;
+		if (stop_flag || (end >= 0 && now_ms() >= end))
+			return -1;
+	}
 }
 
 /* the buttons' names, as printed on the console */
@@ -339,7 +460,7 @@ int x7ui_rtl(void)
 
 uint16_t *x7ui_canvas(void)
 {
-	return gfx_hi ? gfx_hi[0] : NULL;
+	return ui.open && gfx_hi ? gfx_hi[0] : NULL;
 }
 
 uint16_t x7ui_color(int id)
@@ -362,35 +483,78 @@ uint16_t x7ui_color(int id)
 
 /* the app's own drawing: at its coordinates, which it mirrors itself when
  * x7ui_rtl() says so (x7ui.h) */
+/* The app's numbers are anything an int holds, and x + w or a glyph's
+ * position at the end of an int must not overflow inside the drawing code:
+ * the span p..p+len is cut to what is near the canvas (nothing is seen
+ * further out: the canvas is 640x480); 0 says it is empty. */
+#define FAR	2048
+static int near_span(int *p, int *len)
+{
+	long long a = *p, b = a + (long long)*len;
+
+	if (*len <= 0)
+		return 0;
+	if (a < -FAR)
+		a = -FAR;
+	if (b > FAR)
+		b = FAR;
+	if (b <= a)
+		return 0;
+	*p = (int)a;
+	*len = (int)(b - a);
+	return 1;
+}
+
+/* a position far off the canvas, brought to just off it */
+static int near_pos(int p)
+{
+	return p < -100000 ? -100000 : p > 100000 ? 100000 : p;
+}
+
 void x7ui_fill(int x, int y, int w, int h, uint16_t c)
 {
+	if (!ui.open || !near_span(&x, &w) || !near_span(&y, &h))
+		return;
 	gfx_fill(x, y, w, h, c);	/* rtl: same - the app's x */
 }
 
 void x7ui_round_rect(int x, int y, int w, int h, int r, uint16_t c)
 {
-	gfx_round_rect(x, y, w, h, r, c);	/* rtl: same - the app's x */
+	if (!ui.open || !near_span(&x, &w) || !near_span(&y, &h))
+		return;
+	/* rtl: same - the app's x */
+	gfx_round_rect(x, y, w, h, r < 0 ? 0 : r > FAR ? FAR : r, c);
 }
 
 void x7ui_text(int x, int top, int size, uint16_t c, const char *utf8)
 {
-	gfx_text(x, top, size, c, utf8);	/* rtl: same - the app's x */
+	if (!ui.open || !utf8)
+		return;
+	/* rtl: same - the app's x */
+	gfx_text(near_pos(x), near_pos(top), size, c, utf8);
 }
 
 void x7ui_text_center(int cx, int top, int size, uint16_t c,
 		      const char *utf8)
 {
-	gfx_text_center(cx, top, size, c, utf8);	/* rtl: same - the app's x */
+	if (!ui.open || !utf8)
+		return;
+	/* rtl: same - the app's x */
+	gfx_text_center(near_pos(cx), near_pos(top), size, c, utf8);
 }
 
 int x7ui_text_width(int size, const char *utf8)
 {
+	if (!ui.open || !utf8)
+		return 0;
 	return gfx_text_width(size, utf8);
 }
 
 void x7ui_hints(const char *const *letters, const char *const *labels,
 		int n)
 {
+	if (!ui.open || !letters || !labels || n <= 0)
+		return;
 	draw_hints(letters, labels, n);
 }
 
@@ -414,9 +578,15 @@ void x7ui_present(void)
 
 int x7ui_pill_tick(int *wait_ms)
 {
+	int none = INT_MAX;
+
+	if (!wait_ms)
+		wait_ms = &none;
 	/* no limit means: look at the pill's file at its own pace */
 	if (*wait_ms < 0)
 		*wait_ms = INT_MAX;
+	if (!ui.open)
+		return 0;
 	return overlay_menu_tick(wait_ms);
 }
 
@@ -427,15 +597,19 @@ int x7ui_pill_tick(int *wait_ms)
 static void page_bg(const char *title)
 {
 	char buf[256];
+	int was;
 
 #ifdef X7_HEADLESS
 	gfx_drawlog_frame();
 #endif
-	gfx_set_clip(0, 0, 640, 480);
-	gfx_fill(0, 0, 640, 480, C_BG);
+	touch_clear();
+	bg_fill();
 	if (title && title[0]) {
+		was = gfx_anchor(GFX_TOP);
 		gfx_text_fit(buf, sizeof(buf), 20, 640 - 2 * PAD, title);
 		rtl_text_start(PAD, 16, 20, C_INK, buf);
+		gfx_anchor(was);
+		gfx_set_clip(0, 0, 640, 480);
 	}
 }
 
@@ -568,8 +742,17 @@ static void frame(struct uloop *d)
 
 static int run(struct uloop *d)
 {
-	long long start = now_ms();
+	long long start;
+	int first = 1;
+#ifdef X7_ANDROID
+	unsigned gen = plat_window_gen;
+#endif
 
+	/* every dialog starts here: before x7ui_open() or after x7ui_close()
+	 * there is no canvas to draw on */
+	if (!ui.open)
+		return X7UI_ERROR;
+	start = now_ms();
 	ui.last = start;
 	d->dirty = 1;
 	for (;;) {
@@ -578,6 +761,13 @@ static int run(struct uloop *d)
 		int moving = 0, wait, k, r, idle;
 
 		ui.last = t;
+#ifdef X7_ANDROID
+		standby_hold();		/* as x7ui_key() */
+		if (gen != plat_window_gen) {
+			gen = plat_window_gen;
+			d->dirty = 1;
+		}
+#endif
 		if (stop_flag)
 			return X7UI_STOPPED;
 		/* Reduce motion Max: a move is over in its first frame */
@@ -600,6 +790,19 @@ static int run(struct uloop *d)
 		if (d->dirty || moving) {
 			frame(d);
 			d->dirty = 0;
+			if (first) {
+				first = 0;
+				if (drawn_hook)
+					drawn_hook();
+			}
+			/* a dialog starting its opening animation: its first
+			 * frame set it going, so the next frame comes at the
+			 * 60 Hz pace, not after the pill's 100 ms poll */
+			if (d->tick && !moving && d->tick(d, 0)) {
+				idle = 0;
+				if (wait < 0 || wait > 16)
+					wait = 16;
+			}
 		}
 		k = key_in(wait, idle);
 		if (k < 0)
@@ -789,9 +992,20 @@ static void scrollbar(int top, int total, float scroll)
 	gfx_round_rect(rtl_x(640 - 5, 3), ty, 3, th, 1, C_INK3);
 }
 
+/* a tap on row i: the focus there, then A (touch.h) */
+static void row_touch(const struct rows *l, int i, int y)
+{
+	int y0 = y > l->top ? y : l->top;
+	int y1 = y + l->rh < BOTTOM ? y + l->rh : BOTTOM;
+	int kc[4] = { i > l->focus ? K_DOWN : K_UP, abs(i - l->focus), K_A, 1 };
+
+	touch_add_keys(0, y0, 640, y1 - y0, kc, 2);
+}
+
 static void rows_draw(const struct rows *l, const char *empty)
 {
 	int y0 = l->top - (int)(l->scroll + 0.5f), i;
+	int was = gfx_anchor(GFX_TOP);
 
 	gfx_set_clip(0, l->top, 640, BOTTOM);
 	if (!l->n && empty)
@@ -803,15 +1017,19 @@ static void rows_draw(const struct rows *l, const char *empty)
 			break;
 		row_draw(&l->it[i], l->fl ? l->fl[i] : 0, y, l->rh,
 			 i == l->focus);
+		row_touch(l, i, y);
 	}
 	scrollbar(l->top, l->n * l->rh, l->scroll);
+	gfx_anchor(was);
 	gfx_set_clip(0, 0, 640, 480);
 }
 
 /* the press on the focused row, where it is */
 static void rows_press(const struct rows *l)
 {
-	ripple_press(0, rows_focus_y(l), 640, l->rh, 0, C_INK, l->top, BOTTOM);
+	/* (in the page's rows: the list stands gfx_oy higher) */
+	ripple_press(0, rows_focus_y(l) - gfx_oy, 640, l->rh, 0, C_INK,
+		     l->top - gfx_oy, BOTTOM - gfx_oy);
 }
 
 /* ------------------------------------------------- msgbox and yesno */
@@ -838,7 +1056,10 @@ static void panel_draw(struct uloop *d)
 	int k;
 
 	page_bg(NULL);
+	/* the scrim covers the whole canvas */
+	gfx_set_clip(GFX_X0, GFX_Y0, GFX_X1, GFX_Y1);
 	dlg_draw(&p->dlg);
+	gfx_set_clip(0, 0, 640, 480);
 	if (p->ok_only) {
 		hints2(N_("CLOSE"), N_("SELECT"));
 		return;
@@ -964,7 +1185,7 @@ int x7ui_list(const char *title, struct x7ui_item *items, int n, int multi,
 	unsigned char *fl = calloc((size_t)(n > 0 ? n : 1), 1);
 	int i, r;
 
-	if (!fl || n < 0) {
+	if (!fl || n < 0 || (n > 0 && !items)) {
 		free(fl);
 		return X7UI_ERROR;
 	}
@@ -986,7 +1207,7 @@ int x7ui_menu(const char *title, const char *const *items, int n,
 	struct x7ui_item *it = calloc((size_t)(n > 0 ? n : 1), sizeof(*it));
 	int i, r;
 
-	if (!it || n < 0) {
+	if (!it || n < 0 || (n > 0 && !items)) {
 		free(it);
 		return X7UI_ERROR;
 	}
@@ -1025,9 +1246,10 @@ static void input_draw(struct uloop *d)
 	struct inputdlg *in = d->ctx;
 	char msg[128];
 	const char *s = in->text;
-	int c[4];
+	int c[4], was;
 
 	page_bg(in->title);
+	was = gfx_anchor(GFX_TOP);	/* the field stays under the title */
 	/* the field of the Search and Rename pages */
 	gfx_round_rect(40, 96, 560, 40, 10, C_BORDER);
 	gfx_round_rect(42, 98, 556, 36, 8, C_PANEL);
@@ -1068,6 +1290,8 @@ static void input_draw(struct uloop *d)
 			 in->min);
 		rtl_text_start(52, 148, 15, C_ACCENT, msg);
 	}
+	gfx_anchor(was);
+	gfx_set_clip(0, 0, 640, 480);
 	kbd_draw();
 	draw_hints(l, n, 6);
 }
@@ -1114,12 +1338,152 @@ int x7ui_input(const char *title, const char *placeholder, char *text,
 	in.text = text;
 	in.size = size;
 	in.limit = max > 0 && (size_t)max < size ? (size_t)max : size - 1;
+	if (min > 0 && (size_t)min > in.limit)
+		return X7UI_ERROR;	/* it could never be done */
 	in.min = min;
 	in.flags = flags;
 	if ((flags & X7UI_DIGITS) && strspn(text, "0123456789") != strlen(text))
 		text[0] = 0;
 	kbd_open(0, text);
 	return run(&d);
+}
+
+/* --------------------------------------------------------------- PIN */
+
+struct pindlg {
+	const char *title;
+	struct pw_state w;		/* the wheel's slots and digits */
+	int len_phase;			/* the 4/5/6 length cards first */
+	int wrong_seen;			/* a wrong try on this pad */
+	x7ui_pin_verify verify;
+	x7ui_pin_state wait_s, tries_left;
+	void *ctx;
+	int last_wait;			/* the cool-down's seconds then */
+#ifdef X7_HEADLESS
+	char last_status[64];		/* the status line last drawn */
+#endif
+};
+
+static int pin_wait(struct pindlg *P)
+{
+	return P->wait_s ? P->wait_s(P->ctx) : 0;
+}
+
+static void pin_draw(struct uloop *d)
+{
+	static const char *const lw[] = { "B", "A" };
+	static const char *const nw[] = { N_("BACK"), N_("CONFIRM") };
+	static const char *const ll[] = { HINT_DPAD_LR, "A" };
+	static const char *const nl[] = { N_("CHANGE"), N_("SET") };
+	struct pindlg *P = d->ctx;
+	int wait, tries, wrong;
+
+	/* the frontend's PIN page (pinpick.c's pp_draw): its heading at
+	 * (10, 80), the wheel at 140, the status at 270 */
+	page_bg(NULL);
+	rtl_text_start(10, 80, 20, C_INK,
+		       P->len_phase ? T("4, 5 or 6 digits?") : P->title);
+	if (P->len_phase) {
+		pw_draw_lengths(&P->w, 150);
+		draw_hints(ll, nl, 2);
+		return;
+	}
+	pw_draw_wheel(&P->w, 140);
+	wait = pin_wait(P);
+	P->last_wait = wait;	/* the second drawn; the tick compares to it */
+	wrong = P->wrong_seen && P->tries_left != NULL;
+	tries = wait <= 0 && wrong ? P->tries_left(P->ctx) : 0;
+	pw_draw_status(270, wait, tries, wrong);
+#ifdef X7_HEADLESS
+	{
+		char line[48];
+
+		if (pw_status_text(line, sizeof(line), wait, tries, wrong) &&
+		    strcmp(line, P->last_status)) {
+			snprintf(P->last_status, sizeof(P->last_status), "%s",
+				 line);
+			fprintf(stderr, "x7ui: pinpad status %s\n", line);
+		}
+	}
+#endif
+	draw_hints(lw, nw, 2);
+}
+
+static int pin_key(struct uloop *d, int k)
+{
+	struct pindlg *P = d->ctx;
+	enum pw_take a;
+	char digits[PW_MAX + 1];
+	int r;
+
+	if (P->len_phase) {
+		a = pw_take_length(&P->w, k);
+		if (a == PW_TAKE_ENTERED) {
+			P->len_phase = 0;
+#ifdef X7_HEADLESS
+			fprintf(stderr, "x7ui: pinpad wheel %d\n",
+				P->w.ndig);
+#endif
+		} else if (a == PW_TAKE_CANCEL) {
+			return X7UI_CANCEL;
+		}
+		return -1;
+	}
+	a = pw_take_digit(&P->w, k, k == K_A || k == K_START ?
+			  pin_wait(P) : 0);
+	if (a == PW_TAKE_CANCEL)
+		return X7UI_CANCEL;
+	if (a != PW_TAKE_ENTERED)
+		return -1;
+	pw_digits(&P->w, digits);
+	r = P->verify(P->ctx, digits);
+	explicit_bzero(digits, sizeof(digits));
+	if (r == X7UI_PIN_WRONG) {
+		P->wrong_seen = 1;
+		return -1;
+	}
+	return r;	/* X7UI_OK, or the result the caller closed with */
+}
+
+/* the cool-down counts down: a new second redraws the status line; the
+ * drawn second is recorded by pin_draw(), so the tick keeps asking until
+ * the frame is drawn */
+static int pin_tick(struct uloop *d, double dt)
+{
+	struct pindlg *P = d->ctx;
+
+	(void)dt;
+	return !P->len_phase && pin_wait(P) != P->last_wait;
+}
+
+int x7ui_pinpad(const char *title, int ndig, x7ui_pin_verify verify,
+		x7ui_pin_state wait_s, x7ui_pin_state tries_left, void *ctx)
+{
+	struct pindlg P;
+	struct uloop d = { pin_draw, pin_key, pin_tick, &P, 0, 0 };
+	int r;
+
+	if (!verify || ndig < 0 || ndig > PW_MAX ||
+	    (ndig > 0 && ndig < PW_MIN))
+		return X7UI_ERROR;
+	memset(&P, 0, sizeof(P));
+	P.title = title && title[0] ? title : T("Enter PIN");
+	P.len_phase = ndig == 0;
+	P.verify = verify;
+	P.wait_s = wait_s;
+	P.tries_left = tries_left;
+	P.ctx = ctx;
+	P.last_wait = -1;
+	pw_start(&P.w, P.len_phase ? PW_MIN : ndig);
+#ifdef X7_HEADLESS
+	if (P.len_phase)
+		fprintf(stderr, "x7ui: pinpad length cards\n");
+	else
+		fprintf(stderr, "x7ui: pinpad wheel %d\n", P.w.ndig);
+#endif
+	r = run(&d);
+	explicit_bzero(&P.w, sizeof(P.w));
+	return r;
 }
 
 /* ------------------------------------------------------------ slider */
@@ -1154,7 +1518,9 @@ static void slider_draw(struct uloop *d)
 static int slider_key(struct uloop *d, int k)
 {
 	struct sliderdlg *s = d->ctx;
-	int v = s->val, sk = rtl_key(k);
+	/* (long long: ten steps of a step near INT_MAX do not fit an int) */
+	long long v = s->val;
+	int sk = rtl_key(k);
 
 	if (k == X7UI_B)
 		return X7UI_CANCEL;
@@ -1164,10 +1530,10 @@ static int slider_key(struct uloop *d, int k)
 	 * the side pressed, so right to left (min at the right) Right and
 	 * R1 lower the value */
 	if (sk == K_LEFT || sk == K_RIGHT)
-		v += (sk == K_LEFT ? -1 : 1) * s->step;
+		v += (sk == K_LEFT ? -1LL : 1LL) * s->step;
 	else if (k == X7UI_L1 || k == X7UI_R1)
-		v += rtl_dir(k == X7UI_R1) * 10 * s->step;
-	s->val = v < s->min ? s->min : v > s->max ? s->max : v;
+		v += (long long)rtl_dir(k == X7UI_R1) * 10 * s->step;
+	s->val = v < s->min ? s->min : v > s->max ? s->max : (int)v;
 	return -1;
 }
 
@@ -1247,10 +1613,12 @@ int x7ui_progress_cancelled(void)
 {
 	int k;
 
+	/* B only, as the header says; a stop (x7ui_stopped()) is for the
+	 * caller to ask about */
 	while ((k = x7ui_key(0)) >= 0)
 		if (k == X7UI_B)
 			return 1;
-	return stop_flag != 0;
+	return 0;
 }
 
 /* ------------------------------------------------------------- areas */
@@ -1292,7 +1660,11 @@ static int put_root(char *root, size_t n, const char *a, const char *b)
 {
 	int k = snprintf(root, n, "%s%s", a, b);
 
-	return k < 0 || (size_t)k >= n ? X7UI_ERROR : X7UI_OK;
+	if (k < 0 || (size_t)k >= n) {
+		root[0] = 0;	/* never a path cut short */
+		return X7UI_ERROR;
+	}
+	return X7UI_OK;
 }
 
 int x7ui_area(const char *area, char *root, size_t n, int *writable)
@@ -1301,15 +1673,18 @@ int x7ui_area(const char *area, char *root, size_t n, int *writable)
 	size_t i, al;
 
 	if (!area || !area[0] || !root || !n)
-		return X7UI_DENIED;
+		return X7UI_ERROR;
 	if (!strcmp(area, "appdata")) {
 		const char *id = getenv("X7_APP_ID");
 
 		if (!id_ok(id))
 			return X7UI_DENIED;
+		/* *writable only says something when X7UI_OK comes back */
+		if (put_root(root, n, "/share/appdata/", id))
+			return X7UI_ERROR;
 		if (writable)
 			*writable = 1;
-		return put_root(root, n, "/share/appdata/", id);
+		return X7UI_OK;
 	}
 	for (i = 0; i < sizeof(areas) / sizeof(areas[0]); i++)
 		if (!strcmp(area, areas[i].area))
@@ -1325,10 +1700,12 @@ int x7ui_area(const char *area, char *root, size_t n, int *writable)
 
 		if (len >= al && !strncmp(p, grant, al) &&
 		    (len == al || p[al] == ':')) {
+			if (put_root(root, n, "", areas[i].dir))
+				return X7UI_ERROR;
 			if (writable)
 				*writable = len == al + 3 &&
 					    !strncmp(p + al, ":rw", 3);
-			return put_root(root, n, "", areas[i].dir);
+			return X7UI_OK;
 		}
 		p += len;
 		if (*p)
@@ -1347,7 +1724,11 @@ struct entry {
 struct picker {
 	const char *title, *root, *filter;
 	int save;
+	char rootbuf[PATH_MAX];		/* root without a trailing "/": "" for
+					   the whole file system */
 	char real_root[PATH_MAX];	/* the root as the system sees it */
+	size_t rrl;			/* its length; 0 for "/" itself, so that
+					   "/" + "etc" is under it */
 	char rel[PATH_MAX];		/* the folder shown, under root ("" the
 					   root itself) */
 	struct entry *e;
@@ -1401,20 +1782,72 @@ static void fs_path(const struct picker *pk, const char *rel,
 
 	snprintf(logical, sizeof(logical), "%s%s%s%s%s", pk->root,
 		 rel[0] ? "/" : "", rel, name ? "/" : "", name ? name : "");
-	path_of(dst, n, logical);
+	path_of(dst, n, logical[0] ? logical : "/");
+}
+
+/* the real path is the root or under it */
+static int under(const struct picker *pk, const char *real)
+{
+	return !strncmp(real, pk->real_root, pk->rrl) &&
+	       (real[pk->rrl] == 0 || real[pk->rrl] == '/');
 }
 
 /* rel (and name, if any) stays under the root, links followed: 1 */
 static int inside(const struct picker *pk, const char *rel, const char *name)
 {
 	char path[PATH_MAX * 2 + 64], real[PATH_MAX];
-	size_t rl = strlen(pk->real_root);
 
 	fs_path(pk, rel, name, path, sizeof(path));
 	if (!realpath(path, real))
 		return 0;
-	return !strncmp(real, pk->real_root, rl) &&
-	       (real[rl] == 0 || real[rl] == '/');
+	return under(pk, real);
+}
+
+/* The folder to start in (pk->rel, as given): under the root, links
+ * followed, never above it. 0: it is there, and pk->rel is now its own name
+ * under the root ("a/../b" is "b"); 1: it is not there (or not a folder),
+ * so the root is shown; -1: it is, or would be, outside the root. */
+static int pick_start(struct picker *pk)
+{
+	char tmp[PATH_MAX * 2], real[PATH_MAX], *sl;
+	struct stat st;
+	int depth = 0;
+	const char *p;
+
+	fs_path(pk, pk->rel, NULL, tmp, sizeof(tmp));
+	if (realpath(tmp, real)) {
+		if (!under(pk, real))
+			return -1;
+		if (stat(real, &st) || !S_ISDIR(st.st_mode)) {
+			pk->rel[0] = 0;
+			return 1;
+		}
+		snprintf(pk->rel, sizeof(pk->rel), "%s",
+			 real[pk->rrl] == '/' ? real + pk->rrl + 1 : "");
+		return 0;
+	}
+	/* Not there. Where it would be still has to be under the root: no
+	 * ".." may climb out of it, and what part of it exists must not lead
+	 * out through a link. */
+	for (p = pk->rel; *p; ) {
+		size_t len = strcspn(p, "/");
+
+		if (len == 2 && p[0] == '.' && p[1] == '.') {
+			if (--depth < 0)
+				return -1;
+		} else if (len && !(len == 1 && p[0] == '.')) {
+			depth++;
+		}
+		p += len;
+		if (*p)
+			p++;
+	}
+	while ((sl = strrchr(tmp, '/')) && sl != tmp) {
+		*sl = 0;
+		if (realpath(tmp, real))
+			return under(pk, real) ? 1 : -1;
+	}
+	return 1;
 }
 
 static void pick_clear(struct picker *pk)
@@ -1506,6 +1939,8 @@ static void pick_draw(struct uloop *d)
 	 * folders under it */
 	snprintf(where, sizeof(where), "%s%s%s", pk->root, pk->rel[0] ?
 		 "/" : "", pk->rel);
+	if (!where[0])
+		snprintf(where, sizeof(where), "/");
 	gfx_text_fit(buf, sizeof(buf), 15, 600, where);
 	rtl_text_start(PAD, 48, 15, C_INK2, buf);	/* the crumb's line and size */
 	rows_draw(&pk->rows, T("Nothing here"));
@@ -1520,7 +1955,11 @@ static int pick_out(struct picker *pk, const char *name)
 	int n = snprintf(pk->out, pk->outn, "%s%s%s/%s", pk->root,
 			 pk->rel[0] ? "/" : "", pk->rel, name);
 
-	return n < 0 || (size_t)n >= pk->outn ? X7UI_ERROR : X7UI_OK;
+	if (n < 0 || (size_t)n >= pk->outn) {
+		pk->out[0] = 0;	/* never a path cut short */
+		return X7UI_ERROR;
+	}
+	return X7UI_OK;
 }
 
 static int name_ok(const char *s)
@@ -1647,50 +2086,48 @@ int x7ui_pick(const char *title, const char *root, const char *start,
 	if (!pk)
 		return X7UI_ERROR;
 	pk->title = title;
-	pk->root = root;
+	/* the root without its trailing "/" ("/" itself becomes "") */
+	if (snprintf(pk->rootbuf, sizeof(pk->rootbuf), "%s", root) >=
+	    (int)sizeof(pk->rootbuf)) {
+		free(pk);
+		return X7UI_ERROR;
+	}
+	rl = strlen(pk->rootbuf);
+	while (rl && pk->rootbuf[rl - 1] == '/')
+		pk->rootbuf[--rl] = 0;
+	pk->root = pk->rootbuf;
 	pk->filter = filter;
 	pk->save = save;
 	pk->out = out;
 	pk->outn = n;
-	path_of(path, sizeof(path), root);
+	path_of(path, sizeof(path), pk->root[0] ? pk->root : "/");
 	if (!realpath(path, pk->real_root)) {
 		free(pk);
 		return X7UI_DENIED;
 	}
-	/* the folder to start in: under the root, "." and ".." resolved
-	 * by the system, links followed, never above it */
+	pk->rrl = strlen(pk->real_root);
+	if (pk->rrl == 1)
+		pk->rrl = 0;
 	if (start && start[0]) {
 		while (*start == '/')
 			start++;
-		snprintf(pk->rel, sizeof(pk->rel), "%s", start);
+		if (snprintf(pk->rel, sizeof(pk->rel), "%s", start) >=
+		    (int)sizeof(pk->rel)) {
+			free(pk);
+			return X7UI_DENIED;
+		}
 		rl = strlen(pk->rel);
 		while (rl && pk->rel[rl - 1] == '/')
 			pk->rel[--rl] = 0;
-		if (pk->rel[0] && !inside(pk, pk->rel, NULL)) {
-			char tmp[PATH_MAX * 2];
-			struct stat st;
-
-			fs_path(pk, pk->rel, NULL, tmp, sizeof(tmp));
-			r = stat(tmp, &st) ? X7UI_ERROR : X7UI_DENIED;
-			free(pk);
-			/* a folder that is not there starts at the root */
-			if (r == X7UI_DENIED)
-				return r;
-			return x7ui_pick(title, root, NULL, filter, save, out,
-					 n);
-		}
 		if (pk->rel[0]) {
-			/* shown by its own name under the root: "a/../b"
-			 * becomes "b" */
-			char tmp[PATH_MAX * 2], real[PATH_MAX];
+			int s = pick_start(pk);
 
-			fs_path(pk, pk->rel, NULL, tmp, sizeof(tmp));
-			if (realpath(tmp, real)) {
-				size_t k = strlen(pk->real_root);
-
-				snprintf(pk->rel, sizeof(pk->rel), "%s",
-					 real[k] == '/' ? real + k + 1 : "");
+			if (s < 0) {
+				free(pk);
+				return X7UI_DENIED;
 			}
+			if (s > 0)
+				pk->rel[0] = 0;	/* not there: the root */
 		}
 	}
 	d.ctx = pk;
@@ -1702,14 +2139,58 @@ int x7ui_pick(const char *title, const char *root, const char *start,
 
 /* -------------------------------------------------------------- toast */
 
+/* a pause that reads no button (the test build's clock moves by it) */
+static void nap(int ms)
+{
+	if (ms < 1)
+		ms = 1;
+#ifdef X7_HEADLESS
+	/* one step of the clock, as a button wait takes; the script goes on
+	 * (waits, snapshots), the buttons stay in it */
+	(void)ms;
+	vm_now += 16;
+	input_script_tick();
+#elif defined(X7_ANDROID)
+	plat_pump(ms);		/* the window's events do not wait for it */
+#else
+	usleep((useconds_t)ms * 1000);
+#endif
+}
+
+/* the canvas's pixels into keep (gfx_cw a row), or back from it */
+static void canvas_copy(uint16_t *keep, int back)
+{
+	size_t n = (size_t)gfx_cw * sizeof(*keep);
+	int y;
+
+	for (y = 0; y < gfx_ch; y++, keep += gfx_cw) {
+		uint16_t *row = gfx_canvas_row(GFX_Y0 + y);
+
+		memcpy(back ? row : keep, back ? keep : row, n);
+	}
+}
+
+/* The toast goes over what the app has on its canvas now (a copy of it is
+ * kept), and the canvas is the app's own again when it ends: the next
+ * x7ui_present() shows the app's screen, not the toast and not the page the
+ * app was started from. Without wait it takes none of the app's buttons
+ * (they stay for its next x7ui_key()); with wait the one that ends it is
+ * taken. */
 int x7ui_toast(const char *text, int ms, int wait)
 {
-	const uint16_t *under = ui.over ? fb_overlay_page() : NULL;
+	uint16_t *under;
 	long long from, until;
 	int last_a = -1, r = X7UI_OK;
+#ifdef X7_ANDROID
+	unsigned gen = plat_window_gen;
+#endif
 
-	if (!ui.open)
+	if (!ui.open || !text)
 		return X7UI_ERROR;
+	under = malloc((size_t)gfx_cw * gfx_ch * sizeof(*under));
+	if (!under)
+		return X7UI_ERROR;
+	canvas_copy(under, 0);
 	if (ms <= 0)
 		ms = 2000;
 	from = now_ms();
@@ -1718,8 +2199,18 @@ int x7ui_toast(const char *text, int ms, int wait)
 		long long t = now_ms();
 		int a, w, k;
 
-		if (stop_flag)
-			return X7UI_STOPPED;
+		if (stop_flag) {
+			r = X7UI_STOPPED;
+			break;
+		}
+#ifdef X7_ANDROID
+		/* another window, its canvas maybe another size: what was
+		 * under the toast is no use, the caller draws again */
+		if (gen != plat_window_gen) {
+			free(under);
+			return X7UI_OK;
+		}
+#endif
 		if (t >= until)
 			break;
 		a = toast_alpha_at(from, until);
@@ -1727,29 +2218,34 @@ int x7ui_toast(const char *text, int ms, int wait)
 		 * pill, every frame again once the fade-out is near */
 		w = a < 32 || until - t < 400 ? 16 : 100;
 		if (x7ui_pill_tick(&w) || a != last_a) {
-			/* over what the app had on the screen */
 			gfx_set_clip(0, 0, 640, 480);
-			if (under)
-				memcpy(gfx_hi[0], under, 640 * 480 * 2);
-			else
-				gfx_fill(0, 0, 640, 480, C_BG);
+			canvas_copy(under, 1);
 			toast_draw_at(text, a, C_SURFACE, C_INK);
 			overlay_draw_if_up();
 			show();
 			last_a = a;
 		}
+		if (!wait) {
+			nap(w);
+			continue;
+		}
 		k = key_in(w, 0);
-		if (wait && k >= 0 && until > t + 200) {
+		if (k >= 0 && until > t + 200) {
 			/* a button: it fades out from now */
 			until = now_ms() + 200;
 			from = now_ms() - 1000;
 		}
 #ifdef X7_HEADLESS
 		/* a test that has run out of buttons ends the wait */
-		if (wait && script_done() && until > now_ms() + 200)
+		if (script_done() && until > now_ms() + 200)
 			until = now_ms() + 200;
 #endif
 	}
+	/* the app's screen back, on the canvas and on the screen */
+	gfx_set_clip(0, 0, 640, 480);
+	canvas_copy(under, 1);
+	free(under);
+	x7ui_present();
 	return r;
 }
 
@@ -1763,7 +2259,7 @@ struct textdlg {
 };
 
 #define TV_TOP		TOP
-#define TV_BOTTOM	440
+#define TV_BOTTOM	(440 + GFX_EXTRA)
 #define TV_W		(640 - 2 * PAD - 8)	/* the text's box: PAD from
 						   the start side, room for
 						   the scroll bar at the end */
@@ -1780,9 +2276,10 @@ static void text_draw(struct uloop *d)
 	static const char *const l[] = { "B" };
 	static const char *const n[] = { N_("CLOSE") };
 	struct textdlg *t = d->ctx;
-	int y0 = TV_TOP - (int)(t->scroll + 0.5f), i;
+	int y0 = TV_TOP - (int)(t->scroll + 0.5f), i, was;
 
 	page_bg(t->title);
+	was = gfx_anchor(GFX_TOP);
 	gfx_set_clip(0, TV_TOP, 640, TV_BOTTOM);
 	for (i = (int)t->scroll / LH; i >= 0 && i < t->ls.n; i++) {
 		int y = y0 + i * LH;
@@ -1800,6 +2297,8 @@ static void text_draw(struct uloop *d)
 
 		gfx_round_rect(rtl_x(640 - 5, 3), ty, 3, th, 1, C_INK3);
 	}
+	gfx_anchor(was);
+	gfx_set_clip(0, 0, 640, 480);
 	draw_hints(l, n, 1);
 }
 
@@ -1976,7 +2475,8 @@ static void wait_draw(struct uloop *d)
 	static const char *const n[] = { N_("CONTINUE") };
 	struct waitdlg *w = d->ctx;
 	const char *l[1];
-	int i, y = 220 - w->ls.n * 26 / 2;
+	int i, shown = w->ls.n < 12 ? w->ls.n : 12;
+	int y = 220 - shown * 26 / 2;	/* centred on the lines drawn */
 
 	page_bg(NULL);
 	for (i = 0; i < w->ls.n && i < 12; i++) {
@@ -2012,6 +2512,10 @@ int x7ui_wait(const char *text, int key, int ms, int *got)
 	struct uloop d = { wait_draw, wait_key, NULL, &w, ms > 0 ? ms : 0, 0 };
 	int r;
 
+	/* L2 and R2 never reach an app (docs/APP-PLATFORM.md): a wait for one
+	 * would never end */
+	if (key == X7UI_L2 || key == X7UI_R2)
+		return X7UI_ERROR;
 	memset(&w, 0, sizeof(w));
 	w.text = text;
 	w.key = key >= 0 && key < X7UI_NKEYS ? key : -1;

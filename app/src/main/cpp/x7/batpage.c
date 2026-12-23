@@ -49,6 +49,7 @@
 #include "theme.h"
 #include "toast.h"
 #include "ui.h"
+#include "usage.h"
 #include "wlist.h"
 #ifdef X7_ANDROID
 #include "emu_android.h"
@@ -615,7 +616,7 @@ static void draw_top(void)
 	/* the breadcrumb's line: on battery or on the charger */
 	where = bs.charging ? T("Charging") : bs.charger ? T("Plugged in") :
 		T("On battery");
-	rtl_text_end(630, 48, 15, C_INK2, where);	/* the crumb's line */
+	usage_crumb_info(where);
 
 	draw_battery3d();
 	draw_number(0);
@@ -899,6 +900,9 @@ static const char *app_name(const struct batapp *a)
 		/* i18n: no */
 		if (!strcmp(a->name, "pcsx4all"))
 			return "PCSX4All";
+		/* i18n: no */
+		if (!strcmp(a->name, "x7-files"))
+			return "File Manager";
 		return a->name;
 	}
 	/* i18n: no */

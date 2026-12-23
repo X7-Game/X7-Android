@@ -436,10 +436,13 @@ static const struct gl_entry *find_path(const struct gl_entry *ent, size_t n,
  * reader skips it. Shared by the names/metadata pass and the on-demand
  * description reader, so both land on the same element. */
 static const struct gl_entry *gl_hit_for(const struct gl_entry *ent, size_t n,
-					 const char *rel)
+					 const char *rel, size_t klen)
 {
 	const struct gl_entry *hit;
-	const char *slash = strchr(rel, '/');
+	/* the game's folder is the first klen bytes of the path (its entry
+	 * key); a game that is its own file has none */
+	const char *slash = klen && klen < strlen(rel) ? rel + klen :
+			    klen ? NULL : strchr(rel, '/');
 	char fold[512];
 	size_t fl, k;
 
@@ -464,6 +467,24 @@ static const struct gl_entry *gl_hit_for(const struct gl_entry *ent, size_t n,
 		}
 	}
 	return hit;
+}
+
+/* The entry of the folder a game used to be (ggame.lklen: the folder was
+ * one game, the gamelist knew it by the folder's name and the started
+ * file's path): the folder's own element, none below it. */
+static const struct gl_entry *gl_hit_legacy(const struct gl_entry *ent,
+					    size_t n, const char *rel,
+					    size_t lklen)
+{
+	char fold[512];
+	const struct gl_entry *hit;
+
+	if (lklen + 1 >= sizeof(fold))
+		return NULL;
+	memcpy(fold, rel, lklen);
+	fold[lklen] = 0;
+	hit = find_path(ent, n, fold);
+	return hit && hit->name[0] ? hit : NULL;
 }
 
 /* The gamelist.xml of the system folder <base>: its <name>s replace the
@@ -660,7 +681,9 @@ void apply_gamelist(const char *base, struct ggame *g, int ng)
 		rel = g[i].file + bl + 1;
 		if (!rel[0])
 			continue;
-		hit = gl_hit_for(ent, nent, rel);
+		hit = gl_hit_for(ent, nent, rel, g[i].klen);
+		if (!hit && g[i].lklen)
+			hit = gl_hit_legacy(ent, nent, rel, g[i].lklen);
 		if (!hit)
 			continue;
 		if (hit->name[0])
@@ -936,7 +959,8 @@ static void decoded_copy(char *dst, size_t n, const char *s, const char *e)
  * records: a path and some name text), decoded as desc_out() says. The
  * description is not kept in the game list: it is read here only when a
  * page asks for it. */
-int gamelist_desc(const char *base, const char *file, char *buf, size_t n)
+int gamelist_desc(const char *base, const char *file, size_t klen, char *buf,
+		  size_t n)
 {
 	char *src = NULL, *end, *p;
 	char *hit_s[2] = { NULL, NULL }, *hit_e[2] = { NULL, NULL };
@@ -954,9 +978,11 @@ int gamelist_desc(const char *base, const char *file, char *buf, size_t n)
 	rel = file + bl + 1;
 	if (!rel[0])
 		return -1;
-	sub = strchr(rel, '/') != NULL;
+	/* the game's folder is the first klen bytes (its entry key); no
+	 * klen: the first path component, as before */
+	sub = klen ? klen < strlen(rel) : strchr(rel, '/') != NULL;
 	if (sub) {
-		fl = (size_t)(strchr(rel, '/') - rel);
+		fl = klen ? klen : (size_t)(strchr(rel, '/') - rel);
 		if (fl + 1 >= sizeof(fold))
 			return -1;
 		memcpy(fold, rel, fl);
@@ -1224,8 +1250,10 @@ static char *gl_path_str(const char *ps, const char *pe)
  * gamelist may also name one disc inside it
  * ("<path>./folder/disc.bin</path>"), so a path below the entry counts
  * too (the reader accepts those as well).
+ * (inside 0: the entry itself only.)
  * 1 yes, 0 no, -1 out of memory */
-static int gl_path_is(const char *ps, const char *pe, const char *entry)
+static int gl_path_is(const char *ps, const char *pe, const char *entry,
+		      int inside)
 {
 	char *p = gl_path_str(ps, pe);
 	size_t el = strlen(entry);
@@ -1234,7 +1262,7 @@ static int gl_path_is(const char *ps, const char *pe, const char *entry)
 	if (!p)
 		return -1;
 	eq = !strcmp(p, entry) ||
-	     (!strncmp(p, entry, el) && p[el] == '/');
+	     (inside && !strncmp(p, entry, el) && p[el] == '/');
 	free(p);
 	return eq;
 }
@@ -1769,7 +1797,7 @@ out:
  * leaves the file alone (the entries name files that are gone, so they
  * show nothing). 0 ok, -1 damaged, not readable or refused, -2 out of
  * memory, -4 too big to edit */
-int gamelist_remove_entry(const char *folder, const char *entry)
+static int gl_remove(const char *folder, const char *entry, int inside)
 {
 	char tmp[600], base[600], path[700];
 	char *buf = NULL, *scan = NULL, *end;
@@ -1812,7 +1840,7 @@ int gamelist_remove_entry(const char *folder, const char *entry)
 
 		if (!el[i].has_path)
 			continue;
-		m = gl_path_is(el[i].ps, el[i].pe, entry);
+		m = gl_path_is(el[i].ps, el[i].pe, entry, inside);
 		if (m < 0) {
 			rc = -2;
 			goto out;
@@ -1865,4 +1893,16 @@ out:
 	free(scan);
 	free(buf);
 	return rc;
+}
+
+int gamelist_remove_entry(const char *folder, const char *entry)
+{
+	return gl_remove(folder, entry, 1);
+}
+
+/* the element of exactly this path, none inside it (the entry a folder had
+ * when it was one game, its name kept under the folder's own key) */
+int gamelist_remove_exact(const char *folder, const char *entry)
+{
+	return gl_remove(folder, entry, 0);
 }

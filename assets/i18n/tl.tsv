@@ -12,8 +12,6 @@
 "%s": the game file, its picture and %d save file or save state (%s) are removed from X7DATA. Child mode's saves stay. This cannot be undone.	"%s": Ang file ng laro, ang larawan nito at %d save file o save state (%s) ay tinanggal sa X7DATA. Nananatili ang mga save ng mode ng bata. Hindi ito maaaring bawiin. | "%s": Ang file ng laro, ang larawan nito at %d na save file o save state (%s) ay tinanggal sa X7DATA. Nananatili ang mga save ng mode ng bata. Hindi ito maaaring bawiin.
 "%s": the game's folder with all its discs, its picture and %d save file or save state (%s) are removed from X7DATA. Child mode's saves stay. This cannot be undone.	"%s": Ang folder ng laro kasama ang lahat ng disc nito, ang larawan nito at %d save file o save state (%s) ay tinanggal sa X7DATA. Nananatili ang mga save ng mode ng bata. Hindi ito maaaring bawiin. | "%s": Ang folder ng laro kasama ang lahat ng disc nito, ang larawan nito at %d na save file o save state (%s) ay tinanggal sa X7DATA. Nananatili ang mga save ng mode ng bata. Hindi ito maaaring bawiin.
 "%s": the game's folder, with all its discs and files, and its picture are removed from X7DATA. Its saves and save states stay, and so do child mode's.	"%s": Ang folder ng laro, kasama ang lahat ng disc at file nito, at ang larawan nito ay tinanggal sa X7DATA. Nananatili ang mga save at save state nito, pati ang mga sa mode ng bata.
-"%s": the game's own file, its CD tracks and its picture are removed from X7DATA, with %d save file or save state (%s). The rest of its folder, with its other games, stays. Child mode's saves stay. This cannot be undone.	"%s": Ang sariling file ng laro, ang mga CD track nito at ang larawan nito ay tinanggal sa X7DATA, kasama ang %d save file o save state (%s). Nananatili ang iba pang laro sa folder nito. Nananatili ang mga save ng mode ng bata. Hindi ito maaaring bawiin. | "%s": Ang sariling file ng laro, ang mga CD track nito at ang larawan nito ay tinanggal sa X7DATA, kasama ang %d na save file o save state (%s). Nananatili ang iba pang laro sa folder nito. Nananatili ang mga save ng mode ng bata. Hindi ito maaaring bawiin.
-"%s": the game's own file, its CD tracks and its picture are removed from X7DATA. The rest of its folder, with its other games and their pictures, stays. Its saves and save states stay, and so do child mode's.	"%s": Ang sariling file ng laro, ang mga CD track nito at ang larawan nito ay tinanggal sa X7DATA. Nananatili ang iba pang laro sa folder nito kasama ang kanilang mga larawan. Nananatili ang mga save at save state nito, pati ang mga sa mode ng bata.
 %d files	%d file | %d na file
 %d Games	%d laro | %d na laro
 %d games	%d laro | %d na laro
@@ -140,6 +138,7 @@ Change PIN	Baguhin ang PIN
 Change tab	Palitan ang tab
 Charge cycles	Mga cycle ng charge
 Charge Hop	Charge Hop
+Charge only	Karga lang
 Charger	Charger
 Charging	Nagcha-charge
 Charging · about %s to full	Nagcha-charge · mga %s pa hanggang puno
@@ -178,10 +177,12 @@ Controller daemon	Controller daemon
 Controls	Mga kontrol
 Copy each game into the folder for its system on the SD card.	Kopyahin ang bawat laro sa folder ng system nito sa SD card.
 Copy these files into %s on the card:	Kopyahin ang mga file na ito sa %s sa card:
+Copy your files to it, then eject it on the computer when you are done.	Kopyahin ang iyong mga file doon, tapos i-eject ito sa PC kapag tapos ka na.
 Cores	Mga core
 Could not clear everything: %s freed	Hindi ma-clear ang lahat: %s libre
 Could not create the bug report	Hindi makagawa ng bug report
 Could not delete %s	Hindi madelete ang %s
+Could not delete all of the Neo Geo cache	Hindi madelete ang lahat ng cache ng Neo Geo
 Could not delete every child mode save: %s freed	Hindi madelete ang lahat ng save ng mode ng bata: %s libre
 Could not delete every old save state: %s freed	Hindi madelete ang lahat ng lumang save state: %s libre
 Could not delete every save state: %s freed	Hindi madelete ang lahat ng save state: %s libre
@@ -226,6 +227,7 @@ Delete its save states	Burahin ang mga save state nito
 Delete its save states?	Burahin ang mga save state nito?
 Delete its saves	Burahin ang mga save nito
 Delete its saves?	Burahin ang mga save nito?
+Delete Neo Geo cache	Burahin ang cache ng Neo Geo
 Delete old save states	Burahin ang mga lumang save state
 Delete old save states?	Burahin ang mga lumang save state?
 Delete the game, its saves and states?	Burahin ang laro, mga save at save state nito?
@@ -258,6 +260,7 @@ DONE	TAPOS
 Done	Tapos
 Downloads	Mga download
 Drop	Drop
+Eject X7DATA on the computer first, or files being copied may be damaged.	I-eject muna ang X7DATA sa PC, o baka masira ang mga file na kinokopya.
 Empty	Walang laman
 Emulator: %s	Emulator: %s
 Emulator: < %s >	Emulator: < %s >
@@ -314,6 +317,7 @@ Games view	View ng mga laro
 Games, saves, save states, screenshots and the emulators' own settings are not touched.	Hindi hinahawakan ang mga laro, save, save state, screenshot at ang sariling setting ng mga emulator.
 GB	GB
 Genre	Genre
+Getting the game ready. Its first start takes about %d seconds.	Inihahanda ang laro. Mga %d segundo ang unang pagbukas nito. | Inihahanda ang laro. Mga %d segundo ang unang pagbukas nito.
 Given back when a game needs it	Ibinabalik kapag kailangan ito ng isang laro
 Gold	Ginto
 Graph	Graph
@@ -379,6 +383,7 @@ Native Menu	Native Menu
 Native port	Native port
 Navigation	Navigation
 Needs game files	Kailangan ng mga file ng laro
+Neo Geo cache deleted: %llu MB	Na-delete ang cache ng Neo Geo: %llu MB
 Never	Never
 New best!	Bagong rekord!
 New day	Bagong araw
@@ -433,7 +438,6 @@ OK	OK
 Ok! Fine!	Sige! Ayos lang!
 On	Bukas
 On battery	Nasa baterya
-Only its game file, its CD tracks and its picture are removed from X7DATA; the folder and its other games stay.	Ang sariling file ng laro, ang mga CD track nito at ang larawan nito lang ang tinanggal sa X7DATA; nananatili ang folder at ang iba pang laro.
 Only time in games and apps counts	Oras lang sa mga laro at app ang binibilang
 Only what is allowed	Ang mga pinapayagan lang
 OPEN	BUKSAN
@@ -462,6 +466,7 @@ Play a random game from your library	Maglaro ng random na laro mula sa iyong lib
 Play time	Oras ng paglalaro
 Play time is over for today	Tapos na ang oras ng paglalaro para ngayon
 Players	Mga manlalaro
+Please wait...	Maghintay...
 Plugged in	Naka-plug
 PM	PM
 Pop	Pop
@@ -497,10 +502,12 @@ Remove?	Tanggalin?
 Rename	Palitan ang pangalan
 REPAIR	AYUSIN
 reset	reset
+Reset Game	I-reset ang laro
 Reset all settings	I-reset ang lahat ng setting
 Reset all settings?	I-reset ang lahat ng setting?
 Reset cartridge colors	I-reset ang mga kulay ng cartridge
 Reset cartridge colors?	I-reset ang mga kulay ng cartridge?
+Restart this game?	I-restart ang larong ito?
 Reset RetroArch settings	I-reset ang mga setting ng RetroArch
 Reset RetroArch settings?	I-reset ang mga setting ng RetroArch?
 Reset, but not everything could be saved	Na-reset, pero hindi lahat na-save
@@ -563,6 +570,7 @@ Settings	Mga setting
 Settings reset	Na-reset ang mga setting
 Setup guide	Gabay sa pag-setup
 Share of battery use	Bahagi ng gamit ng baterya
+Shelf	Estante
 Shell	Shell
 SHIFT	SHIFT
 Shift	Shift
@@ -603,6 +611,8 @@ Step 1 of 2	Hakbang 1 ng 2
 Step 2 of 2	Hakbang 2 ng 2
 Still no games on the card	Wala pa ring laro sa card
 Stop	Stop
+STOP	ITIGIL
+Stop Transfer files?	Itigil ang paglipat ng file?
 Storage	Imbakan
 Switch	Switch
 Switch off after standby	Mag-off pagkatapos ng standby
@@ -617,8 +627,10 @@ TF card	TF card
 That name cannot be used	Hindi magagamit ang pangalang iyan
 The app crashed (signal %d). Log: /share/system/logs/last-game.log	Nag-crash ang app (signal %d). Log: /share/system/logs/last-game.log
 The app stopped with error %d. Log: /share/system/logs/last-game.log	Huminto ang app na may error %d. Log: /share/system/logs/last-game.log
+The big games' graphics and sound files: made again at their next start	Ang mga file ng graphics at tunog ng malalaking laro: ginawa muli sa susunod na pagsisimula
 The card could not be read.	Hindi mabasa ang card.
 The colors picked for single games are forgotten: those games show what the Cartridge colors setting gives them.	Nakakalimutan ang mga kulay na pinili para sa iisang laro: ipinapakita ng mga iyon ang ibinibigay ng setting ng Mga kulay ng cartridge.
+The computer still has X7DATA. Eject it there first.	Nasa PC pa ang X7DATA. I-eject doon muna.
 The data partition (X7DATA) is not ready.	Hindi handa ang data partition (X7DATA).
 The emulator crashed (signal %d). Log: /share/system/logs/last-game.log	Nag-crash ang emulator (signal %d). Log: /share/system/logs/last-game.log
 The emulator stopped with error %d. Log: /share/system/logs/last-game.log	Huminto ang emulator na may error %d. Log: /share/system/logs/last-game.log
@@ -636,6 +648,7 @@ The setting itself, the emulators and the games stay.	Ang setting mismo, ang mga
 The storage page could not be drawn.	Hindi maipakita ang pahina ng imbakan.
 The two PINs did not match	Hindi tugma ang dalawang PIN
 There are no games in your library yet.	Wala pang laro sa iyong library.
+There is no Neo Geo cache to delete	Walang cache ng Neo Geo na mabubura
 Third party licenses	Mga lisensya ng third party
 This app may not open that folder	Baka hindi mabuksan ng app ang folder na iyon
 This arcade game needs another emulator; see last-game.log.	Ang arcade game na ito ay nangangailangan ng ibang emulator; tingnan ang last-game.log.
@@ -654,6 +667,10 @@ To leave child mode, press SELECT on the Games page and enter your PIN.	Para uma
 TOGGLE	I-TOGGLE
 Too many games to list in %s	Masyadong maraming laro para mailista sa %s
 Too short (at least %d)	Masyadong maikli (hindi bababa sa %d)
+Transfer files	Paglipat ng file
+Transfer files could not be stopped	Hindi mapigil ang paglipat ng file
+Transfer files could not start	Hindi masimulan ang paglipat ng file
+Transfer files will be turned off if you open a game or an app.	Mapapatay ang paglipat ng file kapag nagbukas ka ng laro o app.
 Transparent black	Transparent na itim
 Transparent blue	Transparent na asul
 Transparent green	Transparent na berde
@@ -676,7 +693,9 @@ unknown	hindi alam
 Unplugged	Hindi naka-plug
 Up time	Oras ng operasyon
 USB debug shell	USB debug shell
+USB debugging	Pag-debug ng USB
 Use standby	Gamitin ang standby
+Use USB to	Gamitin ang USB para sa
 Video	Video
 VIEW	TINGNAN
 View power management	Tingnan ang power management
@@ -691,8 +710,11 @@ X7 Game version	Bersyon ng X7 Game
 X7 Game's own files: the settings, the emulators' configurations, logs and caches in X7DATA/system, and the space the card's file system keeps for itself. To free space here, use Clear the cache in the Storage page's options (X).	Ang sariling file ng X7 Game: ang mga setting, configuration ng emulator, log at cache sa X7DATA/system, at ang espasyong pinananatili ng file system ng card. Para palayain ang espasyo dito, gamitin ang "I-clear ang cache" sa mga opsyon ng pahina ng Imbakan (X).
 X7DATA (SD card)	X7DATA (SD card)
 X7DATA (your games and saves) was not closed cleanly last time, for example because the battery ran out or the console hung. It may be damaged, and games may then fail to save.	Hindi maayos na natapos ang X7DATA (ang iyong mga laro at save) noong huling beses, halimbawa dahil naubos ang baterya o nag-hang ang console. Maaaring nasira ito, at baka hindi na mag-save ang mga laro.
+X7DATA could not be mounted again	Hindi ma-mount muli ang X7DATA
 X7DATA free	Libre sa X7DATA
 X7DATA is almost full: games may not save.	Halos puno na ang X7DATA: baka hindi mag-save ang mga laro.
+X7DATA is in use: Transfer files could not start	Ginagamit ang X7DATA: hindi masimulan ang paglipat ng file
+X7DATA is on the computer as a USB drive.	Nasa PC ang X7DATA bilang USB drive.
 X7DATA is read-only: games will not save. Check the card on a PC.	Read-only ang X7DATA: hindi mag-save ang mga laro. Suriin ang card sa PC.
 X7DATA still has problems: check the card on a PC.	May problema pa rin ang X7DATA: suriin ang card sa PC.
 X7DATA total	Kabuuan ng X7DATA
@@ -747,11 +769,141 @@ Your games	Ang mga laro mo
 App Info	Impormasyon ng app
 Game Switcher	Pampalit ng Laro
 Resume after power off	Ipagpatuloy matapos patayin
-Hold FN on Home; hold FN 3 s in a game to save and switch	Pindutin nang matagal ang FN sa Home; pindutin nang matagal ang FN ng 3 s sa laro para mag-save at lumipat
 POWER in a game saves your place; the next start goes back to it	Ang POWER sa laro ay nagse-save ng iyong posisyon; babalik dito ang susunod na simula
 RESUME	IPAGPATULOY
 This game is no longer on the card	Ang larong ito ay wala na sa card
 %d days ago	1 araw ang nakararaan | %d araw ang nakararaan
 %d minutes ago	1 minuto ang nakararaan | %d minuto ang nakararaan
 %d hours ago	1 oras ang nakararaan | %d oras ang nakararaan
-No saved positions yet. In a game, hold FN for 3 seconds.	Wala pang na-save na posisyon. Sa laro, pindutin nang matagal ang FN ng 3 s.
+Hold FN for	Oras ng pagpindot sa FN
+Hold FN on Home; hold FN in a game to save and switch	Pindutin nang matagal ang FN sa Home; pindutin nang matagal ang FN sa laro para mag-save at lumipat
+No saved positions yet. Hold FN in a game to save one.	Wala pang na-save na posisyon. Sa laro, pindutin nang matagal ang FN para mag-save ng isa.
+Could not go back into the game	Hindi mabalik sa laro
+Remove %s from the Game Switcher?	Alisin ang %s sa Pampalit ng Laro?
+Its saved position goes. The game, its saves and its save states stay.	Mawawala ang na-save na posisyon. Nananatili ang laro, mga save at save state.
+0.5 s	0.5 s
+1 s	1 s
+1.5 s	1.5 s
+2 s	2 s
+2.5 s	2.5 s
+3 s	3 s
+3.5 s	3.5 s
+4 s	4 s
+4.5 s	4.5 s
+5 s	5 s
+Sound output	Output ng tunog
+Mono	Mono
+Stereo	Stereo
+%s (all games)	%s (lahat ng laro)
+# BIOS Checklist: new keys (draft, needs native review).
+A wrong file	Maling file
+All good	Lahat ayos
+BIOS Checklist	Talaan ng pagsuri sa BIOS
+BIOS files	Mga file ng BIOS
+BIOS files, checked by MD5	Mga file ng BIOS, sinuri gamit ang MD5
+blueMSX copies these files itself	Kopya ng blueMSX ang mga file na ito
+Checking X7DATA…	Sinusuri ang X7DATA…
+Checking...	Sinusuri...
+Found, not checked	Nahanap, hindi pa sinusuri
+Missing	Nawawala
+No BIOS files to check	Walang file ng BIOS na susuriin
+OK: %s	OK: %s
+Okay • %d optional BIOS missing	Ayos • 1 opsyonal na BIOS ang nawawala | Ayos • %d opsyonal na BIOS ang nawawala
+One of these is enough	Sapat na ang alinman sa mga ito
+Optional	Opsyon
+Other systems	Iba pang sistema
+Required	Kailangan
+Something missing	May nawawala
+Wrong file or bad copy	Maling file o sira ang kopya
+Your systems	Mga sistema mo
+# BIOS checklist: option-only notes and region groups.
+Needed for %s games	Kailangan para sa mga laro ng %s
+Not covered: %s	Hindi sakop: %s
+PCSX4All uses these BIOS names automatically	Awtomatikong ginagamit ng PCSX4All ang mga pangalan ng BIOS na ito
+Used if the emulator's BIOS option is set to System Card 1	Ginagamit lang kung ang opsyong BIOS ng emulator ay System Card 1
+Used if the emulator's BIOS option is set to System Card 2	Ginagamit lang kung ang opsyong BIOS ng emulator ay System Card 2
+Used if the emulator's BIOS option is set to System Card 2 US	Ginagamit lang kung ang opsyong BIOS ng emulator ay System Card 2 US
+Used if the emulator's BIOS option is set to System Card 3 US	Ginagamit lang kung ang opsyong BIOS ng emulator ay System Card 3 US
+Used if the emulator's BIOS option is set to Games Express	Ginagamit lang kung ang opsyong BIOS ng emulator ay Games Express
+Used if the emulator's BIOS option is set to c52.bin	Ginagamit lang kung ang opsyong BIOS ng emulator ay c52.bin
+Used if the emulator's BIOS option is set to g7400.bin	Ginagamit lang kung ang opsyong BIOS ng emulator ay g7400.bin
+Used if the emulator's BIOS option is set to jopac.bin	Ginagamit lang kung ang opsyong BIOS ng emulator ay jopac.bin
+Put it next to the games	Ilagay sa tabi ng mga laro
+Provided by X7 Game	Ibinibigay ng X7 Game
+USA	USA
+Europe	Europa
+Japan	Japan
+# File Manager: drafts, machine-translated; need native review.
+%s is a folder there already	May folder na %s doon
+%s is there already	Nandiyan na ang %s
+A computer is using the card. Eject it there first.	Ginagamit ng computer ang card. I-eject muna ito doon.
+A folder and a file cannot replace each other	Hindi mapapalitan ng folder ang file o ng file ang folder
+A folder cannot go into itself	Hindi maaaring ilagay ang folder sa sarili nito
+A folder goes with everything in it.	Buburahin ang folder kasama ang lahat ng laman nito.
+ACTIONS	MGA AKSYON
+Actions	Mga aksyon
+Already there	Nandiyan na
+Another drive: left alone	Ibang drive: hindi ginalaw
+Both are the same file	Parehong file ang dalawa
+Both panels show the same folder.	Iisang folder ang ipinapakita ng dalawang panel.
+Cancelled	Nakansela
+Copy to the other panel	Kopyahin sa kabilang panel
+Move to the other panel	Ilipat sa kabilang panel
+Copying	Kinokopya
+Delete the marked items (%d)?	Burahin ang mga minarkahang item (%d)?
+Deleting	Binubura
+Details	Mga detalye
+Disk info	Info ng disk
+Done, but not everything	Tapos, pero hindi lahat
+Done: other drives were left alone	Tapos: hindi ginalaw ang ibang drive
+Error	Error
+File Manager	Tagapamahala ng file
+Files	Mga file
+Folders	Mga folder
+MARK	MARKAHAN
+Mark all	Markahan lahat
+Mark none	Alisin ang lahat ng marka
+Marked: %d	Namarkahan: %d
+MENU	MENU
+Menu	Menu
+Merge	Pagsamahin
+Modified	Binago
+Moving	Inililipat
+New folder	Bagong folder
+Not a file, folder or link	Hindi file, folder, o link
+Not found	Hindi natagpuan
+Not permitted	Hindi pinapayagan
+Nothing to do	Walang gagawin
+On disk	Sa disk
+Only the first %d are shown	Ang unang %d lang ang ipinapakita
+Open the system's folders instead? This needs the PIN.	Buksan na lang ang mga folder ng system? Kailangan ng PIN.
+Other drives were not counted.	Hindi binilang ang ibang drive.
+Overwrite	I-overwrite
+Overwrite all	I-overwrite lahat
+Owner	May-ari
+Quit	Lumabas
+Read or write error	Error sa pagbasa o pagsulat
+Read-only	Read-only
+Set a PIN in Settings to open X7 Game's own files.	Magtakda ng PIN sa Mga setting para mabuksan ang sariling mga file ng X7 Game.
+Skip	Laktawan
+Skip all	Laktawan lahat
+System files	Mga file ng system
+The file is empty	Walang laman ang file
+The folders are nested too deep	Masyadong malalim ang pagkakapugad ng mga folder
+The game card is not mounted.	Hindi naka-mount ang game card.
+The name is too long	Masyadong mahaba ang pangalan
+There is no space left	Wala nang espasyo
+This file is too big to view	Masyadong malaki ang file na ito para tingnan
+This is not a text file	Hindi ito text file
+This name cannot be used	Hindi magagamit ang pangalang ito
+Total	Kabuuan
+Used	Nagamit
+View	Tingnan
+This is the console's live system, not stored files. It cannot be changed, copied or measured here.	Ito ang tumatakbong sistema ng console, hindi mga naka-save na file. Hindi ito maaaring baguhin, kopyahin, o sukatin dito.
+These files start the console. If you change them, it might not start any more. Go on?	Pinapagana ng mga file na ito ang console. Kapag binago mo ang mga ito, maaaring hindi na ito mag-start. Magpatuloy?
+The security settings cannot be saved, so the PIN is not asked here.	Hindi ma-save ang mga setting ng seguridad, kaya hindi hinihingi dito ang PIN.
+This folder is read-only	Read-only ang folder na ito
+Ask	Itanong
+When connected to a computer	Kapag nakakonekta sa computer
+Connect the USB cable to a computer.	Ikonekta ang cable ng USB sa computer.
+X7DATA will appear there as a USB drive.	Lalabas doon ang X7DATA bilang USB drive.

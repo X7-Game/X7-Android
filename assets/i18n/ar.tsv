@@ -141,6 +141,7 @@ Change PIN	تغيير رقم PIN
 Change tab	تغيير التبويب
 Charge cycles	دورات الشحن
 Charge Hop	قفزة الشحن
+Charge only	الشحن فقط
 Charger	الشاحن
 Charging	جارٍ الشحن
 Charging · about %s to full	جارٍ الشحن · نحو %s حتى الامتلاء
@@ -178,10 +179,12 @@ Controller daemon	خدمة وحدة التحكم
 Controls	عناصر التحكم
 Copy each game into the folder for its system on the SD card.	انسخ كل لعبة إلى مجلد نظامها على بطاقة SD.
 Copy these files into %s on the card:	انسخ هذه الملفات إلى %s على البطاقة:
+Copy your files to it, then eject it on the computer when you are done.	انسخ ملفاتك إليه، ثم أخرجه من الحاسوب عند الانتهاء.
 Cores	الأنوية
 Could not clear everything: %s freed	تعذر مسح كل شيء: تم تحرير %s
 Could not create the bug report	تعذر إنشاء تقرير الأخطاء
 Could not delete %s	تعذر حذف %s
+Could not delete all of the Neo Geo cache	تعذر حذف كل ذاكرة Neo Geo المؤقتة
 Could not delete every child mode save: %s freed	تعذر حذف كل ملفات حفظ وضع الأطفال: تم تحرير %s
 Could not delete every old save state: %s freed	تعذر حذف كل حالات الحفظ القديمة: تم تحرير %s
 Could not delete every save state: %s freed	تعذر حذف كل حالات الحفظ: تم تحرير %s
@@ -224,6 +227,7 @@ Delete its save states	حذف حالات حفظها
 Delete its save states?	حذف حالات حفظها؟
 Delete its saves	حذف ملفات حفظها
 Delete its saves?	حذف ملفات حفظها؟
+Delete Neo Geo cache	حذف ذاكرة Neo Geo المؤقتة
 Delete old save states	حذف حالات الحفظ القديمة
 Delete old save states?	حذف حالات الحفظ القديمة؟
 Delete the game, its saves and states?	حذف اللعبة وملفات حفظها وحالاتها؟
@@ -256,6 +260,7 @@ DONE	تم
 Done	تم
 Downloads	التنزيلات
 Drop	سقوط
+Eject X7DATA on the computer first, or files being copied may be damaged.	أخرج X7DATA من الحاسوب أولًا، وإلا فقد تتلف الملفات التي تُنسخ.
 Empty	فارغ
 Emulator: %s	المحاكي: %s
 Emulator: < %s >	المحاكي: < %s >
@@ -309,6 +314,7 @@ Games View	عرض الألعاب
 Games, saves, save states, screenshots and the emulators' own settings are not touched.	لا تمس الألعاب وملفات الحفظ وحالات الحفظ ولقطات الشاشة وإعدادات المحاكيات الخاصة.
 GB	غ.ب
 Genre	النوع
+Getting the game ready. Its first start takes about %d seconds.	جار تجهيز اللعبة. يستغرق تشغيلها الأول نحو %d ثانية. | جار تجهيز اللعبة. يستغرق تشغيلها الأول نحو %d ثانية. | جار تجهيز اللعبة. يستغرق تشغيلها الأول نحو %d ثانية. | جار تجهيز اللعبة. يستغرق تشغيلها الأول نحو %d ثوانٍ. | جار تجهيز اللعبة. يستغرق تشغيلها الأول نحو %d ثانية. | جار تجهيز اللعبة. يستغرق تشغيلها الأول نحو %d ثانية.
 Given back when a game needs it	تُستعاد عندما تحتاجها لعبة
 Gold	ذهبي
 Graph	الرسم
@@ -393,6 +399,7 @@ PID %d	PID %d
 PIN, %d digits	رقم PIN بلا أرقام | رقم PIN من رقم واحد | رقم PIN من رقمين | رقم PIN من %d أرقام | رقم PIN من %d رقمًا | رقم PIN من %d رقم
 PLAY	العب
 Play time	وقت اللعب
+Please wait...	يرجى الانتظار...
 Pop	فرقعة
 Ports	ألعاب منقولة
 POWER puts it to sleep; hold POWER to switch off	‏POWER للاستعداد؛ اضغط عليه مطولًا لإيقاف التشغيل
@@ -425,6 +432,7 @@ Month	الشهر
 Music	الموسيقى
 Name	الاسم
 Native Menu	القائمة الأصلية
+Neo Geo cache deleted: %llu MB	تم حذف ذاكرة Neo Geo المؤقتة: %llu م.ب
 Never	أبدا
 New best!	رقم قياسي جديد!
 No	لا
@@ -492,9 +500,11 @@ R36SX (V2.7 protected boot)	‏R36SX (إقلاع محمي V2.7)
 Rating	التقييم
 Reading mode	وضع القراءة
 Red	أحمر
+Reset Game	إعادة ضبط اللعبة
 Reduce motion	تقليل الحركة
 Released	تاريخ الإصدار
 Rename	إعادة تسمية
+Restart this game?	إعادة تشغيل هذه اللعبة؟
 REPAIR	إصلاح
 reset	إعادة الضبط
 Reset all settings	إعادة ضبط كل الإعدادات
@@ -551,6 +561,7 @@ Settings	الإعدادات
 Settings reset	تمت إعادة ضبط الإعدادات
 Setup guide	دليل الإعداد
 Share of battery use	حصة الاستهلاك
+Shelf	رف
 Shell	هيكل
 SHIFT	SHIFT
 Shift	Shift
@@ -591,6 +602,8 @@ Step 1 of 2	الخطوة 1 من 2
 Step 2 of 2	الخطوة 2 من 2
 Still no games on the card	لا توجد ألعاب على البطاقة حتى الآن
 Stop	توقف
+STOP	إيقاف
+Stop Transfer files?	إيقاف نقل الملفات؟
 Storage	التخزين
 Switch	مفتاح
 Switch off after standby	إيقاف التشغيل بعد الاستعداد
@@ -605,8 +618,10 @@ TF card	بطاقة TF
 That name cannot be used	لا يمكن استخدام هذا الاسم
 The app crashed (signal %d). Log: /share/system/logs/last-game.log	تعطل التطبيق (الإشارة %d). السجل: /share/system/logs/last-game.log
 The app stopped with error %d. Log: /share/system/logs/last-game.log	توقف التطبيق بالخطأ %d. السجل: /share/system/logs/last-game.log
+The big games' graphics and sound files: made again at their next start	ملفات الرسومات والصوت للألعاب الكبيرة: تعاد عند تشغيلها التالي
 The card could not be read.	تعذرت قراءة البطاقة.
 The colors picked for single games are forgotten: those games show what the Cartridge colors setting gives them.	نسيت الألوان المختارة لألعاب بعينها: تظهر تلك الألعاب بما يمنحها إعداد ألوان الخراطيش.
+The computer still has X7DATA. Eject it there first.	ما زال X7DATA على الحاسوب. أخرجه من هناك أولًا.
 The data partition (X7DATA) is not ready.	قسم البيانات (X7DATA) غير جاهز.
 The emulator crashed (signal %d). Log: /share/system/logs/last-game.log	تعطل المحاكي (الإشارة %d). السجل: /share/system/logs/last-game.log
 The emulator stopped with error %d. Log: /share/system/logs/last-game.log	توقف المحاكي بالخطأ %d. السجل: /share/system/logs/last-game.log
@@ -622,6 +637,7 @@ The R36S in About	جهاز R36S في حول الجهاز
 The setting itself, the emulators and the games stay.	يبقى الإعداد نفسه والمحاكيات والألعاب.
 The storage page could not be drawn.	تعذر رسم صفحة التخزين.
 There are no games in your library yet.	لا توجد ألعاب في مكتبتك بعد.
+There is no Neo Geo cache to delete	لا توجد ذاكرة Neo Geo مؤقتة لحذفها
 Third party licenses	تراخيص الجهات الخارجية
 This app may not open that folder	لا يسمح لهذا التطبيق بفتح هذا المجلد
 this menu	هذه القائمة
@@ -638,6 +654,10 @@ Time's up	انتهى الوقت
 To leave child mode, press SELECT on the Games page and enter your PIN.	للخروج من وضع الأطفال، اضغط SELECT في صفحة الألعاب وأدخل رقم PIN.
 TOGGLE	تبديل
 Too short (at least %d)	قصير جدا (%d على الأقل)
+Transfer files	نقل الملفات
+Transfer files could not be stopped	تعذر إيقاف نقل الملفات
+Transfer files could not start	تعذر بدء نقل الملفات
+Transfer files will be turned off if you open a game or an app.	سيتوقف نقل الملفات إذا فتحت لعبة أو تطبيقًا.
 Transparent black	أسود شفاف
 Transparent blue	أزرق شفاف
 Transparent green	أخضر شفاف
@@ -658,7 +678,9 @@ unknown	غير معروف
 Unplugged	مفصول
 Up time	مدة التشغيل
 USB debug shell	سطر أوامر تصحيح الأخطاء عبر USB
+USB debugging	تصحيح أخطاء USB
 Use standby	استخدام الاستعداد
+Use USB to	استخدام USB في
 Video	الفيديو
 VIEW	العرض
 View power management	عرض إدارة الطاقة
@@ -673,8 +695,11 @@ X7 Game version	إصدار X7 Game
 X7 Game's own files: the settings, the emulators' configurations, logs and caches in X7DATA/system, and the space the card's file system keeps for itself. To free space here, use Clear the cache in the Storage page's options (X).	ملفات X7 Game الخاصة: الإعدادات، وتهيئات المحاكيات، والسجلات وذاكرات التخزين المؤقت في X7DATA/system، والمساحة التي يحتفظ بها نظام ملفات البطاقة لنفسه. لتحرير مساحة هنا، استخدم مسح ذاكرة التخزين المؤقت في خيارات صفحة التخزين (X).
 X7DATA (SD card)	‏X7DATA (بطاقة SD)
 X7DATA (your games and saves) was not closed cleanly last time, for example because the battery ran out or the console hung. It may be damaged, and games may then fail to save.	لم يغلق X7DATA (ألعابك وملفات حفظك) بشكل سليم في المرة الأخيرة، مثلا لأن البطارية نفدت أو لأن الجهاز تجمد. قد يكون تالفا، وقد تفشل الألعاب حينها في الحفظ.
+X7DATA could not be mounted again	تعذر إعادة تحميل X7DATA
 X7DATA free	المتاح في X7DATA
 X7DATA is almost full: games may not save.	أوشك X7DATA على الامتلاء: قد لا تحفظ الألعاب.
+X7DATA is in use: Transfer files could not start	‏X7DATA قيد الاستخدام: تعذر بدء نقل الملفات
+X7DATA is on the computer as a USB drive.	‏X7DATA على الحاسوب كقرص USB.
 X7DATA is read-only: games will not save. Check the card on a PC.	القسم X7DATA للقراءة فقط: لن تحفظ الألعاب. افحص البطاقة على حاسوب.
 X7DATA still has problems: check the card on a PC.	لا تزال في X7DATA مشكلات: افحص البطاقة على حاسوب.
 X7DATA total	إجمالي X7DATA
@@ -697,9 +722,6 @@ The two PINs did not match	رمزا PIN غير متطابقين
 This arcade game needs another emulator; see last-game.log.	تحتاج لعبة الأركيد هذه إلى محاك آخر؛ راجع last-game.log.
 Try again in %d:%02d	حاول مرة أخرى بعد %d:%02d
 tries left: %d	محاولات متبقية: %d
-"%s": the game's own file, its CD tracks and its picture are removed from X7DATA, with %d save file or save state (%s). The rest of its folder, with its other games, stays. Child mode's saves stay. This cannot be undone.	‏«%s»: سيزال ملف اللعبة نفسه ومقاطع CD وصورتها و%d ملف حفظ أو حالة حفظ (%s) من X7DATA. باقي المجلد بألعابه الأخرى يبقى. تبقى ملفات حفظ وضع الأطفال. لا يمكن التراجع عن ذلك. | ‏«%s»: سيزال ملف اللعبة نفسه ومقاطع CD وصورتها و%d ملف حفظ أو حالة حفظ (%s) من X7DATA. باقي المجلد بألعابه الأخرى يبقى. تبقى ملفات حفظ وضع الأطفال. لا يمكن التراجع عن ذلك. | ‏«%s»: سيزال ملف اللعبة نفسه ومقاطع CD وصورتها و%d ملف حفظ أو حالة حفظ (%s) من X7DATA. باقي المجلد بألعابه الأخرى يبقى. تبقى ملفات حفظ وضع الأطفال. لا يمكن التراجع عن ذلك. | ‏«%s»: سيزال ملف اللعبة نفسه ومقاطع CD وصورتها و%d من ملفات الحفظ وحالات الحفظ (%s) من X7DATA. باقي المجلد بألعابه الأخرى يبقى. تبقى ملفات حفظ وضع الأطفال. لا يمكن التراجع عن ذلك. | ‏«%s»: سيزال ملف اللعبة نفسه ومقاطع CD وصورتها و%d من ملفات الحفظ وحالات الحفظ (%s) من X7DATA. باقي المجلد بألعابه الأخرى يبقى. تبقى ملفات حفظ وضع الأطفال. لا يمكن التراجع عن ذلك. | ‏«%s»: سيزال ملف اللعبة نفسه ومقاطع CD وصورتها و%d من ملفات الحفظ وحالات الحفظ (%s) من X7DATA. باقي المجلد بألعابه الأخرى يبقى. تبقى ملفات حفظ وضع الأطفال. لا يمكن التراجع عن ذلك.
-"%s": the game's own file, its CD tracks and its picture are removed from X7DATA. The rest of its folder, with its other games and their pictures, stays. Its saves and save states stay, and so do child mode's.	‏«%s»: سيزال ملف اللعبة نفسه ومقاطع CD وصورتها من X7DATA. باقي المجلد بألعابه الأخرى وصورها يبقى. تبقى ملفات حفظها وحالات حفظها، وكذلك ملفات حفظ وضع الأطفال.
-Only its game file, its CD tracks and its picture are removed from X7DATA; the folder and its other games stay.	سيزال ملف اللعبة نفسه ومقاطع CD وصورتها فقط من X7DATA; المجلد والألعاب الأخرى تبقى.
 The folder "%s" and everything in it are removed from X7DATA.	سيُحذف المجلد «%s» وكل ما فيه من X7DATA.
 Too many games to list in %s	عدد الألعاب في %s أكبر من أن تُعرض
 Could not save (quick save)	تعذر الحفظ (حفظ سريع)
@@ -752,11 +774,141 @@ Your games	ألعابك
 App Info	معلومات التطبيق
 Game Switcher	مبدل الألعاب
 Resume after power off	الاستئناف بعد إيقاف التشغيل
-Hold FN on Home; hold FN 3 s in a game to save and switch	استمر الضغط على FN في الرئيسية؛ واستمر الضغط على FN 3 ثوانٍ في اللعبة للحفظ والتبديل
 POWER in a game saves your place; the next start goes back to it	يحفظ POWER موضعك في اللعبة؛ ويعود التشغيل التالي إليه
 RESUME	متابعة
 This game is no longer on the card	هذه اللعبة لم تعد على البطاقة
 %d days ago	قبل %d يوم | قبل %d يوم | قبل %d يومين | قبل %d أيام | قبل %d يوم | قبل %d يوم
 %d minutes ago	قبل %d دقيقة | قبل %d دقيقة | قبل %d دقيقتين | قبل %d دقائق | قبل %d دقيقة | قبل %d دقيقة
 %d hours ago	قبل %d ساعة | قبل %d ساعة | قبل %d ساعتين | قبل %d ساعات | قبل %d ساعة | قبل %d ساعة
-No saved positions yet. In a game, hold FN for 3 seconds.	لا توجد مواقع محفوظة بعد. في اللعبة، استمر الضغط على FN 3 ثوانٍ.
+Hold FN for	استمر الضغط على FN لمدة
+Hold FN on Home; hold FN in a game to save and switch	استمر الضغط على FN في الرئيسية؛ واستمر الضغط على FN في اللعبة للحفظ والتبديل
+No saved positions yet. Hold FN in a game to save one.	لا توجد مواقع محفوظة بعد. في اللعبة، استمر الضغط على FN لحفظ موقع.
+Could not go back into the game	تعذر العودة إلى اللعبة
+Remove %s from the Game Switcher?	إزالة %s من مبدل الألعاب؟
+Its saved position goes. The game, its saves and its save states stay.	تُحذف مواقعها المحفوظة. تبقى اللعبة وحفظها وحالات الحفظ.
+0.5 s	0.5 ث
+1 s	1 ث
+1.5 s	1.5 ث
+2 s	2 ث
+2.5 s	2.5 ث
+3 s	3 ث
+3.5 s	3.5 ث
+4 s	4 ث
+4.5 s	4.5 ث
+5 s	5 ث
+Sound output	إخراج الصوت
+Mono	مونو
+Stereo	ستيريو
+%s (all games)	‏%s (كل الألعاب)
+# BIOS Checklist: new keys (draft, needs native review).
+A wrong file	ملف خاطئ
+All good	كل شيء سليم
+BIOS Checklist	قائمة فحص BIOS
+BIOS files	ملفات BIOS
+BIOS files, checked by MD5	ملفات BIOS، فحصت بـ MD5
+blueMSX copies these files itself	ينسخ blueMSX هذه الملفات تلقائيا
+Checking X7DATA…	جار فحص X7DATA…
+Checking...	جار الفحص...
+Found, not checked	موجود، لم يفحص
+Missing	مفقود
+No BIOS files to check	لا توجد ملفات BIOS للفحص
+OK: %s	سليم: %s
+Okay • %d optional BIOS missing	حسنا • لا يوجد BIOS اختياري مفقود | حسنا • BIOS اختياري واحد مفقود | حسنا • BIOS اختياريان مفقودان | حسنا • %d BIOS اختيارية مفقودة | حسنا • %d BIOS اختياري مفقود | حسنا • %d BIOS اختياري مفقود
+One of these is enough	أي واحد من هذه يكفي
+Optional	اختياري
+Other systems	أنظمة أخرى
+Required	مطلوب
+Something missing	بعض الملفات مفقودة
+Wrong file or bad copy	ملف خاطئ أو نسخة تالفة
+Your systems	أنظمة لديها ألعاب
+# BIOS checklist: option-only notes and region groups.
+Needed for %s games	مطلوب لألعاب %s
+Not covered: %s	غير مشمول: %s
+PCSX4All uses these BIOS names automatically	يستخدم PCSX4All أسماء BIOS هذه تلقائيا
+Used if the emulator's BIOS option is set to System Card 1	يُستخدم إذا كان خيار BIOS في المحاكي هو System Card 1
+Used if the emulator's BIOS option is set to System Card 2	يُستخدم إذا كان خيار BIOS في المحاكي هو System Card 2
+Used if the emulator's BIOS option is set to System Card 2 US	يُستخدم إذا كان خيار BIOS في المحاكي هو System Card 2 US
+Used if the emulator's BIOS option is set to System Card 3 US	يُستخدم إذا كان خيار BIOS في المحاكي هو System Card 3 US
+Used if the emulator's BIOS option is set to Games Express	يُستخدم إذا كان خيار BIOS في المحاكي هو Games Express
+Used if the emulator's BIOS option is set to c52.bin	يُستخدم إذا كان خيار BIOS في المحاكي هو c52.bin
+Used if the emulator's BIOS option is set to g7400.bin	يُستخدم إذا كان خيار BIOS في المحاكي هو g7400.bin
+Used if the emulator's BIOS option is set to jopac.bin	يُستخدم إذا كان خيار BIOS في المحاكي هو jopac.bin
+Put it next to the games	ضعه بجوار الألعاب
+Provided by X7 Game	يوفره X7 Game
+USA	أمريكا
+Europe	أوروبا
+Japan	اليابان
+# File Manager: drafts, machine-translated; need native review.
+%s is a folder there already	‏%s موجود بالفعل كمجلد
+%s is there already	‏%s موجود بالفعل
+A computer is using the card. Eject it there first.	الكمبيوتر يستخدم البطاقة. أخرجها من هناك أولاً.
+A folder and a file cannot replace each other	لا يمكن استبدال مجلد بملف أو العكس
+A folder cannot go into itself	لا يمكن وضع المجلد داخل نفسه
+A folder goes with everything in it.	يُحذف المجلد مع كل ما فيه.
+ACTIONS	إجراءات
+Actions	إجراءات
+Already there	موجود بالفعل
+Another drive: left alone	قرص آخر: تُرك كما هو
+Both are the same file	هما الملف نفسه
+Both panels show the same folder.	اللوحتان تعرضان المجلد نفسه.
+Cancelled	أُلغي
+Copy to the other panel	نسخ إلى اللوحة الأخرى
+Move to the other panel	نقل إلى اللوحة الأخرى
+Copying	جارٍ النسخ
+Delete the marked items (%d)?	حذف العناصر المحددة (%d)؟
+Deleting	جارٍ الحذف
+Details	التفاصيل
+Disk info	معلومات القرص
+Done, but not everything	تم، لكن ليس كل شيء
+Done: other drives were left alone	تم: لم تُمسّ الأقراص الأخرى
+Error	خطأ
+File Manager	مدير الملفات
+Files	الملفات
+Folders	المجلدات
+MARK	تحديد
+Mark all	تحديد الكل
+Mark none	إلغاء تحديد الكل
+Marked: %d	المحدد: %d
+MENU	القائمة
+Menu	القائمة
+Merge	دمج
+Modified	آخر تعديل
+Moving	جارٍ النقل
+New folder	مجلد جديد
+Not a file, folder or link	ليس ملفًا أو مجلدًا أو رابطًا
+Not found	غير موجود
+Not permitted	غير مسموح
+Nothing to do	لا شيء للقيام به
+On disk	على القرص
+Only the first %d are shown	تُعرض أول %d فقط
+Open the system's folders instead? This needs the PIN.	فتح مجلدات النظام بدلاً من ذلك؟ يلزم إدخال PIN.
+Other drives were not counted.	لم تُحسب الأقراص الأخرى.
+Overwrite	استبدال
+Overwrite all	استبدال الكل
+Owner	المالك
+Quit	خروج
+Read or write error	خطأ في القراءة أو الكتابة
+Read-only	للقراءة فقط
+Set a PIN in Settings to open X7 Game's own files.	عيّن PIN في الإعدادات لفتح ملفات X7 Game الخاصة.
+Skip	تخطي
+Skip all	تخطي الكل
+System files	ملفات النظام
+The file is empty	الملف فارغ
+The folders are nested too deep	المجلدات متداخلة بعمق شديد
+The game card is not mounted.	بطاقة الألعاب غير مركّبة.
+The name is too long	الاسم طويل جدًا
+There is no space left	لا توجد مساحة متبقية
+This file is too big to view	هذا الملف كبير جدًا للعرض
+This is not a text file	هذا ليس ملفًا نصيًا
+This name cannot be used	لا يمكن استخدام هذا الاسم
+Total	الإجمالي
+Used	المستخدم
+View	عرض
+This is the console's live system, not stored files. It cannot be changed, copied or measured here.	هذا هو النظام الجاري تشغيله في الجهاز، وليس ملفات مخزّنة. لا يمكن تغييره أو نسخه أو قياس حجمه هنا.
+These files start the console. If you change them, it might not start any more. Go on?	هذه الملفات تشغّل الجهاز. إذا غيّرتها فقد لا يعمل الجهاز بعد ذلك. هل تريد المتابعة؟
+The security settings cannot be saved, so the PIN is not asked here.	تعذّر حفظ إعدادات الأمان، لذلك لا يُطلب رمز PIN هنا.
+This folder is read-only	هذا المجلد للقراءة فقط
+Ask	اسأل
+When connected to a computer	عند الاتصال بجهاز كمبيوتر
+Connect the USB cable to a computer.	صِل كابل USB بجهاز كمبيوتر.
+X7DATA will appear there as a USB drive.	‏ستظهر X7DATA هناك كمحرك USB.

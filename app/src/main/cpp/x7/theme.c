@@ -92,20 +92,27 @@ const struct palette *pal = &pal_light;
 
 /* the presets: their primary, the light theme's accent. Purple is the
  * frontend's own (pal_light / pal_dark hold its family as it always was) */
-static struct {
+#define ACCENT_ROW(id, r, g, b) { id, RGB(r, g, b), { r, g, b } }
+#ifdef X7_ANDROID
+static struct {			/* (Material You's row changes) */
+#else
+static const struct {
+#endif
 	const char *id;
 	uint16_t primary;	/* Material You's: read from Android */
+	uint8_t rgb[3];		/* the same in 8 bits: the folder model's shade
+				   (theme_shade()) takes its hue from it */
 } accents[THEME_NACCENTS] = {
-	{ "purple", RGB(0x4F, 0x43, 0xAE) },
-	{ "blue", RGB(0x1F, 0x63, 0xD1) },
-	{ "teal", RGB(0x00, 0x89, 0x7B) },
-	{ "green", RGB(0x2E, 0x8B, 0x3E) },
-	{ "orange", RGB(0xD2, 0x60, 0x0F) },
-	{ "red", RGB(0xD3, 0x2F, 0x2F) },
-	{ "pink", RGB(0xC2, 0x18, 0x5B) },
-	{ "graphite", RGB(0x4A, 0x4F, 0x57) },
+	ACCENT_ROW("purple", 0x4F, 0x43, 0xAE),
+	ACCENT_ROW("blue", 0x1F, 0x63, 0xD1),
+	ACCENT_ROW("teal", 0x00, 0x89, 0x7B),
+	ACCENT_ROW("green", 0x2E, 0x8B, 0x3E),
+	ACCENT_ROW("orange", 0xD2, 0x60, 0x0F),
+	ACCENT_ROW("red", 0xD3, 0x2F, 0x2F),
+	ACCENT_ROW("pink", 0xC2, 0x18, 0x5B),
+	ACCENT_ROW("graphite", 0x4A, 0x4F, 0x57),
 #ifdef X7_ANDROID
-	{ "material", RGB(0x4F, 0x43, 0xAE) },
+	ACCENT_ROW("material", 0x4F, 0x43, 0xAE),
 #endif
 };
 
@@ -124,7 +131,13 @@ static int material_read(void)
 
 	if (plat_material_accent(&c) == 0 &&
 	    c != accents[THEME_MATERIAL].primary) {
+		uint8_t *rgb = accents[THEME_MATERIAL].rgb;
+
 		accents[THEME_MATERIAL].primary = c;
+		/* the 565 widened to 8 bits, as rgb_of() */
+		rgb[0] = (uint8_t)(((c >> 11) & 31) << 3 | ((c >> 13) & 7));
+		rgb[1] = (uint8_t)(((c >> 5) & 63) << 2 | ((c >> 9) & 3));
+		rgb[2] = (uint8_t)((c & 31) << 3 | ((c >> 2) & 7));
 		return 1;
 	}
 	return 0;
@@ -224,11 +237,11 @@ static uint16_t hls(double h, double l, double s)
 	return RGB(c[0], c[1], c[2]);
 }
 
-static void to_hls(uint16_t c, double *h, double *l, double *s)
+/* hue, lightness and saturation of a colour (channels 0..1) */
+static void hls_of(const double v[3], double *h, double *l, double *s)
 {
-	double v[3], mx, mn, d;
+	double mx, mn, d;
 
-	rgb_of(c, v);
 	mx = fmax(v[0], fmax(v[1], v[2]));
 	mn = fmin(v[0], fmin(v[1], v[2]));
 	*l = (mx + mn) / 2;
@@ -246,6 +259,33 @@ static void to_hls(uint16_t c, double *h, double *l, double *s)
 		*h = 4 + (v[0] - v[1]) / d;
 	*h /= 6;
 	*h -= floor(*h);
+}
+
+static void to_hls(uint16_t c, double *h, double *l, double *s)
+{
+	double v[3];
+
+	rgb_of(c, v);
+	hls_of(v, h, l, s);
+}
+
+uint16_t theme_shade(int i, double l, double s)
+{
+	double h, lp, sp, v[3];
+	int c[3], k;
+
+	/* the primary's own 8 bits: Python's folder.py takes its hue from
+	 * the #RRGGBB, and 565 would move it by a step */
+	i = i >= 0 && i < THEME_NACCENTS ? i : 0;
+	for (k = 0; k < 3; k++)
+		v[k] = accents[i].rgb[k] / 255.0;
+	hls_of(v, &h, &lp, &sp);
+	sp *= s;
+	hls8(h, l, sp > 1 ? 1 : sp, c);
+	/* the nearest RGB565 (RGB() truncates; x7model.py rgb565() rounds) */
+	return (uint16_t)((((c[0] * 31 + 127) / 255) << 11) |
+			  (((c[1] * 63 + 127) / 255) << 5) |
+			  ((c[2] * 31 + 127) / 255));
 }
 
 /* WCAG's relative luminance and contrast ratio */

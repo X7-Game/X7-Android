@@ -90,7 +90,7 @@ static void say_status(struct wlist *l, struct scrape_snapshot *snap)
 
 	for (line = strtok_r(snap->status, "\n", &save); line;
 	     line = strtok_r(NULL, "\n", &save))
-		wl_text(l, line);
+		wl_para(l, line);
 }
 
 static void main_build(struct page *p)
@@ -112,7 +112,7 @@ static void main_build(struct page *p)
 		if (snap.current[0])
 			wl_info(l, R_CURRENT, T("Now"), snap.current);
 		if (snap.message[0])
-			wl_text(l, snap.message);
+			wl_para(l, snap.message);
 		say_status(l, &snap);
 		wl_row(l, R_CANCEL, T("Cancel"), NULL, NULL, 0);
 		wl_end(l);
@@ -122,7 +122,7 @@ static void main_build(struct page *p)
 		wl_section(l, T("Last run"));
 		snprintf(v, sizeof(v), T("%d found, %d missing, %d skipped"),
 			 snap.found, snap.missing, snap.skipped);
-		wl_text(l, snap.total ? v : snap.message);
+		wl_para(l, snap.total ? v : snap.message);
 		say_status(l, &snap);
 	}
 	wl_section(l, T("Games"));
@@ -145,7 +145,7 @@ static void main_build(struct page *p)
 	}
 	wl_section(l, T("ScreenScraper account"));
 	if (!have_dev_key())
-		wl_text(l, T("ScreenScraper is off in this build: the other "
+		wl_para(l, T("ScreenScraper is off in this build: the other "
 			     "sources still work."));
 	wl_row(l, R_USER, T("User"), T("Optional: more pictures a day"),
 	       scraper.user[0] ? scraper.user : T("Not set"), WF_CHEVRON);

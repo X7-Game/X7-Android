@@ -137,8 +137,10 @@ static void settings_build(struct page *p)
 		 T("Device lock, child mode"));
 	wl_entry(&p->wl, E_SYSTEM, ICON_SYSTEM, T("System"),
 		 T("Languages, buttons, time"));
+#ifdef X7_ANDROID
 	wl_entry(&p->wl, E_SCRAPER, ICON_FACT_SD, T("Scraper"),
 		 T("Game pictures and box art"));
+#endif
 	sysinfo_version(ver, sizeof(ver));
 	snprintf(sub, sizeof(sub), T("%s, X7 Game %s"), sysconf_device_name(),
 		 ver);
@@ -191,9 +193,11 @@ static void settings_act(struct page *p, int ev, int id)
 	case E_SYSTEM:
 		nav_push(&pd_system, NULL);
 		break;
+#ifdef X7_ANDROID
 	case E_SCRAPER:
 		nav_push(&pd_scraper, NULL);
 		break;
+#endif
 	case E_SOUND:
 		nav_push(&pd_sound, NULL);
 		break;

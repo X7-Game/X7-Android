@@ -44,7 +44,7 @@ import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-SRC = os.path.join(ROOT, 'br2-external', 'package', 'x7-frontend', 'src')
+SRC = os.path.join(ROOT, 'app', 'src', 'main', 'cpp', 'x7')
 W = 640
 
 OPT_IN = re.compile(r'/\*\s*rtl:\s*mirrored\s*\*/')

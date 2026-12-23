@@ -6,8 +6,13 @@
  * new), or launch.c asks for it on the way back from a game left with
  * the 3 s FN hold (switcher_open). The saved positions are an arc of
  * framed pictures, the newest first, the focused one in front and
- * whole: Left/Right move the arc, B closes it, A slides the focused
- * picture out and hands the game to launch_position().
+ * whole: Left/Right move the arc, B closes it, Y removes the focused one
+ * after asking, A drops the frames off the screen while the game's
+ * cartridge pops up out of its frame, and hands the game to
+ * launch_position() (docs/GAME-SWITCHER.md, "The switcher's UI"). On the
+ * way back from a game it opens the other way round: the return stage's
+ * cartridge drops back behind its picture while the frames rise into
+ * place. Every key plays the UI's sound for what it did (sfx.c).
  *
  * The frames are frame3d's (the model with the .x7th picture in its
  * opening, drawn into the 320x240 lo buffer and doubled as usual); the
@@ -23,11 +28,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 
 #include "app.h"
+#include "arcadedb.h"
+#include "blend.h"
+#include "dialog.h"
 #include "display.h"
 #include "ease.h"
 #include "frame.h"
@@ -44,21 +53,44 @@
 #include "overlay.h"
 #include "positions.h"
 #include "r3d.h"
+#include "scenes.h"
 #include "security.h"
+#include "sfx.h"
 #include "switcher.h"
 #include "sysclock.h"
 #include "sysconf.h"
 #include "theme.h"
 #include "toast.h"
+#include "usbxfer.h"
 #include "views.h"
 
 /* FN held alone this long on Home opens it. Long enough for FN + VOL (the
  * brightness, x7-hwmon's): its pill shows within 0.1 s of the VOL press,
  * and that ends the hold, so VOL may come up to about 0.7 s after FN */
 #define SW_HOLD_MS	800
-#define SW_OPEN_S	0.22f	/* the pictures rise in, s */
-#define SW_PICK_S	0.40f	/* the cartridge slides out of the picture, s
-				   (then the launch's own 2-3 s) */
+/* The open and the close are the dialogs' (dialog.c): 150 ms, the open
+ * decelerating, the close accelerating; Reduce motion Mild halves them,
+ * Max has none. The pictures rise a little and grow into place, as a
+ * dialog's card scales in. */
+#define SW_OPEN_S	0.15f
+#define SW_RISE		2.5f	/* cm the pictures come up by */
+#define SW_GROW		0.10f	/* and the scale they grow by */
+/* A: the game's cartridge pops out of the focused picture into the Game
+ * page's centre (scenes_cart_item(): where the launch starts) while the
+ * frames drop off the bottom of the screen; Mild halves it, Max has none
+ * (the launch at once). The drop is the slide down of Home's consoles on
+ * A (scenes.c, build_home_off): ease-in over 0.35 s, the centre first and
+ * the sides 0.05 s later. */
+#define SW_PICK_S	0.45f	/* the cartridge's pop: the whole pick */
+#define SW_DROP_S	0.35f	/* a frame's drop */
+#define SW_DROP_LAG	0.05f	/* the sides' delay, per place (up to 1) */
+#define SW_DROP		32.0f	/* cm the frames fall: off the screen */
+/* the way back from a game (switcher_open_game): where the return stage
+ * would bring the Game page back (scenes.c, R_CAR: ease-out, 0.40 s), the
+ * frames rise from below instead - the drop mirrored, the sides first -
+ * and the cartridge drops from above the screen back into its picture */
+#define SW_ARRIVE_S	0.40f
+/* Y's removal: the frames after the gap slide over (the house scroll) */
 #define SW_Y0		26	/* the first lo row under the header */
 
 /* The world, in cm (frame3d.h: the eye 60 cm in front of depth 0, the
@@ -82,10 +114,23 @@ struct pic {
 	struct position pos;
 	uint16_t *tex;			/* the .x7th pixels, RGB565 */
 	int tw, th;
+	/* 1: the raw framebuffer's pixels are not square: show the whole
+	 * picture stretched into a 4:3 opening (not centre-cropped) */
+	int stretch;
 	int sys, game;			/* where the Games tab lists it, or -1 */
+	char dir[G_KEY_MAX + 1];	/* ... in the folder of that path: game
+					   is its place in that folder's list
+					   (games_dir_goto() before it is used) */
 	char name[128];			/* what the Games tab calls it */
 	int drawn;			/* its frame was drawn once (the log) */
+	float phase;			/* its own bob (kept when the arc
+					   closes a gap) */
+	float slide;			/* places it is still to slide over to
+					   its place (a removed neighbour's
+					   gap), eases to 0 */
 };
+
+static void pic_stretch_init(struct pic *p);
 
 static struct pic pics[POS_MAX];
 static int npics;
@@ -94,8 +139,32 @@ static int focus;
 static float focus_pos;			/* eases to focus */
 static struct glide focus_glide;
 static float open_t;			/* 0..1, the pictures rising in */
-static float pick_t;			/* 0..1, the focused one leaving */
+static float close_t;			/* 0..1, the pictures going (B) */
+static int closing;
+static float pick_t;			/* 0..1, the frames dropping, the
+					   cartridge popping out */
 static int picking;
+static int cart_front;			/* the cartridge is drawn in front
+					   (clear of the focused frame) */
+static int pick_shown;			/* a frame at pick_t 1 was drawn */
+/* where the pop starts: the focused opening when A was pressed (its
+ * centre and height, lo px); pick_from 0: it was never drawn */
+static float pick_cx, pick_cy, pick_ow, pick_oh;
+static int pick_from;
+static float arrive_t;			/* 0..1, back from a game: the
+					   frames rising, the cartridge
+					   going into its picture */
+static int arriving;
+static int arrive_cart;			/* the focused picture is the game
+					   just left: its cartridge comes */
+/* Y: "Remove <game> from the Game Switcher?" */
+static struct dlg rm_dlg;
+static int rm_open;
+static char rm_title[300];
+/* the gap a removed picture left: the ones after it slide over one place
+ * (the house scroll's time and curve); gap_t 1: closed */
+static int gap_at = -1;
+static float gap_t = 1.0f;
 static long long last_ms;
 static struct frame3d_cam cam;
 static int cam_ok;
@@ -103,8 +172,6 @@ static int frame_ok;			/* the frame model is loaded */
 static float foc_corners[4][2];		/* the focused opening, lo px */
 static int foc_ok;
 static float foc_bottom;		/* the focused frame's lowest lo row */
-static struct r3d_cam cart_cam;		/* the picked game's cartridge */
-static int cart_cam_sys = -1;		/* the system it was fitted to */
 static int cart_logged;			/* this pick's cartridge was drawn */
 
 /* FN's hold on Home (the switcher takes no K_* key for it: input.c
@@ -195,6 +262,10 @@ static void game_name(const struct position *p, char *dst, size_t n)
 	dot = strrchr(base, '.');
 	if (dot && dot != base && strlen(dot) <= 5)
 		l = (size_t)(dot - base);
+	/* a PICO-8 cart picture: both extensions off (games.c) */
+	if (l > 3 && !strcasecmp(base + l, ".png") &&
+	    !strncasecmp(base + l - 3, ".p8", 3))
+		l -= 3;
 	if (l >= n)
 		l = n - 1;
 	memcpy(dst, base, l);
@@ -207,11 +278,12 @@ static void game_name(const struct position *p, char *dst, size_t n)
  * game's own cartridge. -1 in sys/game when it is not listed. */
 static void find_game(struct pic *p)
 {
-	char key[G_ENTRY_MAX];
+	char prev[G_KEY_MAX + 1];
 	const struct ggame *list;
 	int i, g, n = 0;
 
 	p->sys = p->game = -1;
+	p->dir[0] = 0;
 	game_name(&p->pos, p->name, sizeof(p->name));
 	for (i = 0; i < games_nshown(); i++) {
 		const struct gsystem *s = games_get(i);
@@ -224,34 +296,62 @@ static void find_game(struct pic *p)
 	list = games_list(i, &n);
 	if (!list)
 		return;
-	for (g = 0; g < n; g++)
-		if (!games_entry(i, g, key, sizeof(key)) &&
-		    !strcmp(key, p->pos.entry)) {
-			p->sys = i;
-			p->game = g;
-			if (list[g].name[0])
-				snprintf(p->name, sizeof(p->name), "%s",
-					 list[g].name);
-			return;
-		}
+	/* the game may be in a folder of the system: its place is in that
+	 * folder's list; the folder the system had open stays open */
+	snprintf(prev, sizeof(prev), "%s", games_dir_path(i));
+	g = games_find(i, p->pos.entry);
+	if (g >= 0) {
+		list = games_list(i, &n);
+		p->sys = i;
+		p->game = g;
+		snprintf(p->dir, sizeof(p->dir), "%s", games_dir_path(i));
+		if (list[g].name[0])
+			snprintf(p->name, sizeof(p->name), "%s",
+				 list[g].name);
+	}
+	games_dir_goto(i, prev);
 }
+
+/* the folder the picture's game is listed in is the open one, so its place
+ * (p->game) is the right index */
+static void pic_folder(const struct pic *p)
+{
+	if (p->sys >= 0 && p->game >= 0)
+		games_dir_goto(p->sys, p->dir);
+}
+
+/* back: 1 on the way back from a game (the arrival, not the open) */
+static void open_at(const char *folder, const char *entry, int back);
 
 void switcher_open(void)
 {
-	switcher_open_game(NULL, NULL);
+	open_at(NULL, NULL, 0);
 }
 
 void switcher_open_game(const char *folder, const char *entry)
+{
+	open_at(folder, entry, 1);
+}
+
+static void open_at(const char *folder, const char *entry, int back)
 {
 	struct position pos[POS_MAX];
 	int i, n;
 
 	if (is_open)
 		return;
+	/* back from a game: the FN press that left it is spent, also when
+	 * nothing opens here - still held, it must not open the switcher
+	 * again (or say there are no positions) after the hold time */
+	if (back) {
+		fn_since = -1;
+		fn_alone = 0;
+		fn_block = 1;
+	}
 	/* over Home only: never over the X7DATA repair question (Home's
 	 * state, but the card is not checked yet and the question owns
 	 * every button), the lock or a page */
-	if (state != ST_HOME || repair_open || panel)
+	if (state != ST_HOME || repair_open || panel || usbx_open())
 		return;
 	if (!sysconf_get_bool(SC_GAME_SWITCHER, 1))
 		return;
@@ -271,30 +371,51 @@ void switcher_open_game(const char *folder, const char *entry)
 			continue;	/* no picture, no frame */
 		p->pos = pos[i];
 		p->drawn = 0;
+		p->phase = (float)npics * 0.8f;
+		p->slide = 0.0f;
 		find_game(p);
+		pic_stretch_init(p);
 		npics++;
 	}
 	if (!npics)
 		return;
 	is_open = 1;
 	focus = 0;
+	arrive_cart = 0;
 	/* the game just left: that one first, not whichever record's saved=
-	 * is the newest (a clock set back would put another first) */
+	 * is the newest (a clock set back would put another first). Not
+	 * among them (its picture would not load): the newest, and the
+	 * arrival brings no cartridge - the one the stage lifted is not
+	 * that game's */
 	if (folder && entry)
 		for (i = 0; i < npics; i++)
 			if (!strcmp(pics[i].pos.folder, folder) &&
 			    !strcmp(pics[i].pos.entry, entry)) {
 				focus = i;
+				arrive_cart = 1;
 				break;
 			}
 	focus_pos = (float)focus;
 	memset(&focus_glide, 0, sizeof(focus_glide));
-	open_t = motion_level() == MOTION_MAX ? 1.0f : 0.0f;
+	/* from a game the arrival stands in for the open (Max: neither) */
+	arriving = back && motion_level() != MOTION_MAX;
+	arrive_t = arriving ? 0.0f : 1.0f;
+	open_t = motion_level() == MOTION_MAX || arriving ? 1.0f : 0.0f;
+	close_t = 0.0f;
+	closing = 0;
 	pick_t = 0.0f;
 	picking = 0;
+	cart_front = 0;
+	cart_logged = 0;
+	foc_ok = 0;		/* no opening of an earlier open is used */
+	rm_open = 0;
+	gap_at = -1;
+	gap_t = 1.0f;
 	cam_ok = 0;
-	cart_cam_sys = -1;	/* the shown systems may have changed */
 	frame_ok = frame3d_load() == 0;
+	/* it opens as the other overlays do: their sound (whether a key or
+	 * the hold opened it, or the way back from a game) */
+	sfx_play(SFX_OPEN);
 	last_ms = now_ms();
 	/* FN is taken until it is let go: the hold that opened it (or the
 	 * one that left the game) must not open it again after B */
@@ -309,6 +430,8 @@ void switcher_open_game(const char *folder, const char *entry)
 		fprintf(stderr, "x7fe: switcher pic %s %dx%d\n",
 			pics[i].pos.key, pics[i].tw, pics[i].th);
 	fprintf(stderr, "x7fe: switcher focus %s\n", pics[focus].pos.key);
+	if (arriving)
+		fprintf(stderr, "x7fe: switcher arrive\n");
 #endif
 }
 
@@ -323,6 +446,9 @@ static void switcher_close(void)
 	npics = 0;
 	is_open = 0;
 	picking = 0;
+	arriving = 0;
+	closing = 0;
+	rm_open = 0;
 	frame3d_free();
 	force_next_full = 1;
 	ui_seq++;
@@ -334,6 +460,41 @@ static void switcher_close(void)
 int switcher_is_open(void)
 {
 	return is_open;
+}
+
+/* how long one of the switcher's moves takes with Reduce motion: as
+ * designed (Off), half (Mild), none (Max: 0, done in its first frame) */
+static float sw_dur(float off_s)
+{
+	if (motion_level() == MOTION_MAX)
+		return 0.0f;
+	return motion_level() == MOTION_MILD ? off_s * 0.5f : off_s;
+}
+
+/* one of the switcher's clocks on by dt (0..1, sw_dur() long); 1 when it
+ * has reached its end */
+static int advance(float *t, float off_s, float dt)
+{
+	float d = sw_dur(off_s);
+
+	*t = d > 0.0f ? *t + dt / d : 1.0f;
+	if (*t >= 1.0f) {
+		*t = 1.0f;
+		return 1;
+	}
+	return 0;
+}
+
+/* B: the pictures go as they came (the close plays, then Home) */
+static void begin_close(void)
+{
+	sfx_play(SFX_BACK);
+	closing = 1;
+	close_t = 0.0f;
+	if (sw_dur(SW_OPEN_S) <= 0.0f)
+		switcher_close();
+	force_next_full = 1;
+	ui_seq++;
 }
 
 /* ----------------------------------------------------------- the place */
@@ -352,14 +513,18 @@ static void sw_camera(void)
 static void slot_place(int i, float *x, float *y, float *z, float *yaw,
 		       float *scale)
 {
-	float o = (float)i - focus_pos;
+	float o = (float)i - focus_pos + pics[i].slide;
 	float t = fabsf(o);
 	float lt = t > SW_VIEW ? SW_VIEW : t;
-	float e = ease_losi(open_t);
+	/* in: the dialogs' decelerate; out (B): its mirror, accelerating */
+	float e = 1.0f - (1.0f - open_t) * (1.0f - open_t);
 	/* right to left the arc runs the other way on the screen, as the
 	 * carousels do (docs/RTL-PLAN.md 1.2): the next picture comes in
 	 * from the left */
 	float side = rtl_on() ? -1.0f : 1.0f;
+
+	if (closing)
+		e *= 1.0f - close_t * close_t;
 
 	*x = side * o * SW_GAP;
 	*y = -lt * SW_DIP;
@@ -371,11 +536,31 @@ static void slot_place(int i, float *x, float *y, float *z, float *yaw,
 		*yaw = -SW_YAW_MAX;
 	*scale = 1.0f / (1.0f + 0.20f * lt);
 	/* the floating: a slow bob of its own per picture */
-	*y += SW_BOB * sinf((float)last_ms * 0.0013f + (float)i * 0.8f) *
+	*y += SW_BOB * sinf((float)last_ms * 0.0013f + pics[i].phase) *
 	      motion_float();
-	/* coming up: from a little lower and smaller */
-	*y -= (1.0f - e) * 6.0f;
-	*scale *= 0.7f + 0.3f * e;
+	/* coming up (and going): from a little lower and smaller */
+	*y -= (1.0f - e) * SW_RISE;
+	*scale *= 1.0f - SW_GROW + SW_GROW * e;
+	/* A: every frame drops off the bottom of the screen as Home's
+	 * consoles do on A: ease-in, the focused one first, the sides a
+	 * little later */
+	if (picking) {
+		float s = pick_t * SW_PICK_S - SW_DROP_LAG * (lt < 1.0f ? lt : 1.0f);
+		float p = s <= 0.0f ? 0.0f : s >= SW_DROP_S ? 1.0f : s / SW_DROP_S;
+
+		*y -= SW_DROP * p * p;
+	}
+	/* back from a game: the drop mirrored - they rise from below the
+	 * screen, decelerating (the Game page's return), the sides first and
+	 * the focused one last */
+	if (arriving) {
+		float d = SW_DROP_LAG * (1.0f - (lt < 1.0f ? lt : 1.0f));
+		float s = arrive_t * SW_ARRIVE_S - d;
+		float span = SW_ARRIVE_S - SW_DROP_LAG;
+		float p = s <= 0.0f ? 0.0f : s >= span ? 1.0f : s / span;
+
+		*y -= SW_DROP * (1.0f - p) * (1.0f - p);
+	}
 }
 
 /* ------------------------------------------------------- the flat frame */
@@ -479,6 +664,79 @@ static void flat_corner(const struct frame3d_cam *c, const struct x7_pose *po,
 	out[1] = c->cy - scale * c->ppcm * c->dist * wy / d;
 }
 
+/* Neo Geo sets also live in the Arcade and FB Alpha folders (systems.txt):
+ * ask the arcade table whether this game's set belongs to that core. The
+ * folder the list had open is put back afterwards. */
+static int pic_neogeo_game(const struct pic *p)
+{
+	const struct gsystem *s = p->sys >= 0 ? games_get(p->sys) : NULL;
+	const struct ggame *list;
+	struct arcade_info a;
+	char set[32], prev[G_KEY_MAX + 1];
+	int n, yes = 0;
+
+	if (!s || (strcmp(s->folder, "mame") && strcmp(s->folder, "fbneo")))
+		return 0;
+	snprintf(prev, sizeof(prev), "%s", games_dir_path(p->sys));
+	pic_folder(p);
+	list = games_list(p->sys, &n);
+	if (list && p->game >= 0 && p->game < n &&
+	    !arcadedb_set_of(list[p->game].file, set, sizeof(set)) &&
+	    !arcadedb_find("fbalpha2012_neogeo", set, &a))
+		yes = 1;
+	games_dir_goto(p->sys, prev);
+	return yes;
+}
+
+/* Several classic systems render to pixels that are not square: PSX
+ * (640x240, 512x240, 368x240 - pcsx4all and pcsx_remipsed alike), SNES
+ * (256x224), Mega Drive / Genesis, PC Engine and Neo Geo (320x224) all
+ * display as 4:3. Their frame is 4:3 and the whole raw picture is
+ * stretched into it, not centre-cropped (docs/GAME-SWITCHER.md). Done
+ * once per picture at open: the arcade lookup needs the game's list. */
+static void pic_stretch_init(struct pic *p)
+{
+	static const char *const four3[] = {
+		/* i18n: no */
+		"psx", "snes", "megadrive", "segacd", "sega32x",
+		/* i18n: no */
+		"pcengine", "pcenginecd", "neogeo", NULL
+	};
+	int i;
+
+	for (i = 0; four3[i]; i++)
+		if (!strcmp(p->pos.folder, four3[i])) {
+			p->stretch = 1;
+			return;
+		}
+	p->stretch = pic_neogeo_game(p);
+}
+
+static float pic_aspect(const struct pic *p)
+{
+	return p->stretch ? 4.0f / 3.0f : (float)p->tw / (float)p->th;
+}
+
+/* the stand-in's opening, half its width and height, cm: frame3d clamps
+ * the aspect to what its model takes and crops the picture; the stand-in
+ * does the same */
+static void flat_half(const struct pic *p, float *hw, float *hh)
+{
+	float a = pic_aspect(p);
+
+	if (a < 0.5f)
+		a = 0.5f;
+	if (a > 2.0f)
+		a = 2.0f;
+	if (a > 4.0f / 3.0f) {
+		*hw = 6.0f;
+		*hh = 6.0f / a;
+	} else {
+		*hh = 4.5f;
+		*hw = 4.5f * a;
+	}
+}
+
 static void flat_draw(const struct frame3d_cam *c, float x, float y, float z,
 		      float yaw, float scale, const struct pic *p,
 		      int sy0, int sy1, float corners[4][2])
@@ -486,26 +744,13 @@ static void flat_draw(const struct frame3d_cam *c, float x, float y, float z,
 	struct r3d_item it;
 	struct r3d_cam rc;
 	struct x7_pose pose;
-	float a = (float)p->tw / (float)p->th;
 	float w, h, hw, hh, r = FLAT_RAIL;
 	float q[4][2];
 	int nv = 0, nt = 0, k;
 
-	/* frame3d clamps the aspect to what its model takes and crops the
-	 * picture; the stand-in does the same */
-	if (a < 0.5f)
-		a = 0.5f;
-	if (a > 2.0f)
-		a = 2.0f;
-	if (a > 4.0f / 3.0f) {
-		w = 12.0f;
-		h = 12.0f / a;
-	} else {
-		h = 9.0f;
-		w = 9.0f * a;
-	}
-	hw = w * 0.5f;
-	hh = h * 0.5f;
+	flat_half(p, &hw, &hh);
+	w = hw * 2.0f;
+	h = hh * 2.0f;
 	flat_pic(&nv, &nt, hw, hh);
 	{
 		/* the rails stand in front of the picture: their inner edge
@@ -570,6 +815,7 @@ static void flat_draw(const struct frame3d_cam *c, float x, float y, float z,
 	it.tex = p->tex;
 	it.tw = p->tw;
 	it.th = p->th;
+	it.stretch_picture = p->stretch;
 	r3d_draw(&it, sy0, sy1);
 
 	q[0][0] = -hw; q[0][1] = -hh;	/* bottom left */
@@ -611,60 +857,253 @@ static void fmt_ago(char *dst, size_t n, long long saved)
 
 /* ------------------------------------------------------- the cartridge */
 
-/* A: the game's own cartridge (its system's media, its colour and label)
- * slides out of the framed picture - out of the opening's middle,
- * growing towards the viewer and rising - before launch_position() runs
- * the usual launch (the cartridge into the console). It has a camera of
- * its own (the Game page's: yaw 18, pitch 8), so the depth buffer always
- * puts it in front of the frames: it comes out of the picture. A game
- * with no model (or not listed) shows no cartridge; the slide still
- * takes its time. */
+/* A: the game's own cartridge (its system's media, its colour, label and
+ * floating) pops up out of the focused frame - from behind its picture,
+ * out over its top - while the frames drop off the screen, and comes down
+ * into exactly where the launch stage starts (scenes_cart_item(): the Game
+ * page's centred cartridge, which the launch then lifts off and inserts),
+ * so launch_position() goes on from it without a jump. It hops: fast up at
+ * first, highest a third of the way, then easing down to a stop.
+ *
+ * Back from a game it goes the other way: from above the screen, where the
+ * return stage's cartridge rose to (the Game page's centred cartridge
+ * OUT_Y up, scenes.c), it drops behind the focused picture as that rises
+ * into place, and is put away in it.
+ *
+ * Its camera is the Game page's, not the frames', so their depths cannot
+ * be compared: the order does it. While the focused frame covers it, the
+ * cartridge is drawn first and the frames over it (behind); on A, once it
+ * is clear of the frame, after them (in front, and from then on). A game
+ * with no model (or not listed) shows no cartridge; the frames still take
+ * their time. */
+#define CART_IN		0.8f	/* its height in the frame, of the opening's:
+				   wholly behind the picture */
+#define CART_HOP	48.0f	/* lo px it hops up by, at the highest */
+#define CART_TOP	(-200.0f) /* lo px above its place: off the screen
+				   (scenes.c's OUT_Y) */
 
-static void draw_cart(const struct pic *p, int y0, int y1)
+/* the hop: 0 at both ends, 1 at u = 1/3, still at the end (it lands
+ * without a bump into the launch's lift-off) */
+static float hop(float u)
 {
-	struct x7_system *s;
-	struct r3d_item it;
-	float e = ease_foli(pick_t);
-	float ox, oy, pts[8 * 3];
-	int k;
+	return 6.75f * u * (1.0f - u) * (1.0f - u);
+}
 
-	if (p->sys < 0 || p->game < 0 || !foc_ok)
-		return;
-	s = games_model(p->sys);
-	if (!s || !s->media.nverts)
-		return;
-	if (cart_cam_sys != p->sys) {
-		for (k = 0; k < 8; k++) {
-			pts[k * 3] = (k & 1) ? s->media.bmax[0] : s->media.bmin[0];
-			pts[k * 3 + 1] = (k & 2) ? s->media.bmax[1] : s->media.bmin[1];
-			pts[k * 3 + 2] = (k & 4) ? s->media.bmax[2] : s->media.bmin[2];
-		}
-		r3d_fit(&cart_cam, 18, 8, pts, 8, 133, 99);
-		cart_cam_sys = p->sys;
+/* an opening's centre, width and height, lo px, from its corners (bottom
+ * left, bottom right, top right, top left) */
+static void opening_of(float c[4][2], float *cx, float *cy, float *w,
+		       float *h)
+{
+	*cx = (c[0][0] + c[1][0] + c[2][0] + c[3][0]) * 0.25f;
+	*cy = (c[0][1] + c[1][1] + c[2][1] + c[3][1]) * 0.25f;
+	*w = ((c[1][0] - c[0][0]) + (c[2][0] - c[3][0])) * 0.5f;
+	*h = ((c[0][1] - c[3][1]) + (c[1][1] - c[2][1])) * 0.5f;
+}
+
+/* the focused opening where it comes to rest (its place once arrived, the
+ * bob as it is now), lo px: centre, width and height; 0 ok, -1. Placed
+ * before the frames are (frame3d_place() keeps the last placing for the
+ * drawing that follows it) */
+static int rest_opening(float *cx, float *cy, float *w, float *h)
+{
+	float x, y, z, yaw, scale, c[4][2];
+	int was = arriving;
+
+	arriving = 0;
+	slot_place(focus, &x, &y, &z, &yaw, &scale);
+	arriving = was;
+	if (frame_ok) {
+		struct frame3d_item it;
+
+		memset(&it, 0, sizeof(it));
+		it.x = x;
+		it.y = y;
+		it.z = z;
+		it.yaw = yaw;
+		it.scale = scale;
+		it.aspect = pic_aspect(&pics[focus]);
+		it.stretch_picture = pics[focus].stretch;
+		if (frame3d_place(&cam, &it))
+			return -1;
+		memcpy(c, it.corners, sizeof(c));
+	} else {
+		struct x7_pose po;
+		float hw, hh;
+
+		memset(&po, 0, sizeof(po));
+		po.pos[0] = x;
+		po.pos[1] = y;
+		po.pos[2] = z;
+		po.rot[1] = yaw * 180.0f / (float)M_PI;
+		flat_half(&pics[focus], &hw, &hh);
+		flat_corner(&cam, &po, scale, -hw, -hh, c[0]);
+		flat_corner(&cam, &po, scale, hw, -hh, c[1]);
+		flat_corner(&cam, &po, scale, hw, hh, c[2]);
+		flat_corner(&cam, &po, scale, -hw, hh, c[3]);
 	}
-	/* the opening's middle on the screen */
-	ox = (foc_corners[0][0] + foc_corners[2][0]) * 0.5f;
-	oy = (foc_corners[0][1] + foc_corners[2][1]) * 0.5f;
-	memset(&it, 0, sizeof(it));
-	it.mesh = &s->media;
-	it.cam = &cart_cam;
-	it.x = ox;
-	it.y = oy - 34.0f * e;
-	it.scale = 0.15f + 0.85f * e;
-	views_game_look(&it, p->sys, p->game);
-	it.tex = games_label(p->sys, p->game, &it.tw, &it.th);
-	if (!it.tex && games_label_state(p->sys, p->game) == 0 &&
-	    games_label_load(p->sys, p->game) == 1)
-		it.tex = games_label(p->sys, p->game, &it.tw, &it.th);
-	if (!it.tex)
-		it.tex = r3d_default_label(&it.tw, &it.th);
+	opening_of(c, cx, cy, w, h);
+	return 0;
+}
+
+/* the scale at which the cartridge (end: its place in the Game page, its
+ * bbox taken) is frac of an opening w x h lo px: its height, or its width
+ * when that is the narrower fit (a tall picture: it stays within it) */
+static float cart_scale_in(const struct r3d_item *end, float w, float h,
+			   float frac)
+{
+	float bw = (float)(end->bbox[2] - end->bbox[0]);
+	float bh = (float)(end->bbox[3] - end->bbox[1]);
+	float f;
+
+	if (bw < 1.0f || bh < 1.0f || w < 1.0f || h < 1.0f)
+		return end->scale * frac;
+	f = h / bh < w / bw ? h / bh : w / bw;
+	return end->scale * frac * f;
+}
+
+/* the cartridge's item at this moment of the pick or the arrival; 0 ok,
+ * -1 none (no model, or it is put away in its picture). Its x, y are where
+ * its box's centre lands (r3d.h), so it is placed by the opening's. */
+static int cart_item(struct r3d_item *it, const struct pic *p)
+{
+	struct r3d_item end;
+
+	if (p->sys < 0 || p->game < 0)
+		return -1;
+	pic_folder(p);
+	/* the label, if it is on the card: the launch shows it too */
+	if (!games_label(p->sys, p->game, &end.tw, &end.th) &&
+	    games_label_state(p->sys, p->game) == 0)
+		games_label_load(p->sys, p->game);
+	/* where the launch starts: the Game page's centred cartridge */
+	if (scenes_cart_item(&end, p->sys, p->game))
+		return -1;
+	r3d_bbox(&end);
+	*it = end;
+	if (picking) {
+		/* from behind the picture (its middle, its size) to its
+		 * place (LinearOutSlowIn: coming in), hopping up over the
+		 * frame's top on the way; a frame never drawn (none to come
+		 * out of): from a little smaller, in place */
+		float e = ease_losi(pick_t), s0 = end.scale * 0.85f;
+
+		if (pick_from) {
+			s0 = cart_scale_in(&end, pick_ow, pick_oh, CART_IN);
+			it->x = pick_cx + (end.x - pick_cx) * e;
+			it->y = pick_cy + (end.y - pick_cy) * e;
+		}
+		it->y -= CART_HOP * hop(pick_t);
+		it->scale = s0 + (end.scale - s0) * e;
+	} else {
+		/* from above the screen down to where the focused opening
+		 * comes to rest, to its size there (LinearOutSlowIn: it
+		 * comes in and settles), while the frame rises from below
+		 * over it; at the end it is put away */
+		float cx, cy, ow, oh, x0 = end.x, y0 = end.y + CART_TOP;
+		float e = ease_losi(arrive_t), s1;
+
+		if (!arrive_cart || arrive_t >= 1.0f ||
+		    rest_opening(&cx, &cy, &ow, &oh))
+			return -1;
+		s1 = cart_scale_in(&end, ow, oh, CART_IN);
+		it->x = x0 + (cx - x0) * e;
+		it->y = y0 + (cy - y0) * e;
+		it->scale = end.scale + (s1 - end.scale) * e;
+	}
+	r3d_bbox(it);
+	return 0;
+}
+
+/* the rows [y0, y1) of the depth buffer cleared: what is drawn next goes
+ * over what is there, whatever the cameras' depths (the frames' and the
+ * cartridge's are not one camera's) */
+static void zb_clear(int y0, int y1)
+{
+	for (int y = y0; y < y1; y++)
+		memset(&gfx_zb[y][0], 0, 320 * sizeof(float));
+}
+
+/* front: over the frames, drawn after them (their depths cleared first);
+ * else under them, drawn before them (its depths cleared after) */
+static void draw_cart(const struct r3d_item *it0, const struct pic *p,
+		      int y0, int y1, int front)
+{
+	struct r3d_item it = *it0;
+	int how = !picking ? 3 : front ? 2 : 1;
+
+	if (front)
+		zb_clear(y0, y1);
 	r3d_draw(&it, y0, y1);
+	if (!front)
+		zb_clear(y0, y1);
 #ifdef X7_HEADLESS
-	/* once a pick: the cartridge was drawn */
-	if (!cart_logged)
-		fprintf(stderr, "x7fe: switcher cart %s\n", p->pos.key);
+	/* the order it was really drawn in, each time that changes (back
+	 * from a game: "in", behind the frames all along) */
+	if (cart_logged != how)
+		fprintf(stderr, "x7fe: switcher cart %s %s\n", p->pos.key,
+			how == 3 ? "in" : how == 2 ? "front" : "behind");
+#else
+	(void)p;
 #endif
-	cart_logged = 1;
+	cart_logged = how;
+}
+
+/* the focused frame's box on the screen now, lo px (x0, y0, x1, y1).
+ * Placed before the frames are (frame3d_place() keeps the last placing for
+ * the drawing that follows it) */
+static void focus_box(int box[4])
+{
+	float x, y, z, yaw, scale;
+
+	slot_place(focus, &x, &y, &z, &yaw, &scale);
+	if (frame_ok) {
+		struct frame3d_item it;
+
+		memset(&it, 0, sizeof(it));
+		it.x = x;
+		it.y = y;
+		it.z = z;
+		it.yaw = yaw;
+		it.scale = scale;
+		it.aspect = pic_aspect(&pics[focus]);
+		it.stretch_picture = pics[focus].stretch;
+		frame3d_place(&cam, &it);
+		memcpy(box, it.bbox, sizeof(it.bbox));
+		return;
+	}
+	/* the flat frame: its opening as last drawn, the rail round it (at
+	 * its scale); never drawn yet: the whole screen (the cartridge stays
+	 * behind until a frame says it is clear) */
+	{
+		float r = FLAT_RAIL * cam.ppcm * scale;
+		float lx = 1e9f, hx = -1e9f, ty = 1e9f;
+
+		if (!foc_ok) {
+			box[0] = 0;
+			box[1] = 0;
+			box[2] = 320;
+			box[3] = 240;
+			return;
+		}
+		for (int k = 0; k < 4; k++) {
+			if (foc_corners[k][0] < lx)
+				lx = foc_corners[k][0];
+			if (foc_corners[k][0] > hx)
+				hx = foc_corners[k][0];
+			if (foc_corners[k][1] < ty)
+				ty = foc_corners[k][1];
+		}
+		box[0] = (int)(lx - r);
+		box[1] = (int)(ty - r);
+		box[2] = (int)(hx + r);
+		box[3] = (int)foc_bottom;
+	}
+}
+
+static int boxes_meet(const int a[4], const int b[4])
+{
+	return a[2] > a[0] && b[2] > b[0] && a[0] < b[2] && b[0] < a[2] &&
+	       a[1] < b[3] && b[1] < a[3];
 }
 
 /* The framed pictures into lo, within the dirty rows: frame.c's render()
@@ -672,10 +1111,13 @@ static void draw_cart(const struct pic *p, int y0, int y1)
  * Home's 3D, which is not drawn under the switcher at all; it flushes the
  * glass and doubles the rows itself afterwards. Only the frames that reach
  * the screen are drawn (the arc's next one either side, and the one
- * coming in during a move). */
+ * coming in during a move); the cartridge of a pick or an arrival goes
+ * under them, or over them once it is clear of them. */
 void switcher_draw_lo(int dy0, int dy1)
 {
 	int i, y0 = dy0 < SW_Y0 ? SW_Y0 : dy0, y1 = dy1 > 240 ? 240 : dy1;
+	struct r3d_item cart;
+	int have_cart = 0, front = 0;
 #ifdef X7_HEADLESS
 	int ndrawn = 0;
 #endif
@@ -683,11 +1125,29 @@ void switcher_draw_lo(int dy0, int dy1)
 	if (!is_open || y0 >= y1)
 		return;
 	sw_camera();
+	/* the cartridge, placed by the focused opening as it was at A (the
+	 * pick) or where it comes to rest (the arrival): behind the focused
+	 * frame while that covers it
+	 * (drawn first, the frames over it); on A in front once it is clear,
+	 * and from then on */
+	if ((picking || arriving) && !cart_item(&cart, &pics[focus])) {
+		have_cart = 1;
+		if (picking) {
+			int fb[4];
+
+			focus_box(fb);
+			if (!boxes_meet(fb, cart.bbox))
+				cart_front = 1;
+			front = cart_front;
+		}
+		if (!front)
+			draw_cart(&cart, &pics[focus], y0, y1, 0);
+	}
 	foc_ok = 0;
 	for (i = 0; i < npics; i++) {
 		float x, y, z, yaw, scale, corners[4][2], bottom;
 
-		if (fabsf((float)i - focus_pos) > SW_VIEW)
+		if (fabsf((float)i - focus_pos + pics[i].slide) > SW_VIEW)
 			continue;
 		slot_place(i, &x, &y, &z, &yaw, &scale);
 		if (frame_ok) {
@@ -700,7 +1160,8 @@ void switcher_draw_lo(int dy0, int dy1)
 			it.yaw = yaw;
 			it.pitch = 0.0f;
 			it.scale = scale;
-			it.aspect = (float)pics[i].tw / (float)pics[i].th;
+			it.aspect = pic_aspect(&pics[i]);
+			it.stretch_picture = pics[i].stretch;
 			it.pic = pics[i].tex;
 			it.pw = pics[i].tw;
 			it.ph = pics[i].th;
@@ -738,56 +1199,154 @@ void switcher_draw_lo(int dy0, int dy1)
 		if (!pics[i].drawn)
 			fprintf(stderr, "x7fe: switcher frame %s %s aspect=%.3f\n",
 				pics[i].pos.key, frame_ok ? "3d" : "flat",
-				(double)((float)pics[i].tw / (float)pics[i].th));
+				(double)pic_aspect(&pics[i]));
 #endif
 		pics[i].drawn = 1;
 #ifdef X7_HEADLESS
 		ndrawn++;
 #endif
 	}
-	if (picking)
-		draw_cart(&pics[focus], y0, y1);
+	if (have_cart) {
+		if (front)
+			draw_cart(&cart, &pics[focus], y0, y1, 1);
 #ifdef X7_HEADLESS
-	/* the test build, asked: what each drawing of the frames cost */
-	if (getenv("X7FE_SWITCHER_TRACE"))
-		fprintf(stderr, "x7fe: switcher lo rows %d-%d frames=%d\n",
-			y0, y1, ndrawn);
+		/* the test build, asked: its place and size each frame, and
+		 * the focused opening's (lo px) */
+		if (getenv("X7FE_SWITCHER_TRACE")) {
+			float cx = 0, cy = 0, ow = 0, oh = 0;
+
+			if (foc_ok)
+				opening_of(foc_corners, &cx, &cy, &ow, &oh);
+			fprintf(stderr, "x7fe: switcher cart at x=%.1f y=%.1f "
+				"s=%.3f h=%d opening x=%.1f y=%.1f h=%.1f "
+				"cw=%d ow=%.1f\n",
+				(double)cart.x, (double)cart.y,
+				(double)cart.scale, cart.bbox[3] - cart.bbox[1],
+				(double)cx, (double)cy, (double)oh,
+				cart.bbox[2] - cart.bbox[0], (double)ow);
+		}
+		/* where the launch must start (scenes.c logs its first) */
+		if (picking && pick_t >= 1.0f)
+			fprintf(stderr, "x7fe: switcher cart end x=%.1f y=%.1f "
+				"s=%.3f\n", (double)cart.x, (double)cart.y,
+				(double)cart.scale);
 #endif
+	}
+	if (picking && pick_t >= 1.0f)
+		pick_shown = 1;
+#ifdef X7_HEADLESS
+	/* the test build, asked: what each drawing of the frames cost, and
+	 * where the focused frame is (its top row: it drops on A) */
+	if (getenv("X7FE_SWITCHER_TRACE"))
+		fprintf(stderr, "x7fe: switcher lo rows %d-%d frames=%d "
+			"focustop=%d\n", y0, y1, ndrawn,
+			foc_ok ? (int)(foc_corners[3][1] < foc_corners[2][1] ?
+				       foc_corners[3][1] : foc_corners[2][1]) :
+				 -1);
+#endif
+}
+
+#define SW_HINT_Y0	444	/* the hint line's band (hints.h: 450..470) */
+
+/* hi rows [y0, y1) of what is drawn moved a/32 of the way to the page
+ * colour, within the clip: the title's and the hints' bands hold only
+ * them on the page colour, so this fades them */
+static void fade_band(int y0, int y1, int a)
+{
+	int cx0, cy0, cx1, cy1, x, y;
+
+	if (a <= 0)
+		return;
+	gfx_get_clip(&cx0, &cy0, &cx1, &cy1);
+	if (y0 < cy0)
+		y0 = cy0;
+	if (y1 > cy1)
+		y1 = cy1;
+	for (y = y0; y < y1; y++)
+		for (x = cx0; x < cx1; x++) {
+			uint16_t *d = gfx_hi[y] + x;
+
+			*d = mix565(*d, C_BG, (uint32_t)a);
+		}
+}
+
+/* Y: child mode keeps the switcher read-only, as it does every other
+ * removal (no Y, and no hint for it) */
+static int can_remove(void)
+{
+	return !sec_child_on();
 }
 
 void switcher_draw(void)
 {
-	static const char *const letters[] = { HINT_DPAD_H, "B", "A" };
-	static const char *const labels[] = { N_("MOVE"), N_("BACK"),
-					      N_("RESUME") };
+	/* the house order: the page's own buttons, then B, A last */
+	static const char *const letters[] = { HINT_DPAD_H, "Y", "B", "A" };
+	static const char *const labels[] = { N_("MOVE"), N_("REMOVE"),
+					      N_("BACK"), N_("RESUME") };
+	static const char *const cletters[] = { HINT_DPAD_H, "B", "A" };
+	static const char *const clabels[] = { N_("MOVE"), N_("BACK"),
+					       N_("RESUME") };
 	char name[160], ago[64];
+	int title_y = 380;
 
 	if (!is_open)
 		return;
+	/* A: the frames are on their way down and the launch takes the
+	 * screen next - its pages have no title or hints either. Back from
+	 * a game they come once the frames are in place, as a page's text
+	 * comes when its items land */
+	if (picking || arriving)
+		return;
 	/* under the caller's clip (the dirty rows): text drawn again over
-	 * itself would thicken its edges */
-	{
-		int ty = 380;
+	 * itself would thicken its edges. Under the focused frame's
+	 * moulding, not on it */
+	if (foc_ok)
+		title_y = (int)(foc_bottom * 2.0f) + 12;
+	if (title_y < 280)
+		title_y = 280;
+	if (title_y > 404)
+		title_y = 404;
+	gfx_text_fit(name, sizeof(name), 20, 560, pics[focus].name);
+	gfx_text_center(320, title_y, 20, C_INK, name);
+	fmt_ago(ago, sizeof(ago), pics[focus].pos.saved);
+	gfx_text_center(320, title_y + 30, 15, C_INK2, ago);
+	if (rm_open) {
+		const char *const *dl, *const *dn;
+		int n;
 
-		/* under the focused frame's moulding, not on it */
-		if (foc_ok)
-			ty = (int)(foc_bottom * 2.0f) + 12;
-		if (ty < 280)
-			ty = 280;
-		if (ty > 404)
-			ty = 404;
-		gfx_text_fit(name, sizeof(name), 20, 560, pics[focus].name);
-		gfx_text_center(320, ty, 20, C_INK, name);
-		fmt_ago(ago, sizeof(ago), pics[focus].pos.saved);
-		gfx_text_center(320, ty + 30, 15, C_INK2, ago);
+		dlg_draw(&rm_dlg);
+		n = dlg_hints(&rm_dlg, &dl, &dn);
+		draw_hints(dl, dn, n);
+	} else if (can_remove()) {
+		draw_hints(letters, labels, 4);
+	} else {
+		draw_hints(cletters, clabels, 3);
 	}
-	draw_hints(letters, labels, 3);
+	/* B: the title and the hints fade with the frames going (a
+	 * dialog's close fades its card), on the same accelerating curve */
+	if (closing) {
+		int a = (int)(32.0f * close_t * close_t + 0.5f);
+		int cx0, cy0, cx1, cy1, was;
+
+		fade_band(title_y, title_y + 54, a);
+		/* (at the canvas's bottom, where draw_hints() puts them) */
+		gfx_get_clip(&cx0, &cy0, &cx1, &cy1);
+		was = gfx_anchor(GFX_BOTTOM);
+		fade_band(SW_HINT_Y0, 480, a);
+		gfx_anchor(was);
+		gfx_set_clip(cx0, cy0, cx1, cy1);
+#ifdef X7_HEADLESS
+		if (getenv("X7FE_SWITCHER_TRACE"))
+			fprintf(stderr, "x7fe: switcher fade a=%d/32\n", a);
+#endif
+	}
 }
 
 /* ------------------------------------------------------------- the keys */
 
 static void focus_changed(void)
 {
+	sfx_play(SFX_MOVE);
 	if (motion_level() == MOTION_MAX)
 		focus_pos = (float)focus;
 	force_next_full = 1;
@@ -795,6 +1354,105 @@ static void focus_changed(void)
 #ifdef X7_HEADLESS
 	fprintf(stderr, "x7fe: switcher focus %s\n", pics[focus].pos.key);
 #endif
+}
+
+
+/* Y, confirmed: the focused game's position goes - its record and its
+ * picture, and a boot marker naming it (positions_clear(), the current
+ * profile's). The emulator's slot-99 state stays where it is: x7-position
+ * owns it, no Load page lists it, the next position of the game
+ * overwrites it, and a normal start of the game never loads it. */
+static void remove_focused(void)
+{
+	struct pic gone = pics[focus];
+	int i;
+
+	/* the card refused (X7DATA read-only, a damaged folder): the entry
+	 * stays - gone from the screen it would only come back next time -
+	 * and the UI's "no" says so */
+	if (positions_clear(gone.pos.folder, gone.pos.entry)) {
+		char msg[200];
+
+		sfx_play(SFX_BUMP);
+		snprintf(msg, sizeof(msg), T("Could not delete %s"), gone.name);
+		set_toast(msg);
+#ifdef X7_HEADLESS
+		fprintf(stderr, "x7fe: switcher remove failed %s\n",
+			gone.pos.key);
+#endif
+		return;
+	}
+#ifdef X7_HEADLESS
+	fprintf(stderr, "x7fe: switcher remove %s %s|%s\n", gone.pos.key,
+		gone.pos.folder, gone.pos.entry);
+#endif
+	free(gone.tex);
+	for (i = focus; i < npics - 1; i++)
+		pics[i] = pics[i + 1];
+	npics--;
+	pics[npics].tex = NULL;
+	if (!npics) {
+		/* nothing left to show: Home */
+		switcher_close();
+		return;
+	}
+	/* the next one slides into the gap; the last one gone, the focus
+	 * moves back to the one before it (the scroll eases there) */
+	gap_at = focus;
+	gap_t = sw_dur(EASE_SCROLL) > 0.0f ? 0.0f : 1.0f;
+	if (focus >= npics) {
+		focus = npics - 1;
+		if (motion_level() == MOTION_MAX)
+			focus_pos = (float)focus;
+	}
+	for (i = 0; i < npics; i++)
+		pics[i].slide = i >= gap_at && gap_t < 1.0f ? 1.0f : 0.0f;
+	force_next_full = 1;
+	ui_seq++;
+#ifdef X7_HEADLESS
+	fprintf(stderr, "x7fe: switcher focus %s\n", pics[focus].pos.key);
+#endif
+}
+
+/* Y: the house confirmation, destructive (it opens on Cancel) */
+static void ask_remove(void)
+{
+	snprintf(rm_title, sizeof(rm_title),
+		 T("Remove %s from the Game Switcher?"), pics[focus].name);
+	dlg_begin(&rm_dlg, rm_title,
+		  T("Its saved position goes. The game, its saves and its "
+		    "save states stay."), DLG_DESTRUCTIVE);
+	dlg_button(&rm_dlg, T("Cancel"));
+	dlg_button(&rm_dlg, T("Remove"));
+	dlg_default_focus(&rm_dlg);
+	rm_open = 1;
+	force_next_full = 1;
+	ui_seq++;
+#ifdef X7_HEADLESS
+	fprintf(stderr, "x7fe: switcher ask remove %s\n", pics[focus].pos.key);
+#endif
+}
+
+/* the dialog's keys; its sounds are the ones every dialog has (sfx.c's,
+ * from what the key changed) */
+static void remove_key(int key)
+{
+	switch (dlg_key(&rm_dlg, key)) {
+	case DLG_PRESS:
+		rm_open = 0;
+		if (rm_dlg.pick == 1)
+			remove_focused();
+		break;
+	case DLG_CANCEL:
+		rm_open = 0;
+		break;
+	case DLG_NONE:
+		return;
+	default:
+		break;
+	}
+	force_next_full = 1;
+	ui_seq++;
 }
 
 /* the pick is over: the game goes to launch_position(), which runs the
@@ -813,11 +1471,43 @@ static void pick_done(void)
 	fprintf(stderr, "x7fe: switcher pick %s|%s\n", pos.folder, pos.entry);
 #endif
 	switcher_close();
+	if (!launch_position(pos.folder, pos.entry))
+		return;
+	/* refused: the end-of-the-line tick the UI has for "no" */
+	sfx_play(SFX_BUMP);
 	/* a game no longer on the card (its record outlived it): say so,
 	 * Home stays */
-	if (launch_position(pos.folder, pos.entry) && !listed &&
-	    state == ST_HOME)
+	if (!listed && state == ST_HOME)
 		set_toast(T("This game is no longer on the card"));
+}
+
+/* A on a game the launch would refuse at its first checks: "no" at once -
+ * the UI's end-of-the-line sound and the reason - instead of the whole
+ * drop and slide first. The same checks as launch_position()'s, in its
+ * order; anything it refuses later still says so after the slide. 1 when
+ * refused here. */
+static int pick_refused(void)
+{
+	const struct pic *p = &pics[focus];
+	const char *why = NULL;
+
+	if (p->game >= 0)
+		pic_folder(p);
+	if (p->game < 0)
+		why = T("This game is no longer on the card");
+	else if (views_game_unsupported(p->sys, p->game))
+		why = views_game_why(p->sys, p->game);
+	else if (sec_limit_locked())
+		why = T("Play time is over for today");
+	if (!why)
+		return 0;
+	sfx_play(SFX_BUMP);
+	set_toast(why);
+#ifdef X7_HEADLESS
+	fprintf(stderr, "x7fe: switcher pick refused %s|%s\n", p->pos.folder,
+		p->pos.entry);
+#endif
+	return 1;
 }
 
 int switcher_key(int key)
@@ -833,34 +1523,63 @@ int switcher_key(int key)
 		}
 		return 0;
 	}
-	if (picking)
+	if (picking || closing || arriving)
 		return 1;
+	if (rm_open) {
+		remove_key(key);
+		return 1;
+	}
+	/* every key says itself here (sfx_play), as the pages' do: a move,
+	 * the end of the row, an opening, back */
 	switch (rtl_key_side(key)) {
 	case K_LEFT:
 		if (focus > 0) {
 			focus--;
 			focus_changed();
+		} else {
+			sfx_play(SFX_BUMP);
 		}
 		break;
 	case K_RIGHT:
 		if (focus < npics - 1) {
 			focus++;
 			focus_changed();
+		} else {
+			sfx_play(SFX_BUMP);
 		}
 		break;
 	case K_A:
+		if (pick_refused())
+			break;
+		/* the Games tab's A on a game: an opening, then the
+		 * launch's own slide and click */
+		sfx_play(SFX_OPEN);
 		pick_t = 0.0f;
 		picking = 1;
+		pick_shown = 0;
 		cart_logged = 0;
+		cart_front = 0;
+		/* the hop starts from behind the focused picture as last
+		 * drawn */
+		pick_from = foc_ok;
+		if (foc_ok)
+			opening_of(foc_corners, &pick_cx, &pick_cy, &pick_ow,
+				   &pick_oh);
 		force_next_full = 1;
 		ui_seq++;
-		if (motion_level() == MOTION_MAX) {
+		if (sw_dur(SW_PICK_S) <= 0.0f) {
 			pick_t = 1.0f;
 			pick_done();
 		}
 		break;
+	case K_Y:
+		if (can_remove()) {
+			sfx_play(SFX_OPEN);
+			ask_remove();
+		}
+		break;
 	case K_B:
-		switcher_close();
+		begin_close();
 		break;
 	default:
 		break;
@@ -870,10 +1589,23 @@ int switcher_key(int key)
 
 /* ------------------------------------------------------------ the frame */
 
+/* the FN hold's open, and what it says when there is nothing to show: the
+ * hold looks like a button that does nothing otherwise (the feature is
+ * found by a hold in a game first) */
+static void hold_open(void)
+{
+	switcher_open();
+	if (!is_open && sysconf_get_bool(SC_GAME_SWITCHER, 1))
+		set_toast(T("No saved positions yet. Hold FN in a game to save one."));
+}
+
 void switcher_tick(long long now)
 {
 	float dt;
 	int moving = 0;
+	/* the computer has X7DATA: the positions are in it, so the hold is
+	 * a game asked for - the transfer's question comes first */
+	int xfer = usbx_full();
 
 	dt = last_ms > 0 && now > last_ms ?
 	     (float)(now - last_ms) / 1000.0f : 0.0f;
@@ -885,7 +1617,7 @@ void switcher_tick(long long now)
 		 * never over the X7DATA repair question: Home's state, the
 		 * card not checked, every button the question's) */
 		if (state != ST_HOME || panel || repair_open ||
-		    !input_fn_held() || fn_block) {
+		    (usbx_open() && !xfer) || !input_fn_held() || fn_block) {
 			if (!input_fn_held()) {
 				fn_since = -1;
 				fn_alone = 0;
@@ -907,28 +1639,52 @@ void switcher_tick(long long now)
 		}
 		if (fn_alone && now - fn_since >= SW_HOLD_MS) {
 			fn_block = 1;
-			switcher_open();
-			/* nothing to show: say so once, or the hold looks
-			 * like a button that does nothing (the feature is
-			 * found by a hold in a game first) */
-			if (!is_open && sysconf_get_bool(SC_GAME_SWITCHER, 1))
-				set_toast(T("No saved positions yet. In a game, hold FN for 3 seconds."));
+			if (xfer)
+				usbx_ask_launch(hold_open);
+			else
+				hold_open();
 		}
 		return;
 	}
 	if (open_t < 1.0f) {
-		open_t += dt * motion_speed() / SW_OPEN_S;
-		if (open_t > 1.0f)
-			open_t = 1.0f;
+		advance(&open_t, SW_OPEN_S, dt);
+		moving = 1;
+	}
+	if (arriving) {
+		if (advance(&arrive_t, SW_ARRIVE_S, dt)) {
+			arriving = 0;
+#ifdef X7_HEADLESS
+			fprintf(stderr, "x7fe: switcher arrive done\n");
+#endif
+		}
+		/* the last frame too: the title and the hints come */
+		moving = 1;
+	}
+	if (closing) {
+		if (advance(&close_t, SW_OPEN_S, dt)) {
+			switcher_close();
+			return;
+		}
 		moving = 1;
 	}
 	if (picking) {
-		pick_t += dt * motion_speed() / SW_PICK_S;
-		if (pick_t >= 1.0f) {
-			pick_t = 1.0f;
+		/* the end pose is drawn once before the launch takes over
+		 * from it: its first frame starts exactly there */
+		if (pick_t >= 1.0f && pick_shown) {
 			pick_done();
 			return;
 		}
+		advance(&pick_t, SW_PICK_S, dt);
+		moving = 1;
+	}
+	/* a removed picture's gap closing */
+	if (gap_t < 1.0f) {
+		int i;
+
+		advance(&gap_t, EASE_SCROLL, dt);
+		for (i = 0; i < npics; i++)
+			pics[i].slide = i >= gap_at ?
+					1.0f - ease_fosi(gap_t) : 0.0f;
 		moving = 1;
 	}
 	if (glide_step(&focus_glide, &focus_pos, (float)focus,

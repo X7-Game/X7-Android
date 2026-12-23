@@ -43,6 +43,7 @@
 #include "nav.h"
 #include "options.h"
 #include "overlay.h"
+#include "perf.h"
 #include "pinpick.h"
 #include "r3d.h"
 #include "ripple.h"
@@ -52,6 +53,7 @@
 #include "touch.h"
 #include "sysclock.h"
 #include "ui.h"
+#include "usbxfer.h"
 #include "views.h"
 
 /* the rows the last frame presented, and a request for the next one to
@@ -72,6 +74,7 @@ static void clear_lo(int y, uint16_t bg)
 	uint16_t *row = (gfx_lo[y] + (GFX_LX0));
 	int x, n = GFX_LX1 - GFX_LX0;
 
+	PF(clear_px, 320);
 	if (bg == 0xFFFF) {
 		memset(row, 0xff, (size_t)n * sizeof(uint16_t));
 	} else {
@@ -105,11 +108,14 @@ static void fill_margins(int y0, int y1, uint16_t c)
 static void edge_bands(uint16_t bg)
 {
 	int y, foot = views_band_foot();
+	/* a list's front: its last 8 rows again and again, as its dither's
+	 * pattern has 4 frame rows. Without one the last pixel's rows go on:
+	 * a model on its way across the edge */
+	int per = foot < 480 + gfx_oy ? 7 : 1;
 	/* the rows below are the page's at the middle anchor: at another
 	 * they would run off the canvas */
 	int was = gfx_anchor(GFX_MID);
 
-	/* (the row of the same parity: a front's dither goes on) */
 	for (y = -gfx_oy; y < 0; y++)
 		memcpy(gfx_hi[y] + GFX_X0, gfx_hi[y & 1] + GFX_X0,
 		       (size_t)gfx_cw * sizeof(uint16_t));
@@ -122,7 +128,7 @@ static void edge_bands(uint16_t bg)
 				row[x] = bg;
 		} else
 			memcpy(gfx_hi[y] + GFX_X0,
-			       gfx_hi[478 + (y & 1)] + GFX_X0,
+			       gfx_hi[479 - per + (y & per)] + GFX_X0,
 			       (size_t)gfx_cw * sizeof(uint16_t));
 	}
 	gfx_anchor(was);
@@ -151,6 +157,8 @@ int full_dirty;		/* X7FE_FULLDIRTY (test builds): every frame
 				   logic and prove nothing is clipped */
 int crt_begun;		/* gfx_crt_begin() ran for this effect */
 int ram_pending;		/* /run/x7-ram.state said "pending" */
+int rom_cache_pending;		/* a Neo Geo game builds its ROM cache: about
+				   this many seconds */
 int black_done;		/* the black frame is up: launch now */
 #ifdef X7_HEADLESS
 int frame_redraws, frame_fulls;
@@ -312,16 +320,20 @@ static int cuts(const struct boxes *b, unsigned mask, int y0, int y1)
 	return 0;
 }
 
-/* each layer's change: its rows dirty, a box, or the whole frame */
-static void layer_rows(struct boxes *b, int flat, int *dy0, int *dy1)
+/* each layer's change: its rows dirty, a box, or the whole frame; 1 when
+ * any layer changed */
+static int layer_rows(struct boxes *b, int flat, int *dy0, int *dy1)
 {
-	int i, j;
+	int i, j, any = 0;
 
 	for (i = 0; i < LY_N; i++) {
 		const struct layer *l = &layers[i];
 		int y0, y1;
 
-		if (!l->changed() || all_rows(*dy0, *dy1) || !l->rows(&y0, &y1))
+		if (!l->changed())
+			continue;
+		any = 1;
+		if (all_rows(*dy0, *dy1) || !l->rows(&y0, &y1))
 			continue;
 		b->y0[i] = y0;
 		b->y1[i] = y1;
@@ -337,6 +349,7 @@ static void layer_rows(struct boxes *b, int flat, int *dy0, int *dy1)
 				b->on[j] = 0;	/* the whole frame draws them */
 		}
 	}
+	return any;
 }
 
 /* ------------------------------------------------- the remote control's dot */
@@ -408,8 +421,10 @@ static void frame_ticks(double dt)
 	/* Reduce motion: every transition runs on this clock, so a faster
 	 * clock is a shorter move (Max: over in the first frame; Mild: a
 	 * system opens and Home comes back at once too) */
-	trans_t += dt * (double)((state == ST_TO_GAME || state == ST_TO_HOME) &&
-				 !motion_opens() ? 1000.0f : motion_speed());
+	trans_t += dt * (double)((state == ST_TO_GAME || state == ST_TO_HOME ||
+				  state == ST_FOLDER_IN ||
+				  state == ST_FOLDER_OUT) && !motion_opens() ?
+				 1000.0f : motion_speed());
 	/* a view with no move of its own (a list) is gone or there at
 	 * once: its part of the move is skipped */
 	views_skip_moves();
@@ -444,7 +459,11 @@ static void frame_ticks(double dt)
 		ui_seq++;	/* the Game info page scrolls: drawn again */
 	if (dialog_animating())
 		ui_seq++;	/* a dialog opens: whole frames meanwhile */
-	if (views_tick(dt))
+	/* the computer has X7DATA: the lists (and the pictures they read) are
+	 * let go and not drawn */
+	if (usbx_full())
+		views_release();
+	else if (views_tick(dt))
 		ui_seq++;	/* a list glides, or its shelf has news */
 	frametime_tick();
 	/* the status bar's minute: a new one redraws the frame - only
@@ -522,9 +541,13 @@ static int text_visible(float t)
 	case ST_PAGE:
 		return 1;
 	case ST_TO_GAME:
-		return t >= 0.75f;
+		return t >= TO_GAME_END;
 	case ST_TO_HOME:
-		return t >= 0.65f;
+		return t >= TO_HOME_END;
+	case ST_FOLDER_IN:
+		return t >= TO_GAME_END;
+	case ST_FOLDER_OUT:
+		return t >= TO_HOME_END;
 	default:
 		return 0;
 	}
@@ -611,9 +634,23 @@ static int other_frame(float t)
 			gfx_set_clip(GFX_X0, GFX_Y0, GFX_X1, GFX_Y1);
 			gfx_fill(GFX_X0, GFX_Y0, gfx_cw, gfx_ch, COLOR_BLACK);
 			if (ram_pending)
-				gfx_text_center(320, 231, 16, C_OVL_TEXT2,
+				gfx_text_center(320, rom_cache_pending ? 215 : 231,
+					16, C_OVL_TEXT2,
 					T("Preparing memory, the game starts "
 					  "in a few seconds..."));
+			/* the Neo Geo core builds the ROM cache file of a
+			 * big game on this frame (launch.c rom_cache_game()) */
+			if (rom_cache_pending) {
+				char line[256];
+
+				snprintf(line, sizeof(line),
+					 i18n_ntr("Getting the game ready. Its "
+						  "first start takes about %d "
+						  "seconds.", rom_cache_pending),
+					 rom_cache_pending);
+				gfx_text_center(320, ram_pending ? 247 : 231, 16,
+						C_OVL_TEXT2, line);
+			}
 			fb_present(gfx_hi[0], 0, 480);
 			fb_present(gfx_hi[0], 0, 480);
 			prev_hy0 = 0;
@@ -642,11 +679,14 @@ static int build_items(struct r3d_item *items, float t, int *crt)
 	case ST_GAME:
 	case ST_TO_GAME:
 	case ST_TO_HOME:
+	case ST_FOLDER_IN:
+	case ST_FOLDER_OUT:
 		/* the chosen views' items (views.c): with the carousels, Home
 		 * -> Game has the consoles slide down (centre first, sides
 		 * 0.05 later), then the cartridges come down into their
 		 * slots; Game -> Home the reverse. The Game info page covers
-		 * the Game page: nothing is drawn under it */
+		 * the Game page: nothing is drawn under it. A folder opened
+		 * or left moves the cartridges the same way */
 		return views_build(items, 12, t);
 	case ST_LAUNCH:
 	case ST_RETURN:
@@ -713,21 +753,33 @@ static void render(struct r3d_item *items, int nit, int dy0, int dy1,
 	uint16_t bg = nav_bg();	/* a Settings page may have its own */
 	int i, y;
 
-	/* 1. clear the dirty lo rows, 2. the page's own part of the 3D
-	 * frame (a list's shelf), 3. the items over it (scissor): what moves
-	 * in a move or the launch (the carousel's consoles, the stage's
-	 * console) goes in front of a list's ledge, whose model's depth is
-	 * another camera's */
-	for (y = dy0; y < dy1; y++) {
-		clear_lo(y, bg);
-		clear_zb(y);
+	/* 1. clear the dirty lo rows (a view that paints every row it is
+	 * given, views.h's fills_lo, does so in draw_lo), 2. the page's own
+	 * part of the 3D frame (a list's shelf), 3. the items over it
+	 * (scissor): what moves in a move or the launch (the carousel's
+	 * consoles, the stage's console) goes in front of a list's ledge,
+	 * whose model's depth is another camera's. The depth of the dirty
+	 * rows is cleared by whoever draws there (draw_lo, the switcher, or
+	 * below for the items), never twice. The test build's FULLDIRTY
+	 * clears every row first, as the whole-frame reference. */
+	{
+		int pg = views_page_up();
+		int filled = !full_dirty && !switcher_is_open() &&
+			     !usbx_full() && pg >= 0 && view_of(pg)->fills_lo;
+
+		for (y = dy0; y < dy1; y++) {
+			if (!filled)
+				clear_lo(y, bg);
+			if (switcher_is_open())
+				clear_zb(y);
+		}
 	}
 	/* the Game Switcher stands over Home: its framed pictures are the
 	 * page's 3D then, and Home's (the list's shelf, the carousel) is
 	 * not drawn under it at all */
 	if (switcher_is_open())
 		switcher_draw_lo(dy0, dy1);
-	else
+	else if (!usbx_full())
 		views_draw_lo(dy0, dy1);
 	if (nit > 0)
 		for (y = dy0; y < dy1; y++)
@@ -787,7 +839,7 @@ static void render(struct r3d_item *items, int nit, int dy0, int dy1,
 	 * page colour (nothing of the page reaches it) */
 	if (ft_corner) {
 		/* the status bar's corner: at the left right to left */
-		int fx = rtl_x(FRAMETIME_X0, 640 - FRAMETIME_X0);
+		int fx = rtl_x(FRAMETIME_X0 + gfx_ox, 640 - FRAMETIME_X0);
 		/* the header is at the canvas's top on a taller screen */
 		int was = gfx_anchor(GFX_TOP);
 
@@ -796,7 +848,7 @@ static void render(struct r3d_item *items, int nit, int dy0, int dy1,
 		touch_clear_rows(FRAMETIME_Y0, FRAMETIME_Y1);
 		gfx_fill(fx, FRAMETIME_Y0, 640 - FRAMETIME_X0,
 			 FRAMETIME_Y1 - FRAMETIME_Y0, nav_bg());
-		draw_header();
+		draw_header_in(fx, fx + 640 - FRAMETIME_X0);
 		gfx_anchor(was);
 		gfx_set_clip(0, 0, 640, 480);
 	}
@@ -805,15 +857,29 @@ static void render(struct r3d_item *items, int nit, int dy0, int dy1,
 			layers[paint_order[i]].repaint();
 }
 
+/* Just the model's rectangle on a shelf at rest (views.h's rect): its lo
+ * pixels and depth, doubled into hi within the same columns; the page's
+ * text, header and spines around it are left as they are. */
+static void render_rect(int x0, int y0, int x1, int y1)
+{
+	int pg = views_page_up();
+
+	if (pg < 0 || !view_of(pg)->draw_lo_rect)
+		return;
+	view_of(pg)->draw_lo_rect(x0, y0, x1, y1);
+	gfx_double_rows_x(y0, y1, x0, x1);
+}
+
 void draw_frame(double dt)
 {
 	struct r3d_item items[12];
 	struct boxes b;
 	int nit, dy0 = 240, dy1 = 0, hy0, hy1, py0, py1, i;
 	int textvis, full, crt = 0, force_full = 0, ft_corner = 0;
+	int partial = 0, rx0 = 0, ry0 = 0, rx1 = 0, ry1 = 0, extra = 0;
 	/* a flat page, drawn whole or not at all: the Apps and Settings
 	 * pages, and the Game info page over the Game page */
-	int flat = state == ST_PAGE || ginfo_is_open();
+	int flat = state == ST_PAGE || ginfo_is_open() || usbx_full();
 	float t;
 
 	if (dt > 0.1)
@@ -843,8 +909,10 @@ void draw_frame(double dt)
 
 	label_tick();
 	/* under the Game Switcher Home has no items: it is not drawn (the
-	 * switcher's frames ask for whole frames while they move) */
-	nit = switcher_is_open() ? 0 : build_items(items, t, &crt);
+	 * switcher's frames ask for whole frames while they move); nor under
+	 * the transfer screen, which has the whole screen */
+	nit = switcher_is_open() || usbx_full() ? 0 :
+	      build_items(items, t, &crt);
 	if (crt)
 		force_full = 1;
 	item_rows(items, nit, full || force_full, &dy0, &dy1);
@@ -861,24 +929,58 @@ void draw_frame(double dt)
 	/* the frame time readout has a new number: its rows only. On the
 	 * Apps and Settings pages (drawn whole or not at all) the corner is
 	 * painted on its own further down */
-	if (frametime_take_change() && !all_rows(dy0, dy1)) {
-		if (flat || gfx_oy)	/* (on a taller screen the corner is
-					   above the page's rows) */
-			ft_corner = 1;
-		else
-			lo_add(&dy0, &dy1, FRAMETIME_Y0, FRAMETIME_Y1);
+	if (frametime_take_change()) {
+		extra = 1;
+		if (!all_rows(dy0, dy1)) {
+			if (flat || gfx_oy)	/* (on a taller screen the
+						   corner is above the page's
+						   rows) */
+				ft_corner = 1;
+			else
+				lo_add(&dy0, &dy1, FRAMETIME_Y0,
+				       FRAMETIME_Y1);
+		}
 	}
 	/* the empty Games page's animation moved: its rows only */
 	{
 		int e0, e1;
 
-		if (emptyhome_tick(&e0, &e1) && !all_rows(dy0, dy1))
-			lo_add(&dy0, &dy1, e0, e1);
+		if (emptyhome_tick(&e0, &e1)) {
+			extra = 1;
+			if (!all_rows(dy0, dy1))
+				lo_add(&dy0, &dy1, e0, e1);
+		}
 	}
 	/* the toast, the pill, the press, the battery: their rows, a box,
 	 * or the whole frame */
 	memset(&b, 0, sizeof(b));
-	layer_rows(&b, flat, &dy0, &dy1);
+	if (layer_rows(&b, flat, &dy0, &dy1))
+		extra = 1;
+	/* a model's rectangle alone on a resting shelf: the page's own
+	 * layers are clear of it, so just that rectangle is drawn */
+	if (dy0 < dy1 && !extra && !flat && !switcher_is_open() &&
+	    !usbx_full() && nit == 0 && !full && !force_full && !full_dirty &&
+	    !crt && (state == ST_HOME || state == ST_GAME) && !panel &&
+	    !repair_open && !usbx_open() &&
+	    !(letter_badge && now_ms() < badge_until)) {
+		int pg = views_page_up(), z0, z1;
+
+		for (i = 0; i < LY_N; i++)
+			if (layers[i].shown && layers[i].shown(&z0, &z1))
+				extra = 1;
+#ifdef X7_HEADLESS
+		if (gfx_drawlog_on())
+			extra = 1;
+#endif
+		if (!extra && pg >= 0 && view_of(pg)->rect &&
+		    view_of(pg)->draw_lo_rect &&
+		    view_of(pg)->rect(&rx0, &ry0, &rx1, &ry1) &&
+		    rx0 >= GFX_LX0 && rx1 <= GFX_LX1 && ry0 >= 0 &&
+		    ry1 <= 240 &&
+		    rx1 > rx0 && ry1 > ry0 &&
+		    ry0 <= dy0 && ry1 >= dy1)
+			partial = 1;
+	}
 #ifdef X7_HEADLESS
 	/* the test build says how a press is drawn: its rows, or all */
 	if (ripple_animating())
@@ -894,7 +996,9 @@ void draw_frame(double dt)
 
 	/* once the CRT effect has its copy, it overwrites every pixel from
 	 * that copy: the stage need not be drawn underneath */
-	if (!(crt && crt_begun))
+	if (partial)
+		render_rect(rx0, ry0, rx1, ry1);
+	else if (!(crt && crt_begun))
 		render(items, nit, dy0, dy1, flat, textvis, ft_corner, &b);
 	/* the CRT effect runs on the whole frame (the copy is made once,
 	 * at the effect's first frame, when hi is complete) */

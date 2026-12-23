@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /*
  * ui - the flat parts of the frame: the header with the status clock,
- * the hints, the rings, the letter badge, the panel chrome,
+ * the hints, the counters, the letter badge, the panel chrome,
  * the repair panel, the empty state, and draw_ui() which puts them
  * together.
  *
@@ -41,6 +41,7 @@
 #include "input.h"
 #include "touch.h"
 #include "ui.h"
+#include "usbxfer.h"
 #include "views.h"
 
 #define CAPACITY	"/sys/class/power_supply/battery/capacity"
@@ -247,8 +248,10 @@ static void draw_battery(int x0)
 }
 
 /* the header of every page: the tabs, the current one in the accent
- * colour, between the L and R shoulder buttons */
-void draw_header(void)
+ * colour, between the L and R shoulder buttons. In the columns hx0..hx1
+ * only: the canvas's, or the frame time's corner (frame.c), where the rest
+ * drawn over itself would get thicker edges */
+void draw_header_in(int hx0, int hx1)
 {
 	static const char *const tabs[] = { N_("Games"), N_("Apps"),
 					    N_("Settings") };
@@ -270,8 +273,7 @@ void draw_header(void)
 		gfx_set_clip(sx0, sy0, sx1, sy1);
 		return;
 	}
-	/* the canvas's width, whatever columns the page drew in */
-	gfx_set_clip(GFX_X0, cy0, GFX_X1, cy1);
+	gfx_set_clip(hx0, cy0, hx1, cy1);
 	gap = gfx_text_width(20, "  ");
 	/* the badges name the shoulder buttons: the one at the group's
 	 * left end says L either way (right to left that is the badge the
@@ -313,47 +315,11 @@ void draw_header(void)
 	gfx_set_clip(sx0, sy0, sx1, sy1);
 }
 
-/* one 10x10 ring per shown system, the current one filled; the first at
- * the start side */
-static void draw_rings(void)
+/* the canvas's width, whatever columns the page drew in */
+void draw_header(void)
 {
-	int n = games_nshown(), i, cx0, cy0, cx1, cy1, was;
-	int sx0, sy0, sx1, sy1;
-	float step = 12.0f, r = 4.5f;
-
-	/* on a taller screen they are at the canvas's bottom, with the
-	 * hints (gfx.h) */
-	gfx_get_clip(&sx0, &sy0, &sx1, &sy1);
-	was = gfx_anchor(GFX_BOTTOM);
-	/* their rows (465 +- 5, with the anti-aliased edge) outside the
-	 * clip: not one pixel of them would be drawn */
-	gfx_get_clip(&cx0, &cy0, &cx1, &cy1);
-	if (cy1 <= 458 || cy0 >= 472) {
-		gfx_anchor(was);
-		gfx_set_clip(sx0, sy0, sx1, sy1);
-		return;
-	}
-	/* 12 px apart up to 26 systems (to x 315, left of the hints, which
-	 * start near 335); more are packed into the same width, smaller (37
-	 * systems at 12 px ran into the hints) */
-	if (n > 26) {
-		step = 300.0f / (float)(n - 1);
-		r = step / 2 - 0.7f;
-	}
-	for (i = 0; i < n; i++) {
-		/* from the canvas's start edge (gfx.h) */
-		float cx = (float)rtl_px((int)(15 - gfx_ox + step * (float)i +
-					       0.5f));
-
-		if (i == sel_sys)
-			gfx_circle(cx, 465, r, C_INK);
-		else
-			gfx_ring(cx, 465, r, 1.0f, C_INK);
-	}
-	gfx_anchor(was);
-	gfx_set_clip(sx0, sy0, sx1, sy1);
+	draw_header_in(GFX_X0, GFX_X1);
 }
-
 
 /* the letter badge after an L2/R2 jump on the Game page: a 64x64 round
  * rect (#B5B6E4) centred on the screen, the letter it jumped to in the
@@ -447,6 +413,12 @@ void draw_ui(int textvis)
 	const struct gsystem *s;
 	char buf[160];
 
+	/* the computer has X7DATA: this screen has all of it, no header, no
+	 * page, nothing that reads /share */
+	if (usbx_full()) {
+		usbx_draw();
+		return;
+	}
 	draw_header();
 
 	/* the stage: only the header stays, until the CRT effect wipes the
@@ -464,6 +436,12 @@ void draw_ui(int textvis)
 	/* the Apps and Settings tabs draw their own page */
 	if (state == ST_PAGE) {
 		nav_draw_page();
+		/* the USB question and the repair panel can be up over it
+		 * (a transfer started from Settings' Transfer files row) */
+		if (usbx_open())
+			usbx_draw();
+		else if (repair_open)
+			draw_repair();
 		return;
 	}
 
@@ -481,6 +459,37 @@ void draw_ui(int textvis)
 	/* the page text; textvis says whether it is on
 	 * screen yet (it appears when the items land, vanishes at once) */
 	if (textvis) {
+		/* in a folder that sorts games: where, under the tabs, left of
+		 * the page's own text (B goes up) */
+		if ((state == ST_GAME || state == ST_FOLDER_IN ||
+		     state == ST_FOLDER_OUT) && !panel && cur_ngames > 0 &&
+		    games_dir_depth(cur_sys) > 0) {
+			const char *p = games_dir_path(cur_sys);
+			char crumb[G_KEY_MAX * 3 + 8];
+			size_t o = 0;
+			int c[4], was;
+
+			/* "Cat/Sub" as "Cat / Sub" */
+			for (; *p && o + 4 < sizeof(crumb); p++) {
+				if (*p == '/') {
+					crumb[o++] = ' ';
+					crumb[o++] = '/';
+					crumb[o++] = ' ';
+				} else {
+					crumb[o++] = *p;
+				}
+			}
+			crumb[o] = 0;
+			gfx_text_fit(buf, sizeof(buf), 15, 560 + 2 * gfx_ox,
+				     crumb);
+			/* with the header: at the canvas's top and its start
+			 * edge (gfx.h) */
+			gfx_get_clip(&c[0], &c[1], &c[2], &c[3]);
+			was = gfx_anchor(GFX_TOP);
+			rtl_text_start(10 - gfx_ox, 54, 15, C_INK2, buf);
+			gfx_anchor(was);
+			gfx_set_clip(c[0], c[1], c[2], c[3]);
+		}
 		if (state == ST_SEARCH) {
 			/* the search page draws its own text */
 		} else if (views_draw()) {
@@ -501,11 +510,15 @@ void draw_ui(int textvis)
 					 s->ngames);
 				gfx_text_center(320, scene_name_y(0) + 26, 15,
 						C_INK, buf);
+				/* where the pick is, as on the Game page */
+				snprintf(buf, sizeof(buf), "%d/%d", sel_sys + 1,
+					 games_nshown());
+				draw_hint_note(buf);
 			}
-			draw_rings();
 		} else if (cur_ngames > 0 && !panel) {
 			/* a set no core here runs: greyed, and why */
 			int un = views_game_unsupported(cur_sys, sel_game);
+			int isdir = cur_games[sel_game].dir;
 
 			gfx_text_fit(buf, sizeof(buf), 20, 600,
 				     cur_games[sel_game].name);
@@ -513,13 +526,22 @@ void draw_ui(int textvis)
 					un ? C_INK3 : C_INK, buf);
 			/* the rating, year and genre: a line of its own under
 			 * the name, only when the game has them (the name
-			 * stays where it is either way) */
-			if (un || cur_games[sel_game].port == GPORT_FILES)
+			 * stays where it is either way); a folder: how many
+			 * games are in it */
+			if (isdir) {
+				snprintf(buf, sizeof(buf),
+					 i18n_ntr("%d Games",
+						  cur_games[sel_game].nsub),
+					 cur_games[sel_game].nsub);
+				gfx_text_center(320, scene_name_y(1) + 28, 15,
+						C_INK2, buf);
+			} else if (un || cur_games[sel_game].port == GPORT_FILES) {
 				gfx_text_center(320, scene_name_y(1) + 28, 15,
 					C_INK2,
 					views_game_note(&cur_games[sel_game]));
-			else
+			} else {
 				ginfo_draw_line(cur_sys, sel_game);
+			}
 			/* at the start side: right to left the hints are
 			 * at the left, so it moves out of their way */
 			snprintf(buf, sizeof(buf), "%d/%d", sel_game + 1,
@@ -530,7 +552,7 @@ void draw_ui(int textvis)
 
 	/* the hint groups: the panels and the static pages replace them */
 	/* (the dialogs draw their own hints, over their scrim) */
-	if (panel == 1 || panel == 2 || repair_open) {
+	if (panel == 1 || panel == 2 || repair_open || usbx_open()) {
 		/* none here */
 	} else if (state == ST_SEARCH) {
 		const char *const *kl, *const *kn;
@@ -554,9 +576,17 @@ void draw_ui(int textvis)
 		/* not under the colour page or Game info: they draw their
 		 * own hints over these rows (frame.c), and the ones below
 		 * would only be painted over */
-		else if (state == ST_GAME && !color_page_open() &&
-			 !ginfo_is_open())
-			draw_hints(game_letters, game_labels, 4);
+		else if ((state == ST_GAME || state == ST_FOLDER_IN ||
+			  state == ST_FOLDER_OUT) && !color_page_open() &&
+			 !ginfo_is_open()) {
+			/* A opens a folder that sorts games, B goes up in one */
+			const char *gl[4] = { game_labels[0], game_labels[1],
+					      game_labels[2], game_labels[3] };
+
+			if (games_is_dir(cur_sys, sel_game))
+				gl[3] = N_("OPEN");
+			draw_hints(game_letters, gl, 4);
+		}
 	}
 
 	/* the panels and the empty state */
@@ -566,6 +596,8 @@ void draw_ui(int textvis)
 		draw_delete();
 	else if (repair_open)
 		draw_repair();
+	else if (usbx_open())
+		usbx_draw();	/* "Use USB to" */
 	else if (state == ST_SEARCH)
 		draw_search();
 	else if (games_nshown() == 0)
@@ -575,6 +607,7 @@ void draw_ui(int textvis)
 	 * the colour page too: frame.c draws them last */
 
 	/* the letter badge: up for 0.7 s after an L2/R2 jump */
-	if (state == ST_GAME && letter_badge && now_ms() < badge_until)
+	if ((state == ST_GAME || state == ST_FOLDER_IN ||
+	     state == ST_FOLDER_OUT) && letter_badge && now_ms() < badge_until)
 		draw_letter_badge();
 }

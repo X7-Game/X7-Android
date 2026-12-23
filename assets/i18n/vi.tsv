@@ -12,8 +12,6 @@
 "%s": the game file, its picture and %d save file or save state (%s) are removed from X7DATA. Child mode's saves stay. This cannot be undone.	"%s": tệp trò chơi, ảnh và %d tệp lưu hoặc trạng thái lưu (%s) sẽ bị xóa khỏi X7DATA. Bản lưu chế độ trẻ em vẫn giữ nguyên. Không thể hoàn tác.
 "%s": the game's folder with all its discs, its picture and %d save file or save state (%s) are removed from X7DATA. Child mode's saves stay. This cannot be undone.	"%s": thư mục trò chơi cùng tất cả đĩa, ảnh và %d tệp lưu hoặc trạng thái lưu (%s) sẽ bị xóa khỏi X7DATA. Bản lưu chế độ trẻ em vẫn giữ nguyên. Không thể hoàn tác.
 "%s": the game's folder, with all its discs and files, and its picture are removed from X7DATA. Its saves and save states stay, and so do child mode's.	"%s": thư mục trò chơi cùng tất cả đĩa, tệp và ảnh sẽ bị xóa khỏi X7DATA. Các bản lưu và trạng thái lưu vẫn giữ nguyên, kể cả của chế độ trẻ em.
-"%s": the game's own file, its CD tracks and its picture are removed from X7DATA, with %d save file or save state (%s). The rest of its folder, with its other games, stays. Child mode's saves stay. This cannot be undone.	"%s": tệp riêng của trò chơi, các bản nhạc CD và ảnh sẽ bị xóa khỏi X7DATA, cùng %d tệp lưu hoặc trạng thái lưu (%s). Phần còn lại của thư mục, gồm các trò chơi khác, vẫn giữ nguyên. Bản lưu chế độ trẻ em vẫn giữ nguyên. Không thể hoàn tác.
-"%s": the game's own file, its CD tracks and its picture are removed from X7DATA. The rest of its folder, with its other games and their pictures, stays. Its saves and save states stay, and so do child mode's.	"%s": tệp riêng của trò chơi, các bản nhạc CD và ảnh sẽ bị xóa khỏi X7DATA. Phần còn lại của thư mục, gồm các trò chơi khác và ảnh của chúng, vẫn giữ nguyên. Các bản lưu và trạng thái lưu vẫn giữ nguyên, kể cả của chế độ trẻ em.
 %d files	%d tệp
 %d Games	%d trò chơi
 %d games	%d trò chơi
@@ -140,6 +138,7 @@ Change PIN	Đổi PIN
 Change tab	Đổi thẻ
 Charge cycles	Chu kỳ sạc
 Charge Hop	Charge Hop
+Charge only	Chỉ sạc
 Charger	Bộ sạc
 Charging	Đang sạc
 Charging · about %s to full	Đang sạc · khoảng %s nữa đầy
@@ -178,10 +177,12 @@ Controller daemon	Trình nền điều khiển
 Controls	Điều khiển
 Copy each game into the folder for its system on the SD card.	Chép từng trò chơi vào thư mục của hệ máy tương ứng trên thẻ SD.
 Copy these files into %s on the card:	Chép các tệp này vào %s trên thẻ:
+Copy your files to it, then eject it on the computer when you are done.	Sao chép tệp của bạn vào đó, rồi tháo nó trên máy tính khi xong.
 Cores	Lõi
 Could not clear everything: %s freed	Không thể xóa hết mọi thứ: đã giải phóng %s
 Could not create the bug report	Không thể tạo báo cáo lỗi
 Could not delete %s	Không thể xóa %s
+Could not delete all of the Neo Geo cache	Không thể xóa hết bộ nhớ đệm của Neo Geo
 Could not delete every child mode save: %s freed	Không thể xóa hết bản lưu chế độ trẻ em: đã giải phóng %s
 Could not delete every old save state: %s freed	Không thể xóa hết trạng thái lưu cũ: đã giải phóng %s
 Could not delete every save state: %s freed	Không thể xóa hết trạng thái lưu: đã giải phóng %s
@@ -226,6 +227,7 @@ Delete its save states	Xóa các trạng thái lưu của trò chơi
 Delete its save states?	Xóa các trạng thái lưu của trò chơi?
 Delete its saves	Xóa các bản lưu của trò chơi
 Delete its saves?	Xóa các bản lưu của trò chơi?
+Delete Neo Geo cache	Xóa bộ nhớ đệm của Neo Geo
 Delete old save states	Xóa trạng thái lưu cũ
 Delete old save states?	Xóa trạng thái lưu cũ?
 Delete the game, its saves and states?	Xóa trò chơi, bản lưu và trạng thái lưu?
@@ -258,6 +260,7 @@ DONE	XONG
 Done	Xong
 Downloads	Tải xuống
 Drop	Thả
+Eject X7DATA on the computer first, or files being copied may be damaged.	Hãy tháo X7DATA trên máy tính trước, nếu không các tệp đang sao chép có thể bị hỏng.
 Empty	Trống
 Emulator: %s	Trình giả lập: %s
 Emulator: < %s >	Trình giả lập: < %s >
@@ -314,6 +317,7 @@ Games view	Chế độ xem trò chơi
 Games, saves, save states, screenshots and the emulators' own settings are not touched.	Trò chơi, bản lưu, trạng thái lưu, ảnh chụp màn hình và cài đặt riêng của trình giả lập không bị thay đổi.
 GB	GB
 Genre	Thể loại
+Getting the game ready. Its first start takes about %d seconds.	Đang chuẩn bị trò chơi. Lần chạy đầu tiên mất khoảng %d giây.
 Given back when a game needs it	Được trả lại khi trò chơi cần
 Gold	Vàng
 Graph	Biểu đồ
@@ -379,6 +383,7 @@ Native Menu	Menu gốc
 Native port	Bản chuyển gốc
 Navigation	Điều hướng
 Needs game files	Cần tệp trò chơi
+Neo Geo cache deleted: %llu MB	Đã xóa bộ nhớ đệm của Neo Geo: %llu MB
 Never	Không bao giờ
 New best!	Kỷ lục mới!
 New day	Ngày mới
@@ -433,7 +438,6 @@ OK	OK
 Ok! Fine!	Được! Thôi được!
 On	Bật
 On battery	Đang dùng pin
-Only its game file, its CD tracks and its picture are removed from X7DATA; the folder and its other games stay.	Chỉ tệp trò chơi, các bản nhạc CD và ảnh bị xóa khỏi X7DATA; thư mục và các trò chơi khác vẫn giữ nguyên.
 Only time in games and apps counts	Chỉ tính thời gian trong trò chơi và ứng dụng
 Only what is allowed	Chỉ những mục được phép
 OPEN	MỞ
@@ -462,6 +466,7 @@ Play a random game from your library	Chơi ngẫu nhiên một trò chơi trong 
 Play time	Thời gian chơi
 Play time is over for today	Hết thời gian chơi hôm nay
 Players	Người chơi
+Please wait...	Vui lòng đợi...
 Plugged in	Đã cắm sạc
 PM	CH
 Pop	Bóp
@@ -497,10 +502,12 @@ Remove?	Gỡ?
 Rename	Đổi tên
 REPAIR	SỬA
 reset	đặt lại
+Reset Game	Đặt lại trò chơi
 Reset all settings	Đặt lại tất cả cài đặt
 Reset all settings?	Đặt lại tất cả cài đặt?
 Reset cartridge colors	Đặt lại màu băng
 Reset cartridge colors?	Đặt lại màu băng?
+Restart this game?	Khởi động lại trò chơi này?
 Reset RetroArch settings	Đặt lại cài đặt RetroArch
 Reset RetroArch settings?	Đặt lại cài đặt RetroArch?
 Reset, but not everything could be saved	Đã đặt lại, nhưng không lưu được hết mọi thứ
@@ -563,6 +570,7 @@ Settings	Cài đặt
 Settings reset	Đã đặt lại cài đặt
 Setup guide	Hướng dẫn cài đặt
 Share of battery use	Tỷ lệ dùng pin
+Shelf	Kệ
 Shell	Shell
 SHIFT	SHIFT
 Shift	Shift
@@ -603,6 +611,8 @@ Step 1 of 2	Bước 1/2
 Step 2 of 2	Bước 2/2
 Still no games on the card	Vẫn không có trò chơi trên thẻ
 Stop	Dừng
+STOP	DỪNG
+Stop Transfer files?	Dừng truyền tệp?
 Storage	Bộ nhớ
 Switch	Chuyển
 Switch off after standby	Tắt máy sau chế độ chờ
@@ -617,8 +627,10 @@ TF card	Thẻ TF
 That name cannot be used	Không thể dùng tên này
 The app crashed (signal %d). Log: /share/system/logs/last-game.log	Ứng dụng bị lỗi (tín hiệu %d). Nhật ký: /share/system/logs/last-game.log
 The app stopped with error %d. Log: /share/system/logs/last-game.log	Ứng dụng dừng với lỗi %d. Nhật ký: /share/system/logs/last-game.log
+The big games' graphics and sound files: made again at their next start	Các tệp đồ họa và âm thanh của trò chơi lớn: được tạo lại khi chơi lần sau
 The card could not be read.	Không thể đọc thẻ.
 The colors picked for single games are forgotten: those games show what the Cartridge colors setting gives them.	Màu đã chọn cho từng trò chơi sẽ bị quên: các trò chơi đó sẽ hiển thị theo cài đặt Màu băng.
+The computer still has X7DATA. Eject it there first.	Máy tính vẫn đang giữ X7DATA. Hãy tháo nó ở đó trước.
 The data partition (X7DATA) is not ready.	Phân vùng dữ liệu (X7DATA) chưa sẵn sàng.
 The emulator crashed (signal %d). Log: /share/system/logs/last-game.log	Trình giả lập bị lỗi (tín hiệu %d). Nhật ký: /share/system/logs/last-game.log
 The emulator stopped with error %d. Log: /share/system/logs/last-game.log	Trình giả lập dừng với lỗi %d. Nhật ký: /share/system/logs/last-game.log
@@ -636,6 +648,7 @@ The setting itself, the emulators and the games stay.	Bản thân cài đặt, t
 The storage page could not be drawn.	Không thể hiển thị trang Bộ nhớ.
 The two PINs did not match	Hai PIN không khớp
 There are no games in your library yet.	Chưa có trò chơi nào trong thư viện của bạn.
+There is no Neo Geo cache to delete	Không có bộ nhớ đệm Neo Geo để xóa
 Third party licenses	Giấy phép bên thứ ba
 This app may not open that folder	Ứng dụng này không được mở thư mục đó
 This arcade game needs another emulator; see last-game.log.	Trò chơi arcade này cần trình giả lập khác; xem last-game.log.
@@ -654,6 +667,10 @@ To leave child mode, press SELECT on the Games page and enter your PIN.	Để th
 TOGGLE	BẬT/TẮT
 Too many games to list in %s	Quá nhiều trò chơi để liệt kê trong %s
 Too short (at least %d)	Quá ngắn (ít nhất %d)
+Transfer files	Truyền tệp
+Transfer files could not be stopped	Không thể dừng truyền tệp
+Transfer files could not start	Không thể bắt đầu truyền tệp
+Transfer files will be turned off if you open a game or an app.	Truyền tệp sẽ tắt nếu bạn mở trò chơi hoặc ứng dụng.
 Transparent black	Đen trong suốt
 Transparent blue	Xanh dương trong suốt
 Transparent green	Xanh lá trong suốt
@@ -676,7 +693,9 @@ unknown	không rõ
 Unplugged	Đã rút sạc
 Up time	Thời gian hoạt động
 USB debug shell	Shell gỡ lỗi USB
+USB debugging	Gỡ lỗi USB
 Use standby	Dùng chế độ chờ
+Use USB to	Dùng USB để
 Video	Video
 VIEW	XEM
 View power management	Xem quản lý nguồn
@@ -691,8 +710,11 @@ X7 Game version	Phiên bản X7 Game
 X7 Game's own files: the settings, the emulators' configurations, logs and caches in X7DATA/system, and the space the card's file system keeps for itself. To free space here, use Clear the cache in the Storage page's options (X).	Các tệp riêng của X7 Game: cài đặt, cấu hình trình giả lập, nhật ký và bộ nhớ đệm trong X7DATA/system, cùng dung lượng mà hệ thống tệp của thẻ giữ lại cho chính nó. Để giải phóng dung lượng ở đây, dùng Xóa bộ nhớ đệm trong tùy chọn (X) của trang Bộ nhớ.
 X7DATA (SD card)	X7DATA (thẻ SD)
 X7DATA (your games and saves) was not closed cleanly last time, for example because the battery ran out or the console hung. It may be damaged, and games may then fail to save.	X7DATA (trò chơi và bản lưu của bạn) đã không được đóng đúng cách lần trước, ví dụ do hết pin hoặc máy bị treo. Phân vùng này có thể bị hỏng, và khi đó trò chơi có thể không lưu được.
+X7DATA could not be mounted again	Không thể gắn lại X7DATA
 X7DATA free	X7DATA còn trống
 X7DATA is almost full: games may not save.	X7DATA gần đầy: trò chơi có thể không lưu được.
+X7DATA is in use: Transfer files could not start	X7DATA đang được dùng: không thể bắt đầu truyền tệp
+X7DATA is on the computer as a USB drive.	X7DATA trên máy tính như ổ USB.
 X7DATA is read-only: games will not save. Check the card on a PC.	X7DATA ở chế độ chỉ đọc: trò chơi sẽ không lưu được. Hãy kiểm tra thẻ trên máy tính.
 X7DATA still has problems: check the card on a PC.	X7DATA vẫn có vấn đề: hãy kiểm tra thẻ trên máy tính.
 X7DATA total	Tổng dung lượng X7DATA
@@ -747,11 +769,141 @@ Your games	Trò chơi của bạn
 App Info	Thông tin ứng dụng
 Game Switcher	Trình chuyển trò chơi
 Resume after power off	Tiếp tục sau khi tắt nguồn
-Hold FN on Home; hold FN 3 s in a game to save and switch	Giữ FN ở Trang chủ; giữ FN 3 s trong trò chơi để lưu và chuyển
 POWER in a game saves your place; the next start goes back to it	POWER trong trò chơi lưu vị trí của bạn; lần khởi động tiếp theo quay lại đó
 RESUME	TIẾP TỤC
 This game is no longer on the card	Trò chơi này không còn trên thẻ nữa
 %d days ago	%d ngày trước
 %d minutes ago	%d phút trước
 %d hours ago	%d giờ trước
-No saved positions yet. In a game, hold FN for 3 seconds.	Chưa có vị trí đã lưu. Trong trò chơi, giữ FN 3 s.
+Hold FN for	Giữ FN trong
+Hold FN on Home; hold FN in a game to save and switch	Giữ FN ở Trang chủ; giữ FN trong trò chơi để lưu và chuyển
+No saved positions yet. Hold FN in a game to save one.	Chưa có vị trí đã lưu. Trong trò chơi, giữ FN để lưu một vị trí.
+Could not go back into the game	Không thể quay lại trò chơi
+Remove %s from the Game Switcher?	Xóa %s khỏi trình chuyển trò chơi?
+Its saved position goes. The game, its saves and its save states stay.	Vị trí đã lưu sẽ bị xóa. Trò chơi, bản lưu và trạng thái lưu vẫn được giữ lại.
+0.5 s	0,5 s
+1 s	1 s
+1.5 s	1,5 s
+2 s	2 s
+2.5 s	2,5 s
+3 s	3 s
+3.5 s	3,5 s
+4 s	4 s
+4.5 s	4,5 s
+5 s	5 s
+Sound output	Đầu ra âm thanh
+Mono	Mono
+Stereo	Stereo
+%s (all games)	%s (tất cả trò chơi)
+# BIOS Checklist: new keys (draft, needs native review).
+A wrong file	Tệp sai
+All good	Tất cả tốt
+BIOS Checklist	Danh sách kiểm tra BIOS
+BIOS files	Tệp BIOS
+BIOS files, checked by MD5	Tệp BIOS, kiểm tra bằng MD5
+blueMSX copies these files itself	blueMSX tự sao chép các tệp này
+Checking X7DATA…	Đang kiểm tra X7DATA…
+Checking...	Đang kiểm tra...
+Found, not checked	Đã tìm thấy, chưa kiểm tra
+Missing	Thiếu
+No BIOS files to check	Không có tệp BIOS để kiểm tra
+OK: %s	OK: %s
+Okay • %d optional BIOS missing	OK • thiếu %d BIOS tùy chọn
+One of these is enough	Chỉ cần một trong các tệp này
+Optional	Tùy chọn
+Other systems	Hệ khác
+Required	Bắt buộc
+Something missing	Có tệp bị thiếu
+Wrong file or bad copy	Tệp sai hoặc bản sao hỏng
+Your systems	Hệ của bạn
+# BIOS checklist: option-only notes and region groups.
+Needed for %s games	Cần cho game %s
+Not covered: %s	Không bao phủ: %s
+PCSX4All uses these BIOS names automatically	PCSX4All tự dùng các tên BIOS này
+Used if the emulator's BIOS option is set to System Card 1	Chỉ dùng nếu tùy chọn BIOS của giả lập là System Card 1
+Used if the emulator's BIOS option is set to System Card 2	Chỉ dùng nếu tùy chọn BIOS của giả lập là System Card 2
+Used if the emulator's BIOS option is set to System Card 2 US	Chỉ dùng nếu tùy chọn BIOS của giả lập là System Card 2 US
+Used if the emulator's BIOS option is set to System Card 3 US	Chỉ dùng nếu tùy chọn BIOS của giả lập là System Card 3 US
+Used if the emulator's BIOS option is set to Games Express	Chỉ dùng nếu tùy chọn BIOS của giả lập là Games Express
+Used if the emulator's BIOS option is set to c52.bin	Chỉ dùng nếu tùy chọn BIOS của giả lập là c52.bin
+Used if the emulator's BIOS option is set to g7400.bin	Chỉ dùng nếu tùy chọn BIOS của giả lập là g7400.bin
+Used if the emulator's BIOS option is set to jopac.bin	Chỉ dùng nếu tùy chọn BIOS của giả lập là jopac.bin
+Put it next to the games	Đặt cạnh các game
+Provided by X7 Game	Do X7 Game cung cấp
+USA	Mỹ
+Europe	Châu Âu
+Japan	Nhật Bản
+# File Manager: drafts, machine-translated; need native review.
+%s is a folder there already	%s đã tồn tại dưới dạng thư mục
+%s is there already	%s đã tồn tại
+A computer is using the card. Eject it there first.	Máy tính đang dùng thẻ. Hãy tháo thẻ trên máy tính trước.
+A folder and a file cannot replace each other	Thư mục và tệp không thể thay thế nhau
+A folder cannot go into itself	Không thể đưa thư mục vào chính nó
+A folder goes with everything in it.	Thư mục sẽ bị xóa cùng mọi thứ trong đó.
+ACTIONS	THAO TÁC
+Actions	Thao tác
+Already there	Đã có
+Another drive: left alone	Ổ khác: giữ nguyên
+Both are the same file	Hai tệp là một
+Both panels show the same folder.	Hai khung đang hiển thị cùng một thư mục.
+Cancelled	Đã hủy
+Copy to the other panel	Sao chép sang khung kia
+Move to the other panel	Di chuyển sang khung kia
+Copying	Đang sao chép
+Delete the marked items (%d)?	Xóa các mục đã đánh dấu (%d)?
+Deleting	Đang xóa
+Details	Chi tiết
+Disk info	Thông tin ổ đĩa
+Done, but not everything	Xong, nhưng chưa hết
+Done: other drives were left alone	Xong: các ổ khác được giữ nguyên
+Error	Lỗi
+File Manager	Quản lý tệp
+Files	Tệp
+Folders	Thư mục
+MARK	ĐÁNH DẤU
+Mark all	Đánh dấu tất cả
+Mark none	Bỏ đánh dấu
+Marked: %d	Đã đánh dấu: %d
+MENU	MENU
+Menu	Menu
+Merge	Gộp
+Modified	Sửa đổi
+Moving	Đang di chuyển
+New folder	Thư mục mới
+Not a file, folder or link	Không phải tệp, thư mục hay liên kết
+Not found	Không tìm thấy
+Not permitted	Không được phép
+Nothing to do	Không có gì để làm
+On disk	Trên ổ đĩa
+Only the first %d are shown	Chỉ hiển thị %d mục đầu
+Open the system's folders instead? This needs the PIN.	Mở các thư mục hệ thống thay thế? Cần có PIN.
+Other drives were not counted.	Các ổ khác không được tính.
+Overwrite	Ghi đè
+Overwrite all	Ghi đè tất cả
+Owner	Chủ sở hữu
+Quit	Thoát
+Read or write error	Lỗi đọc hoặc ghi
+Read-only	Chỉ đọc
+Set a PIN in Settings to open X7 Game's own files.	Hãy đặt PIN trong Cài đặt để mở các tệp riêng của X7 Game.
+Skip	Bỏ qua
+Skip all	Bỏ qua tất cả
+System files	Tệp hệ thống
+The file is empty	Tệp trống
+The folders are nested too deep	Các thư mục lồng nhau quá sâu
+The game card is not mounted.	Thẻ trò chơi chưa được gắn.
+The name is too long	Tên quá dài
+There is no space left	Hết dung lượng
+This file is too big to view	Tệp này quá lớn để xem
+This is not a text file	Đây không phải tệp văn bản
+This name cannot be used	Không thể dùng tên này
+Total	Tổng
+Used	Đã dùng
+View	Xem
+This is the console's live system, not stored files. It cannot be changed, copied or measured here.	Đây là hệ thống đang chạy của máy, không phải tệp đã lưu. Không thể thay đổi, sao chép hay đo kích thước ở đây.
+These files start the console. If you change them, it might not start any more. Go on?	Các tệp này khởi động máy. Nếu bạn thay đổi chúng, máy có thể không khởi động được nữa. Tiếp tục?
+The security settings cannot be saved, so the PIN is not asked here.	Không lưu được cài đặt bảo mật, nên ở đây không hỏi mã PIN.
+This folder is read-only	Thư mục này chỉ để đọc
+Ask	Hỏi
+When connected to a computer	Khi kết nối với máy tính
+Connect the USB cable to a computer.	Kết nối cáp USB với máy tính.
+X7DATA will appear there as a USB drive.	X7DATA sẽ xuất hiện ở đó dưới dạng ổ USB.

@@ -129,15 +129,15 @@ int  shelf_build(struct shelf *sh, const struct x7_mesh *const *meshes,
  * the shelf. */
 void shelf_draw(struct shelf *sh, float mix, struct r3d_item *items,
 		int nitems);
+/* A ledge across its column (no end, no legend) only so deep: its front
+ * front units (U: a twelfth of the model's width) before the model, its
+ * back back units behind it (shelf_setup()'s: 2.2 and 3); panel_top goes
+ * with the front. Before shelf_build(). */
+void shelf_depth(struct shelf *sh, float front, float back);
 /* an r3d_item for a mesh of this scene */
 void shelf_item(const struct shelf *sh, struct r3d_item *it,
 		const struct x7_mesh *mesh);
-/* The scene into gfx_lo alone, for a page whose frame doubles the rows
- * itself: the shelf's columns (x0..x0+w) from y0 down, their depth
- * cleared, the items over them. The rest of each row is left as it is,
- * nothing is doubled and no legend is laid. */
-void shelf_draw_lo(struct shelf *sh, struct r3d_item *items, int nitems);
-/* The same, the shelf moved dx, dy frame px off its place, frame rows
+/* The scene into gfx_lo, the shelf moved dx, dy frame px off its place, frame rows
  * y0..y1 only: the page where the moved shelf does not reach (its column
  * and where it moved to), a ledge with an end cut by the page cut_dy rows
  * below where it always is (a page moving takes the cut along; a ledge
@@ -148,6 +148,11 @@ void shelf_draw_lo(struct shelf *sh, struct r3d_item *items, int nitems);
 void shelf_draw_lo_at(struct shelf *sh, struct r3d_item *items, int nitems,
 		      int dx, int dy, int cut_dy, int y0, int y1, int iy0,
 		      int iy1, float mix);
+/* The same within the lo columns x0..x1 only (a model's dirty
+ * rectangle: the rest of the rows is left as it is) */
+void shelf_draw_lo_rect(struct shelf *sh, struct r3d_item *items, int nitems,
+			int dx, int dy, int cut_dy, int y0, int y1, int iy0,
+			int iy1, float mix, int x0, int x1);
 /* shelf_setup() with no legend, the model as wide as fill of the scene
  * unless it is so tall that the front's top (panel_top, screen rows)
  * would come below panel_max: then smaller, so the text on the front
@@ -178,6 +183,9 @@ struct shelf_mesh {
 	struct x7_mesh m;	/* the copy; m.v and m.t are the ones below */
 	struct x7_vert *v;
 	struct x7_tri *t;
+	struct r3d_pre pose;	/* the pose as a transform of the source's
+				   points (what else is drawn with the model
+				   goes through it too) */
 };
 /* 0 ok; -1 no usable mesh or no memory (pm is then empty) */
 int  shelf_pose(struct shelf_mesh *pm, const struct x7_mesh *src, float lean,

@@ -645,38 +645,6 @@ static const char *perm_icon_name(int icon)
 }
 #endif
 
-/* a paragraph as centred wl_text rows, as secpage.c's wl_para() */
-static void para(struct wlist *l, const char *s)
-{
-	char line[sizeof(((struct wrow *)0)->title)];
-
-	while (*s) {
-		const char *next = s;
-		int maxw = 560;
-		size_t len = gfx_text_line(16, maxw, s, &next);
-
-		while (len >= sizeof(line) && maxw > 160) {
-			maxw -= 40;
-			len = gfx_text_line(16, maxw, s, &next);
-		}
-		if (len >= sizeof(line)) {
-			len = sizeof(line) - 1;
-			while (len > 0 &&
-			       ((unsigned char)s[len] & 0xC0) == 0x80)
-				len--;
-			next = s + len;
-		}
-		if (!len)
-			break;
-		memcpy(line, s, len);
-		line[len] = 0;
-		wl_text(l, line);
-		s = next > s ? next : s + len;
-		while (*s == ' ')
-			s++;
-	}
-}
-
 int appperm_load(const char *id, struct appperm *g, struct ua_perms *asked)
 {
 	struct ua_conf c;
@@ -821,12 +789,14 @@ void appperm_rows(struct wlist *l, const char *id, int editable, int style)
 			      perm_icon_name(r->icon));
 #endif
 		if (editable) {
-			para(l, T("It can read, change or delete every file: "
-				  "your games, saves, music, photos."));
-			para(l, T("It can change your PIN, your settings and "
-				  "the console's own software."));
-			para(l, T("Only give this to an app you trust "
-				  "completely. It is not checked by X7 Game."));
+			wl_para(l, T("It can read, change or delete every "
+				     "file: your games, saves, music, "
+				     "photos."));
+			wl_para(l, T("It can change your PIN, your settings "
+				     "and the console's own software."));
+			wl_para(l, T("Only give this to an app you trust "
+				     "completely. It is not checked by X7 "
+				     "Game."));
 		}
 	}
 	if (asked.asked[AP_NETWORK])

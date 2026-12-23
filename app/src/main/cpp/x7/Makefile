@@ -22,16 +22,17 @@ SOURCES = main.c ui.c frame.c scenes.c search.c options.c launch.c \
 	slide.c wlist.c nav.c setpages.c about.c aboutcards.c legal.c radio.c widgetdemo.c \
 	theme.c motion.c sysclock.c display.c frametime.c themecards.c \
 	dispage.c syspage.c clockpick.c reset.c bootfile.c toast.c custpage.c \
-	stars.c ginfo.c layer.c overlay.c battery.c apps.c appicon.c appperm.c ease.c ripple.c \
+	stars.c ginfo.c layer.c overlay.c battery.c apps.c appicon.c appperm.c ease.c spin.c ripple.c \
 	lift.c i18n.c cjkfont.c storscan.c shelf.c storage.c usage.c thumb.c egg.c sfx.c \
-	devopts.c bugrep.c emptyhome.c \
+	devopts.c audiomono.c bugrep.c emptyhome.c \
 	batlog.c batpage.c standby.c handheld.c \
 	appspage.c appstore.c \
 	hints.c hooks.c textshape.c mirror.c \
-	security.c pinpick.c secpage.c \
-	views.c listview.c listkit.c viewcards.c sndpage.c \
+	security.c pinwheel.c pinpick.c secpage.c \
+	views.c listview.c shelfview.c listkit.c viewcards.c sndpage.c \
 	memstat.c mempage.c labelfit.c \
-	ports.c dialog.c positions.c switcher.c frame3d.c \
+	ports.c dialog.c positions.c switcher.c frame3d.c foldermodel.c \
+	biosmd5.c bioscheck.c biospage.c usbxfer.c \
 	touch.c
 OBJS = $(SOURCES:.c=.o)
 # every header of the folder, and the generated one: what the test build
@@ -62,7 +63,7 @@ clean: clean-thumb
 X7UI_LIB_SOURCES = gfx.c fb.c input.c icons.c cjkfont.c i18n.c theme.c \
 	kbd.c wlist.c toast.c ease.c ripple.c lift.c layer.c themecards.c \
 	overlay.c motion.c sysconf.c cfgwrite.c bootfile.c hints.c textshape.c \
-	mirror.c dialog.c touch.c x7ui_core.c
+	mirror.c dialog.c touch.c pinwheel.c x7ui_core.c
 X7UI_LIB_OBJS = $(X7UI_LIB_SOURCES:.c=.o)
 # the binutils of the compiler (mipsel-linux-gnu-gcc: mipsel-linux-gnu-ar),
 # unless they are given (Buildroot gives them)
@@ -79,7 +80,7 @@ I18N_DIR ?= ../../../../assets/i18n
 I18N_GEN ?= ../../../../tools/i18n/gen.py
 I18N_TSV = $(wildcard $(I18N_DIR)/*.tsv)
 
-all: $(PROGRAM) x7ui
+all: $(PROGRAM) x7ui x7-files
 
 # -pthread: the sounds are played by a thread of their own (sfx.c)
 $(PROGRAM): $(OBJS)
@@ -97,6 +98,12 @@ libx7ui.a: $(X7UI_LIB_OBJS)
 
 x7ui: x7ui_main.o libx7ui.a
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ x7ui_main.o libx7ui.a -lm
+
+# x7-files, the File Manager (docs/APPS.md): drawn with libx7ui.a, asks the
+# PIN with the frontend's security.c, changes files with fileops.c (system
+# calls only). Never available in child mode.
+x7-files: x7files.o fileops.o security.o libx7ui.a
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ x7files.o fileops.o security.o libx7ui.a -lm
 
 # header dependencies: every object's, written by the compiler as it
 # compiles (-MMD -MP, the %.d beside each .o) and read back here. A
@@ -148,10 +155,19 @@ host: $(SOURCES) $(HEADERS)
 x7ui-host: x7ui_main.c $(X7UI_LIB_SOURCES) $(HEADERS)
 	$(HOSTCC) $(HOSTFLAGS) -o x7ui-host x7ui_main.c $(X7UI_LIB_SOURCES) -lm
 
-install: $(PROGRAM) x7ui
+# the File Manager's, the same way (X7FILES_* and X7FE_* drive it)
+x7files-host: x7files.c fileops.c security.c $(X7UI_LIB_SOURCES) $(HEADERS)
+	$(HOSTCC) $(HOSTFLAGS) -o x7files-host x7files.c fileops.c security.c \
+		$(X7UI_LIB_SOURCES) -lm
+
+install: $(PROGRAM) x7ui install-files
 	install -D -m 0755 x7-frontend $(DESTDIR)$(PREFIX)/bin/x7-frontend
 	install -D -m 0755 x7ui $(DESTDIR)$(PREFIX)/bin/x7ui
 	install -D -m 0644 x7ui.sh $(DESTDIR)$(PREFIX)/share/x7game/x7ui.sh
+
+# the File Manager: x7-launch --app files runs /usr/bin/x7-files
+install-files: x7-files
+	install -D -m 0755 x7-files $(DESTDIR)$(PREFIX)/bin/x7-files
 
 # what compiled apps build against (the SDK's sysroot), and the licences
 # an app that links libx7ui.a must ship with it: the GPL (the Buildroot
@@ -173,5 +189,6 @@ clean:
 	rm -f x7ui x7ui-host x7ui_main.o x7ui_core.o x7ui_lib.o \
 		x7ui_main.d x7ui_core.d \
 		x7ui_lib.syms libx7ui.a
+	rm -f x7-files x7files-host x7files.o x7files.d fileops.o fileops.d
 
-.PHONY: all host x7ui-host install install-sdk clean
+.PHONY: all host x7ui-host x7files-host install install-files install-sdk clean

@@ -34,9 +34,11 @@
 #include "lift.h"
 #include "main.h"
 #include "mirror.h"
+#include "motion.h"
 #include "nav.h"
 #include "options.h"
 #include "overlay.h"
+#include "perf.h"
 #include "pinpick.h"
 #include "ripple.h"
 #include "scenes.h"
@@ -47,6 +49,7 @@
 #include "switcher.h"
 #include "sysconf.h"
 #include "ui.h"
+#include "usbxfer.h"
 #include "views.h"
 #ifdef X7_ANDROID
 #include "emu_android.h"
@@ -63,6 +66,10 @@ volatile sig_atomic_t quit_sig;
 static int sec_boot_warn;	/* sec_init() could not read the file whole */
 static int sec_ready;		/* sec_init() has run */
 static int child_back;		/* the page child mode's panel came from */
+/* the folder a folder move (ST_FOLDER_IN/OUT) opens, or 0: opens the
+ * pick, 1: goes up; and whether the list was switched yet (at the
+ * move's half way) */
+static int fold_what, fold_sel, fold_switched;
 
 static void on_term(int sig)
 {
@@ -186,6 +193,35 @@ int clock_reset;		/* a game or a repair took time: the
 const struct ggame *cur_games;
 int cur_ngames;
 
+#ifdef X7_HEADLESS
+/* the test build says what the Game page lists: its folder and entries (a
+ * folder's name ends in a slash) */
+void view_dump(const char *why)
+{
+	const struct gsystem *s = games_get(cur_sys);
+	int k;
+
+	fprintf(stderr, "x7fe: view %s %s \"%s\" sel=%d n=%d:", why,
+		s ? s->folder : "-", games_dir_path(cur_sys), sel_game,
+		cur_ngames);
+	for (k = 0; k < cur_ngames && cur_games; k++)
+		fprintf(stderr, " [%s%s]", cur_games[k].name,
+			cur_games[k].dir ? "/" : "");
+	fprintf(stderr, "\n");
+}
+#endif
+
+/* the line that says the games are being read, alone on the whole canvas:
+ * a wider or a taller screen's edges too (gfx.h) */
+static void loading_frame(void)
+{
+	gfx_set_clip(GFX_X0, GFX_Y0, GFX_X1, GFX_Y1);
+	gfx_fill(GFX_X0, GFX_Y0, gfx_cw, gfx_ch, C_BG);
+	gfx_text_center(320, 232, 16, C_INK2, T("Loading games..."));
+	gfx_set_clip(0, 0, 640, 480);
+	fb_present(gfx_hi[0], 0, 480);
+}
+
 void open_system(int i)
 {
 	const struct gsystem *s = games_get(i);
@@ -198,10 +234,7 @@ void open_system(int i)
 	 * leaving Home looking stuck. The transition starts only once the
 	 * list is there (below) */
 	if (!games_loaded(i)) {
-		gfx_set_clip(0, 0, 640, 480);
-		gfx_fill(0, 0, 640, 480, C_BG);
-		gfx_text_center(320, 232, 16, C_INK2, T("Loading games..."));
-		fb_present(gfx_hi[0], 0, 480);
+		loading_frame();
 		/* every row changed behind draw_frame()'s back */
 		prev_hy0 = 0;
 		prev_hy1 = 480;
@@ -212,6 +245,9 @@ void open_system(int i)
 		script_snapshot("loading-game");
 #endif
 	}
+	/* a system opens at its top level (folders that sort games are
+	 * opened from there) */
+	games_dir_top(i);
 	cur_games = games_list(i, &cur_ngames);
 	/* the card may have been changed while the game ran: try the
 	 * labels of the missing files again */
@@ -222,28 +258,123 @@ void open_system(int i)
 	 * same system is opened */
 	if (remember_sys[0] && s && !strcmp(s->folder, remember_sys) &&
 	    remember_game[0]) {
-		for (k = 0; k < cur_ngames; k++) {
-			const char *base = strrchr(cur_games[k].file, '/');
-
-			base = base ? base + 1 : cur_games[k].file;
-			if (!strcmp(base, remember_game)) {
+		if (remember_key[0]) {
+			/* a game in a folder: that folder is opened */
+			k = games_find(i, remember_key);
+			if (k >= 0) {
+				cur_games = games_list(i, &cur_ngames);
 				sel_game = k;
-				break;
+			}
+		} else {
+			for (k = 0; k < cur_ngames; k++) {
+				const char *base = strrchr(cur_games[k].file,
+							   '/');
+
+				base = base ? base + 1 : cur_games[k].file;
+				if (!cur_games[k].dir &&
+				    !strcmp(base, remember_game)) {
+					sel_game = k;
+					break;
+				}
 			}
 		}
 		gscroll = gscroll_target = (float)sel_game;
 	}
-	remember_sys[0] = remember_game[0] = 0;	/* used once */
+	remember_sys[0] = remember_game[0] = remember_key[0] = 0;	/* used once */
 	letter_badge = 0;
+#ifdef X7_HEADLESS
+	view_dump("open");
+#endif
 	state = ST_TO_GAME;
 	trans_t = 0;
 	float_a = 0;
 }
 
+/* the Game page's list is another folder's now (one was opened or left:
+ * games.c's view): the page reads it again and starts on place <sel> */
+void list_folder_changed(int sel)
+{
+	cur_games = games_list(cur_sys, &cur_ngames);
+	if (sel >= cur_ngames)
+		sel = cur_ngames - 1;
+	if (sel < 0)
+		sel = 0;
+	sel_game = sel;
+	gscroll = gscroll_target = (float)sel_game;
+	letter_badge = 0;
+	games_label_forget(cur_sys);
+	/* a list view's shelf stands for the old list's pick (a cartridge or
+	 * a folder) */
+	views_release();
+	ui_seq++;
+	force_next_full = 1;
+#ifdef X7_HEADLESS
+	view_dump("folder");
+#endif
+}
+
+/* the folder move's half way: the list becomes the folder's (or its
+ * parent's), and the page draws it from there */
+static void fold_apply(void)
+{
+	if (fold_switched)
+		return;
+	fold_switched = 1;
+	if (fold_what == 1) {
+		if (!games_dir_open(cur_sys, fold_sel))
+			list_folder_changed(0);
+	} else if (fold_what == 2) {
+		int up = games_dir_up(cur_sys);
+
+		if (up >= 0)
+			list_folder_changed(up);
+	}
+}
+
+/* start a folder move between the Game page's lists */
+static void fold_start(int what, int sel)
+{
+	fold_what = what;
+	fold_sel = sel;
+	fold_switched = 0;
+	state = what == 1 ? ST_FOLDER_IN : ST_FOLDER_OUT;
+	trans_t = 0;
+	float_a = 0;
+	letter_badge = 0;
+#ifdef X7_HEADLESS
+	fprintf(stderr, "x7fe: t=%lld ms: folder move %s\n", now_ms(),
+		what == 1 ? "in" : "out");
+#endif
+}
+
+void list_resync(void)
+{
+	int n = 0;
+	const struct ggame *l;
+
+	if (!cur_games || !games_get(cur_sys))
+		return;
+	l = games_list(cur_sys, &n);
+	if (l == cur_games && n == cur_ngames)
+		return;
+	cur_games = l;
+	cur_ngames = n;
+	if (sel_game >= n)
+		sel_game = n - 1;
+	if (sel_game < 0)
+		sel_game = 0;
+	gscroll = gscroll_target = (float)sel_game;
+	letter_badge = 0;
+	views_release();
+	ui_seq++;
+#ifdef X7_HEADLESS
+	view_dump("resync");
+#endif
+}
+
 #ifdef X7_ANDROID
 static void games_reread(void);
 #endif
-
 /* read X7DATA: the systems and their game counts, the frontend's own
  * choices, the last selection, and whether saves would fail (only
  * after the repair question, if any) */
@@ -258,6 +389,7 @@ static void load_games(void)
 	/* the settings first: the Hide switches (Customization) decide
 	 * what the systems count */
 	sysconf_init();
+	usbx_settings_loaded();
 	games_init();
 	settings_init();
 	nav_init();
@@ -318,6 +450,10 @@ static void tick_state(void)
 {
 	/* a settings change still waiting (a burst) */
 	sysconf_tick(now_ms());
+	/* the OTG cable, once a second; the computer's hold on X7DATA while
+	 * there is one (it waits for x7-usb-transfer, so it stands here, after
+	 * the frame, and not in the middle of one) */
+	usbx_tick();
 	/* the security file could not be read whole (FP-1): said once
 	 * something other than the lock is up to say it on */
 	if (sec_boot_warn && state != ST_LOCK) {
@@ -355,7 +491,26 @@ static void tick_state(void)
 	} else if (state == ST_TO_HOME && trans_t >= 0.65) {
 		state = ST_HOME;
 		trans_t = 0;
+	} else if (state == ST_FOLDER_IN || state == ST_FOLDER_OUT) {
+		double mid = state == ST_FOLDER_IN ? TO_GAME_IN : TO_HOME_IN;
+		double end = state == ST_FOLDER_IN ? TO_GAME_END : TO_HOME_END;
+
+		if (trans_t >= mid)
+			fold_apply();
+		if (trans_t >= end) {
+			state = ST_GAME;
+			trans_t = 0;
+			force_next_full = 1;
+			fold_what = 0;
+			fold_switched = 0;
+		}
 	} else if (state == ST_RETURN && trans_t >= return_end()) {
+#ifdef X7_HEADLESS
+		/* where it ended: with the Game page back (its own R_CAR after
+		 * car=), or where that would start (back to the switcher) */
+		fprintf(stderr, "x7fe: return ends t=%.3f car=%.3f\n", trans_t,
+			(double)return_car_at());
+#endif
 		state = ST_GAME;
 		trans_t = 0;
 		force_next_full = 1;	/* the stage frames dirtied every
@@ -365,6 +520,7 @@ static void tick_state(void)
 			set_toast(launch_msg);
 			launch_msg[0] = 0;
 		}
+		launch_after_return();
 	}
 	/* the boot marker POWER left: back into its game, once the start-up
 	 * lock is passed (launch.c does nothing before) */
@@ -421,6 +577,50 @@ void android_resumed(void)
 }
 #endif
 
+#ifndef X7_ANDROID
+/* X7DATA is back from a computer (usbxfer.c): what the frontend knew of it
+ * is old - the lists, the box art, the settings, the last game - and is read
+ * again, the selected system kept where it still is. dirty: the computer did
+ * not close it cleanly, so it is not read before the repair question
+ * (handle_key() reads it once that is answered), as at the start. Without a
+ * card to read (it could not be mounted) the read finds Home's own "X7DATA
+ * is not ready" */
+void share_back(int dirty)
+{
+	const struct gsystem *s = games_get(sel_sys);
+	char folder[32];
+	int i, n;
+
+	folder[0] = 0;
+	if (s)
+		snprintf(folder, sizeof(folder), "%s", s->folder);
+	games_lists_free(-1);
+	games_models_free(-1);
+	games_label_free();
+	views_release();
+	colors_invalidate();
+	cur_games = NULL;
+	cur_ngames = 0;
+	cur_sys = sel_sys = 0;
+	scroll = scroll_target = 0;
+	if (dirty) {
+		repair_open = 1;
+	} else {
+		load_games();
+		n = games_nshown();
+		for (i = 0; folder[0] && i < n; i++) {
+			s = games_get(i);
+			if (s && !strcmp(s->folder, folder)) {
+				sel_sys = i;
+				scroll = scroll_target = (float)i;
+				break;
+			}
+		}
+	}
+	force_next_full = 1;
+	ui_seq++;
+}
+#endif
 /* the panel SELECT opens on the Games tab in child mode (docs/SECURITY.md
  * 4): the PIN turns child mode off; B leaves it as it was */
 static void child_leave_done(int ok, void *ctx)
@@ -473,6 +673,9 @@ static void boot_lock_done(int ok, void *ctx)
 	}
 #endif
 	state = ST_HOME;
+	/* the PIN was the one thing to show: the game POWER left starts now,
+	 * before Home is ever drawn (launch.c: direct launch) */
+	launch_boot_resume();
 }
 
 /* the buttons: ignored during the transitions,
@@ -490,6 +693,11 @@ static void handle_key(int k)
 		pinpick_lock_key(k);
 		return;
 	}
+
+	/* "Use USB to" and the transfer screen own every button, and are
+	 * the only thing that may be up with them (usbxfer.c) */
+	if (usbx_key(k))
+		return;
 
 	/* the X7DATA repair panel owns the buttons */
 	if (repair_open) {
@@ -601,11 +809,32 @@ static void handle_key(int k)
 		} else if (k == K_START && cur_ngames > 0) {
 			open_search_page(0, cur_sys, 0);
 		} else if (k == K_B) {
-			state = ST_TO_HOME;
-			trans_t = 0;
-			float_a = 0;
+			/* in a folder that sorts games: up one, on the folder
+			 * just left; at the top level: Home */
+			if (games_dir_depth(cur_sys) > 0 && motion_opens()) {
+				fold_start(2, 0);
+			} else {
+				int up = games_dir_up(cur_sys);
+
+				if (up >= 0) {
+					list_folder_changed(up);
+				} else {
+					state = ST_TO_HOME;
+					trans_t = 0;
+					float_a = 0;
+				}
+			}
 		} else if (k == K_A) {
-			start_game();
+			if (games_is_dir(cur_sys, sel_game)) {
+				if (motion_opens()) {
+					fold_start(1, sel_game);
+				} else if (!games_dir_open(cur_sys,
+							  sel_game)) {
+					list_folder_changed(0);
+				}
+			} else {
+				start_game();
+			}
 		} else if (k == K_SELECT) {
 			child_leave();
 		}
@@ -631,7 +860,7 @@ void script_snapshot(const char *name)
 #ifdef X7_HEADLESS
 /* the test build's report, once a (virtual) second: the frames, the ones
  * that redrew rows, the CPU they took, the whole ones; then the presents
- * and the page flips */
+ * and the page flips; then the work counters (perf.h) */
 static void report_tick(int *nframes)
 {
 	static long long next_report = 1000;
@@ -653,6 +882,21 @@ static void report_tick(int *nframes)
 	 * checks */
 	fprintf(stderr, "x7fe: t=%lld s: fb %d presents, %d flips\n",
 		vm_now / 1000, fb_presents, fb_flips);
+	fprintf(stderr, "x7fe: t=%lld s: work clear=%llu dbl=%llu fill=%llu "
+		"cover=%llu glyph=%llu text=%llu fit=%llu turned=%llu "
+		"tpx=%llu verts=%llu tris=%llu spans=%llu rpx=%llu "
+		"rhit=%llu rtex=%llu shelf=%llu sbuild=%llu spine=%llu "
+		"row=%llu ledge=%llu dim=%llu present=%llu label=%llu "
+		"x7l=%llu art=%llu pask=%llu pread=%llu\n",
+		vm_now / 1000, x7pf.clear_px, x7pf.double_px, x7pf.fill_px,
+		x7pf.cover_px, x7pf.glyphs, x7pf.texts, x7pf.fits,
+		x7pf.turned, x7pf.turned_px, x7pf.r3d_verts, x7pf.r3d_tris,
+		x7pf.r3d_spans, x7pf.r3d_px, x7pf.r3d_hit, x7pf.r3d_tex,
+		x7pf.shelf_px, x7pf.shelf_builds, x7pf.spines,
+		x7pf.row_draws, x7pf.ledges, x7pf.dim_px,
+		x7pf.present_rows, x7pf.label_loads, x7pf.x7l_reads,
+		x7pf.art_starts, x7pf.preview_asks, x7pf.preview_reads);
+	memset(&x7pf, 0, sizeof(x7pf));
 	fb_presents = fb_flips = 0;
 	c0 = c1;
 	*nframes = 0;
@@ -703,6 +947,13 @@ static int loop_turn(long long *next_frame, long long *last_frame)
 	if (script_done())
 		return -1;
 #endif
+	/* the boot resume: the game before any frame of ours (Home, the
+	 * carousel, the cartridge); also when the start-up PIN just led to it */
+	if (launch_direct_due()) {
+		run_game();
+		*next_frame = 0;
+		return 1;
+	}
 	if (clock_reset) {
 		/* a game or a repair took time: the next frame starts
 		 * fresh */
@@ -860,16 +1111,17 @@ int main(void)
 		state = ST_LOCK;
 		pinpick_lock_start(PP_LOCK_PLAY, boot_lock_done, NULL);
 	}
-	gfx_set_clip(0, 0, 640, 480);
-	gfx_fill(0, 0, 640, 480, C_BG);
-	gfx_text_center(320, 232, 16, C_INK2, T("Loading games..."));
-	fb_present(gfx_hi[0], 0, 480);
+	loading_frame();
 #ifdef X7_HEADLESS
 	/* the test harness checks this frame: the loading line is up
 	 * before the card is read */
 	script_snapshot("boot");
 #endif
 	input_open(3000);
+	/* a transfer a frontend that died left (the computer still has
+	 * X7DATA): its screen is up and X7DATA is read when it ends; one the
+	 * computer let go of is taken back first */
+	usbx_init();
 	{
 		char path[600];
 
@@ -882,12 +1134,15 @@ int main(void)
 		(void)path;
 		load_games();
 #else
-		if (!access(path, F_OK))
+		if (!usbx_full() && !access(path, F_OK))
 			repair_open = 1;
-		else
+		else if (!usbx_full())
 			load_games();
 #endif
 	}
+	/* the game POWER left, straight from the loading page (behind a
+	 * start-up lock, boot_lock_done() does it once the PIN is in) */
+	launch_boot_resume();
 
 #ifdef X7_HEADLESS
 	/* the test build: the virtual clock advances 16 ms per

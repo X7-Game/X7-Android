@@ -15,6 +15,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 struct android_app;
 
@@ -72,8 +73,10 @@ int plat_volumes(char paths[][128], int max);
  * (the storage root follows at once), -1 not */
 void plat_volume_get(char *dst, size_t n);
 int plat_volume_set(const char *choice);
-/* bumped each time the storage root moved (the games to read again) */
+/* bumped each time the storage root moved, or files on it were changed by
+ * hand (plat_storage_changed()): the games are to be read again */
 unsigned plat_volume_gen(void);
+void plat_storage_changed(void);
 /* Android 12+'s wallpaper colour (Material You) as RGB565: 0, -1 none */
 int plat_material_accent(uint16_t *rgb565);
 /* ask for it: All files access's page in Android's Settings (11+), the
@@ -119,6 +122,15 @@ int  plat_is_home(void);
  * ("android.settings.WIFI_SETTINGS"), with the app's package as data when
  * pkg_data */
 int  plat_open_settings(const char *action, int pkg_data);
+
+/* ------------------------------------------------------- the C library */
+
+/* it has no explicit_bzero(): a memset the compiler may not leave out */
+static inline void explicit_bzero(void *p, size_t n)
+{
+	memset(p, 0, n);
+	__asm__ __volatile__("" : : "r" (p) : "memory");
+}
 
 /* ------------------------------------------------------------ the log */
 

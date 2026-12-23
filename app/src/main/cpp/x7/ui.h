@@ -19,6 +19,7 @@ extern int minute;		/* the clock's current minute; -1 while the
 int ui_clock_shown(void);
 void status_tick(void);
 void draw_header(void);		/* the tabs, the shoulder buttons, the status */
+void draw_header_in(int x0, int x1);	/* these columns of it */
 void draw_panel_chrome(int x, int y, int w, int h);
 /* the X7DATA repair dialog's keys: 1 repair, 2 not now, 0 neither */
 int repair_key(int k);

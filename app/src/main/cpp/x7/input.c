@@ -21,6 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -31,6 +32,8 @@
 #include "main.h"	/* now_ms(): the test build's virtual clock */
 #include "overlay.h"
 #include "toast.h"
+/* Weak: x7ui and the small unit builds link input.c without usbxfer.c */
+extern void usbx_manual(void) __attribute__((weak));
 #endif
 
 /* security.c's press hook (security.h declares it for the rest of the
@@ -466,6 +469,7 @@ static int watch_grabbed;	/* the menu is up */
 static int watch_lost;		/* a device went away: look again */
 static long long watch_scan_at;
 
+static int tap_ms = TAP_MS;	/* the longest FN press that is a tap */
 static int fn_down;
 static int other_pressed;	/* something else since FN went down */
 static int other_code;		/* ...which key (the first), and on which
@@ -729,7 +733,7 @@ static void watch_event(const struct input_event *ev,
 		} else if (ev->value == 0 && fn_down) {
 			fn_down = 0;
 			if (!other_pressed &&
-			    event_ms(ev) - fn_since <= TAP_MS)
+			    event_ms(ev) - fn_since <= tap_ms)
 				tapped = 1;
 		}
 		return;
@@ -825,6 +829,17 @@ int watch_read(void)
 int watch_raw_grab(void)
 {
 	return watch_grabbed && (!watch_pad || pad_busy);
+}
+
+/* A tap is FN let go within TAP_MS, but the FN hold of the Game Switcher
+ * acts at hold_ms: a press longer than that is no tap, or the menu would
+ * open over a game that is being saved and ended. The window ends a little
+ * before the hold when the hold is short. */
+void watch_set_tap_ms(int hold_ms)
+{
+	tap_ms = hold_ms < TAP_MS + 50 ? hold_ms - 50 : TAP_MS;
+	if (tap_ms < 100)
+		tap_ms = 100;
 }
 
 void watch_fn_info(int *down, int *other, long long *since_ms, int *code,
@@ -989,6 +1004,16 @@ static int script_key(const char *t)
  *   Wconsume                               deletes a waiting request
  *   Woverlay=seq=3;kind=volume;percent=40  writes /run/x7-overlay.state
  *   Wbattery=percent=63;charging=0         writes /run/x7-battery.state
+ *   Wudc=configured                        writes the OTG cable's state
+ *   Wxfer=ejected                          writes what the stand-in
+ *                                          x7-usb-transfer says is "status"
+ *   Wdevopts=<text>                        writes /boot/x7game/devopts
+ *   Wmanual                                calls usbx_manual() (the manual
+ *                                          Transfer files row)
+ *   Wshare=0|1                             unmounts / mounts the fake
+ *                                          /share: 0 moves it aside and
+ *                                          leaves an empty folder on the
+ *                                          root's device, 1 puts it back
  * all in the fake root. */
 static void script_world(const char *tok)
 {
@@ -998,6 +1023,9 @@ static void script_world(const char *tok)
 		{ "state=", "/run/x7-display.state" },
 		{ "overlay=", "/run/x7-overlay.state" },
 		{ "battery=", "/run/x7-battery.state" },
+		{ "udc=", "/sys/class/udc/fake.usb/state" },
+		{ "xfer=", "/run/x7-fake-usbxfer.status" },
+		{ "devopts=", "/boot/x7game/devopts" },
 	};
 	char path[600], tmp[620], text[256];
 	FILE *f;
@@ -1006,6 +1034,23 @@ static void script_world(const char *tok)
 	if (!strcmp(tok, "consume")) {
 		path_of(path, sizeof(path), "/run/x7-display.req");
 		unlink(path);
+		return;
+	}
+	if (!strcmp(tok, "manual")) {
+		if (usbx_manual)
+			usbx_manual();
+		return;
+	}
+	if (!strncmp(tok, "share=", 6)) {
+		path_of(path, sizeof(path), "/share");
+		snprintf(tmp, sizeof(tmp), "%s.mounted", path);
+		if (tok[6] == '0') {
+			if (!rename(path, tmp))
+				mkdir(path, 0755);
+		} else {
+			if (!rmdir(path))
+				rename(tmp, path);
+		}
 		return;
 	}
 	for (k = 0; k < n; k++)
@@ -1032,13 +1077,15 @@ static void script_world(const char *tok)
 		overlay_poll_now();
 }
 
-static int script_poll(void)
+/* quiet: a button is not taken, it stays for the next call (a toast that
+ * reads no button still lets the script's waits and snapshots run) */
+static int script_poll(int quiet)
 {
 	int rep;
 
 	if (done)
 		return -1;
-	rep = repeat_due();
+	rep = quiet ? -1 : repeat_due();
 	if (wait_left > 0) {
 		wait_left -= 16;
 		if (wait_left < 0)
@@ -1100,6 +1147,10 @@ static int script_poll(void)
 			k = script_key(t + 1);
 			if (k < 0)
 				continue;
+			if (quiet && t[0] == '+') {
+				sidx--;
+				return -1;
+			}
 			if (t[0] == '-') {
 				if (rep_key == k)
 					rep_key = -1;
@@ -1140,6 +1191,10 @@ static int script_poll(void)
 		{
 			int k = script_key(t);
 
+			if (k >= 0 && quiet) {
+				sidx--;
+				return -1;
+			}
 			if (k >= 0) {
 				press_note(now_ms());
 				return k;
@@ -1175,7 +1230,13 @@ void input_close(void)
 int input_poll(int timeout_ms)
 {
 	(void)timeout_ms;
-	return script_poll();
+	return script_poll(0);
+}
+
+/* one step of the script that takes no button: its waits and snapshots */
+void input_script_tick(void)
+{
+	script_poll(1);
 }
 
 int input_fn_held(void)
@@ -1213,6 +1274,18 @@ int watch_fds(struct pollfd *fds, int max)
 int watch_raw_grab(void)
 {
 	return menu_on && getenv("X7FE_RAWPAD") != NULL;
+}
+
+/* the test build's FN press: "FN<ms>" lets go after that many ms, and is a
+ * tap when it is within the window the real code gives (watch_set_tap_ms
+ * above: 700 ms, just under the hold when that is shorter) */
+static int hl_tap_ms = 700;
+
+void watch_set_tap_ms(int hold_ms)
+{
+	hl_tap_ms = hold_ms < 700 + 50 ? hold_ms - 50 : 700;
+	if (hl_tap_ms < 100)
+		hl_tap_ms = 100;
 }
 
 void watch_fn_info(int *down, int *other, long long *since_ms, int *code,
@@ -1257,6 +1330,10 @@ int watch_read(void)
 		else if (!strcmp(t, "FN")) {
 			press_note(now_ms());
 			return 1;
+		} else if (!strncmp(t, "FN", 2) && t[2] >= '0' && t[2] <= '9') {
+			press_note(now_ms());
+			if (atoi(t + 2) <= hl_tap_ms)
+				return 1;
 		} else {
 			int k = script_key(t);
 

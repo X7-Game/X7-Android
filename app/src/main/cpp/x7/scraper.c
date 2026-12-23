@@ -22,6 +22,7 @@
 #include "image_android.h"
 #include "scraper_fit.h"
 #include "http_android.h"
+#include "i18n.h"
 #include "plat.h"
 #include "scraper_credentials.h"
 
@@ -332,6 +333,11 @@ static int write_label(const char *dest, const uint16_t *px, int w, int h, int s
 	if (w < 1 || w > 256 || h < 1 || h > 256) return 0;
 	snprintf(tmp, sizeof(tmp), "%s.tmp", dest);
 	f = fopen(tmp, "wb");
+	if (!f && errno == ENOENT) {	/* the first picture of a folder's games */
+		char *name = strrchr(tmp, '/');
+		*name = 0; scraper_mkdirs(tmp); *name = '/';
+		f = fopen(tmp, "wb");
+	}
 	ok = f && fwrite(head, 1, 8, f) == 8 && fwrite(px, 2, (size_t)w * h, f) == (size_t)w * h && !fflush(f) && !fsync(fileno(f));
 	err = errno;
 	if (f) fclose(f);
@@ -518,12 +524,12 @@ static int ss_rests(void) { return uptime() < rest_of(SS_API)->until; }
 static int ss_refused(int code, const char *text)
 {
 	static const struct { int code; const char *words, *why; } no[] = {
-		{0, "utilisateur", "the user name or the password is wrong"},
-		{403, "veloppeur", "it does not accept this build's key"},
-		{401, "non membres", "only its members can use it at the moment"},
-		{423, "totalement ferm", "it is closed at the moment"},
-		{426, "blacklist", "it does not accept this version"},
-		{430, "quota", "today's quota is used up"},
+		{0, "utilisateur", N_("the user name or the password is wrong")},
+		{403, "veloppeur", N_("it does not accept this build's key")},
+		{401, "non membres", N_("only its members can use it at the moment")},
+		{423, "totalement ferm", N_("it is closed at the moment")},
+		{426, "blacklist", N_("it does not accept this version")},
+		{430, "quota", N_("today's quota is used up")},
 	};
 	for (size_t i = 0; i < sizeof(no) / sizeof(no[0]); i++) {
 		struct rest *s;
@@ -1203,6 +1209,8 @@ static int system_supported(const char key[5][32], int want_ss, int want_lr, int
 struct scrape_gamecopy {
 	char name[128];
 	char file[512];
+	int klen;		/* the length of its entry key (games_key_of()),
+				   which its path in the system's folder starts with */
 	int ok;			/* as it was counted: art_for()'s answer */
 	unsigned silent;	/* struct art's; LATER: not even asked */
 };
@@ -1292,7 +1300,7 @@ static struct scrape_plan *plan_build(const int want[5])
 		model_of(sys->folder, own, id, sizeof(id));
 		source_keys(own, id, key);
 		if (!system_supported(key, want[0], want[1], want[2], want[3], want[4])) continue;
-		games = games_list(i, &ng);
+		games = games_all(i, &ng);	/* those in folders too */
 		if (!games || ng <= 0) continue;
 		copy = &plan->sys[plan->nsys];
 		copy->games = calloc((size_t)ng, sizeof(*copy->games));
@@ -1305,6 +1313,8 @@ static struct scrape_plan *plan_build(const int want[5])
 		model = games_model(i);
 		if (model && model->media.aspect > 0) copy->aspect = model->media.aspect;
 		for (int g = 0; g < ng; g++) {
+			char k[G_ENTRY_MAX];
+			copy->games[g].klen = games_key_of(sys->folder, &games[g], k, sizeof(k)) ? 0 : (int)strlen(k);
 			snprintf(copy->games[g].name, sizeof(copy->games[g].name), "%s", games[g].name);
 			snprintf(copy->games[g].file, sizeof(copy->games[g].file), "%s", games[g].file);
 		}
@@ -1367,26 +1377,28 @@ static void game_done(struct scrape_syscopy *sys, struct scrape_gamecopy *game, 
  * get the better pictures itself */
 static void set_status(const struct scrape_plan *plan, int over)
 {
-	char s[sizeof(scraper.status)] = "";
+	char s[sizeof(scraper.status)] = "", names[80] = "";
 	unsigned silent = no_list;
 	int n = 0;
-	size_t k = 0, from;
-#define SAY(...) do { if (k < sizeof(s)) k += (size_t)snprintf(s + k, sizeof(s) - k, __VA_ARGS__); } while (0)
+	size_t k = 0;
+#define ADD(...) do { if (k < sizeof(s)) k += (size_t)snprintf(s + k, sizeof(s) - k, __VA_ARGS__); } while (0)
+#define SAY(...) do { ADD(__VA_ARGS__); ADD("\n"); } while (0)
 
 	for (int i = 0; i < plan->nsys; i++) {
 		n += plan->sys[i].nsilent;
 		for (int g = 0; plan->sys[i].nsilent && g < plan->sys[i].ng; g++) silent |= plan->sys[i].games[g].silent;
 	}
 	if (no_room) silent &= ~(1u << SRC_LB);
-	if (no_write) SAY("Stopped, as the pictures can't be saved: %s\n", strerror(no_write));
-	from = k;
-	for (int i = 0; n && i < SRC_OWN; i++) if (silent >> i & 1) SAY("%s%s", k > from ? ", " : "No answer from ", src_name[i]);
-	if (k > from) SAY("\n");
-	if (no_room) SAY("LaunchBox: its list needs %d MB of free storage\n", SCRAPE_LB_ROOM);
-	if (n && over) SAY("%d of the games can get a better picture later: run it again\n", n);
-	if (ss_bad_login) SAY("ScreenScraper: the user name or the password is wrong\n");
-	if (ss_why) SAY("ScreenScraper: %s\n", ss_why);
+	if (no_write) SAY(T("Stopped, as the pictures can't be saved: %s"), strerror(no_write));
+	for (int i = 0; n && i < SRC_OWN; i++) if (silent >> i & 1)
+		snprintf(names + strlen(names), sizeof(names) - strlen(names), "%s%s", *names ? ", " : "", src_name[i]);
+	if (*names) SAY(T("No answer from %s"), names);
+	if (no_room) SAY(T("LaunchBox: its list needs %d MB of free storage"), SCRAPE_LB_ROOM);
+	if (n && over) SAY(T("%d of the games can get a better picture later: run it again"), n);
+	if (ss_bad_login) SAY(T("ScreenScraper: %s"), T("the user name or the password is wrong"));
+	if (ss_why) SAY(T("ScreenScraper: %s"), T(ss_why));
 #undef SAY
+#undef ADD
 	pthread_mutex_lock(&loglock);
 	snprintf(scraper.status, sizeof(scraper.status), "%s", s);
 	pthread_mutex_unlock(&loglock);
@@ -1412,19 +1424,19 @@ static void *worker(void *arg)
 	scraper_cache_path(sub, sizeof(sub), "index"); scraper_mkdirs(sub);
 	scraper_cache_path(sub, sizeof(sub), "tmp"); scraper_mkdirs(sub);
 	scraper_log("start: %s", scraper.all_systems ? "all systems" : "chosen systems");
-	set_msg("Collecting games...");
+	set_msg(T("Collecting games..."));
 	pthread_mutex_lock(&loglock);
 	scraper.total = plan ? plan->total : 0;
 	pthread_mutex_unlock(&loglock);
-	if (!plan || !plan->total) { set_msg("Nothing to scrape"); set_running(0); plan_free(plan); return NULL; }
+	if (!plan || !plan->total) { set_msg(T("Nothing to scrape")); set_running(0); plan_free(plan); return NULL; }
 	if (want[SRC_SS]) ss_login();
 	if (ss_bad_login) set_status(plan, 0);
 	if (want[SRC_TGDB] && !scraper.cancel) {
-		set_msg("Downloading TheGamesDB index...");
+		set_msgf(T("Downloading %s index..."), src_name[SRC_TGDB]);
 		if (scrape_tgdb_index(&scraper)) no_list |= 1u << SRC_TGDB;
 	}
 	if (want[SRC_LB] && !scraper.cancel) {
-		set_msg("Downloading LaunchBox index...");
+		set_msgf(T("Downloading %s index..."), src_name[SRC_LB]);
 		int rc = scrape_lb_build(&scraper);
 		if (rc) no_list |= 1u << SRC_LB;
 		no_room = rc == -2;
@@ -1451,13 +1463,13 @@ static void *worker(void *arg)
 			char file[1200];
 			int ok;
 			if (again && (!game->silent || any_rests())) continue;
-			if (strncmp(game->file, base, strlen(base)) || game->file[strlen(base)] != '/') {
+			if (!game->klen || strncmp(game->file, base, strlen(base)) || game->file[strlen(base)] != '/') {
 				scraper_log("%s: not under %s", game->file, base);
 				game_done(sys, game, 0, 0, 0);
 				continue;
 			}
 			rel = game->file + strlen(base) + 1;
-			snprintf(key, sizeof(key), "%.*s", strchr(rel, '/') ? (int)(strchr(rel, '/') - rel) : (int)strlen(rel), rel);
+			snprintf(key, sizeof(key), "%.*s", game->klen, rel);
 			snprintf(dest, sizeof(dest), "%s/media/x7/%s.x7l", base, key);
 			snprintf(file, sizeof(file), "%s", game->file);
 			set_current(sys->name, game->name);
@@ -1481,15 +1493,9 @@ static void *worker(void *arg)
 			else scraper_log("%s/%s: %s", sys->folder, key, ok ? "kept, a source did not answer" : "missing");
 		}
 	}
-	if (scraper.cancel) set_msg("Cancelled");
-	else set_msgf("Done: %d found, %d missing, %d skipped", scraper.found, scraper.missing, scraper.skipped);
 	set_status(plan, 1);
-	{
-		struct scrape_snapshot done;
-
-		scraper_snapshot(&done);
-		scraper_log("end: %s", done.message);
-	}
+	scraper_log("end: %s%d found, %d missing, %d skipped", scraper.cancel ? "cancelled, " : "",
+		    scraper.found, scraper.missing, scraper.skipped);
 	set_running(0);
 	plan_free(plan);
 	return NULL;
@@ -1505,11 +1511,11 @@ void scraper_start(void)
 	defaults();
 	ensure_logfile();
 	for (int i = 0; i < 5; i++) if (scraper.priority[i] >= 0 && scraper.priority[i] < 5) want[scraper.priority[i]] = 1;
-	/* on this thread, before the worker starts: games_list() and the
+	/* on this thread, before the worker starts: games_all() and the
 	 * models are the main thread's, and the lists can be freed under
 	 * the worker, so the worker gets its own copy */
 	plan = plan_build(want);
-	if (!plan) { set_msg("Could not start"); return; }
+	if (!plan) { set_msg(T("Could not start")); return; }
 	scraper.running = 1;
 	scraper.cancel = 0;
 	pthread_mutex_lock(&loglock);
@@ -1517,7 +1523,7 @@ void scraper_start(void)
 	scraper.total = 0;
 	scraper.current[0] = scraper.status[0] = 0;
 	pthread_mutex_unlock(&loglock);
-	set_msg("Starting...");
+	set_msg(T("Starting..."));
 	/* a plain mark of the build (the key itself is never logged) */
 #if SS_KEY_PRESENT
 	scraper_log("%s", "x7-screenscraper-key-built-in");
@@ -1527,13 +1533,13 @@ void scraper_start(void)
 	scraper_log("run: priority %d,%d,%d,%d,%d only_missing=%d ss=%s user=%s",
 		scraper.priority[0], scraper.priority[1], scraper.priority[2], scraper.priority[3], scraper.priority[4],
 		scraper.only_missing, (SS_DEV_ID[0] && SS_DEV_PASSWORD[0]) ? "dev" : "off", scraper.user[0] ? "set" : "anonymous");
-	if (pthread_create(&thread, NULL, worker, plan)) { set_running(0); plan_free(plan); set_msg("Could not start"); return; }
+	if (pthread_create(&thread, NULL, worker, plan)) { set_running(0); plan_free(plan); set_msg(T("Could not start")); return; }
 	pthread_detach(thread);
 }
 
 void scraper_cancel(void)
 {
-	if (scraper.running) { scraper.cancel = 1; set_msg("Stopping..."); }
+	if (scraper.running) { scraper.cancel = 1; set_msg(T("Stopping...")); }
 }
 
 void scraper_tick(void)

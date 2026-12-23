@@ -251,7 +251,7 @@ void draw_hint_note(const char *text)
 
 	gfx_get_clip(&sx0, &sy0, &sx1, &sy1);
 	was = gfx_anchor(GFX_BOTTOM);
-	rtl_text_start(10, HINT_TOP, HINT_TEXT, C_INK, text);
+	rtl_text_start(10 - gfx_ox, HINT_TOP, HINT_TEXT, C_INK, text);
 	gfx_anchor(was);
 	gfx_set_clip(sx0, sy0, sx1, sy1);
 }

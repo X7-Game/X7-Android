@@ -27,6 +27,10 @@
  * overwrite) opens on its negative button; any other on its positive one,
  * or on its first row.
  *
+ * By the finger (touch.h): a tap on a row or a button moves the focus there
+ * and presses it, one beside the card cancels. Nothing of the page under
+ * the scrim is tapped.
+ *
  * The strings are translated by the caller (T()); the dialog never
  * translates, except the hints.
  *
@@ -59,6 +63,8 @@ struct dlg_row {
 	const char *sub;	/* a note under it, or NULL */
 	int off;		/* greyed: the focus passes it, A does nothing */
 	int *on;		/* not NULL: a checkbox bound to this value */
+	int radio;		/* 1: a radio button (lit when radio_on) */
+	int radio_on;
 };
 
 struct dlg {
@@ -98,6 +104,10 @@ void dlg_row(struct dlg *d, const char *text, const char *sub, int off);
  * disabled dlg_row() it keeps the D-pad focus and A flips *on; the key
  * reports DLG_CHECK. B still cancels the whole dialog. */
 void dlg_check(struct dlg *d, const char *text, const char *sub, int *on);
+/* add a radio row: a round button at the start, lit when lit is not 0.
+ * The dialog does not move the light: it says what is chosen now, and A
+ * on the row reports DLG_SELECT as on any row (the caller acts on it) */
+void dlg_radio(struct dlg *d, const char *text, const char *sub, int lit);
 /* the focus where the flags say (call after the buttons and the rows are
  * in): the first row that is on, else the negative button of a
  * destructive dialog, else the positive one */

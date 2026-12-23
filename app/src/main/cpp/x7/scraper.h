@@ -16,13 +16,14 @@ struct scrape {
 	char systems[4096];	/* the chosen ones' folders: "gb,nes," */
 	char user[128], password[128], soft[128], regions[128];
 	volatile int total, done, found, missing, skipped, errors;
-	/* status: of the last run, what the user should know, a line each */
-	char current[256], message[512], status[512];
+	/* status: of the last run, what the user should know, a line each (up
+	 * to six; a Thai letter is three bytes) */
+	char current[256], message[512], status[1536];
 };
 extern struct scrape scraper;
 /* a copy of the live progress, taken under the lock: the page reads this */
 struct scrape_snapshot {
-	char current[256], message[512], status[512];
+	char current[256], message[512], status[1536];
 	int running, total, done, found, missing, skipped, errors;
 };
 void scraper_snapshot(struct scrape_snapshot *out);

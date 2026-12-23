@@ -76,9 +76,10 @@
  * numbers; 5: the card's used bytes in the header, whole save keys up
  * to STORS_KEY_MAX (a cache of 4 has keys cut at 63 bytes); 6: a list
  * item says when its path was cut (such an item is never deleted); 7: a
- * game's child-mode saves and states; 8: DS saves and .bak files are no
- * games */
-#define CACHE_VERSION	8u
+ * game's child-mode saves and states; 8 and 9: DS saves and .bak files are
+ * no games, and the saves of a game in a folder of its system's
+ * (saves/.folders/) are its folder's */
+#define CACHE_VERSION	9u
 /* a file name and its NUL: a name is at most 255 bytes, so a key made
  * from one in a buffer of this size is never cut */
 #define NAME_BUF	256
@@ -247,6 +248,9 @@ struct storscan {
 
 	/* (save folder, content name) -> game, for the save pass */
 	int32_t khash[STORS_KHASH];
+	/* (system, folder) -> the game of that folder of roms/<system>, for
+	 * the saves under saves/.folders/ (nested_of()) */
+	int32_t fhash[STORS_KHASH];
 
 	int dropped_games;
 };
@@ -504,6 +508,10 @@ static void display_name(char *dst, size_t n, const char *name)
 
 	stem_of(buf, sizeof(buf), name);
 	len = strlen(buf);
+	/* a PICO-8 cart picture: both extensions off (games.c) */
+	if (len > 3 && !strcasecmp(name + len, ".png") &&
+	    !strcasecmp(buf + len - 3, ".p8"))
+		buf[len -= 3] = 0;
 	while (changed) {
 		changed = 0;
 		while (len && buf[len - 1] == ' ')
@@ -1049,12 +1057,24 @@ static uint64_t str_hash(const char *a, const char *b)
 	return h;
 }
 
+/* is g a folder of its system's folder (a game folder, or a category), not
+ * a file at its top? Its save folder is the folder's own name. */
+static int is_folder_game(const struct stors_game *g)
+{
+	char low[sizeof(g->sys)];
+
+	if (!g->savedir[0] || !g->sys[0])
+		return 0;
+	lower_str(low, sizeof(low), g->sys);
+	return strcmp(low, g->savedir) != 0;
+}
+
 static void key_index_build(struct storscan *s)
 {
 	int i;
 
 	for (i = 0; i < STORS_KHASH; i++)
-		s->khash[i] = -1;
+		s->khash[i] = s->fhash[i] = -1;
 	for (i = 0; i < s->work.ngames; i++) {
 		const struct stors_game *g = &s->work.games[i];
 		uint32_t h = (uint32_t)str_hash(g->savedir, g->key) &
@@ -1066,6 +1086,74 @@ static void key_index_build(struct storscan *s)
 			h = (h + 1) & (STORS_KHASH - 1);
 		s->khash[h] = i;
 	}
+	for (i = 0; i < s->work.ngames; i++) {
+		const struct stors_game *g = &s->work.games[i];
+		char lsys[sizeof(g->sys)];
+		uint32_t h;
+
+		if (!is_folder_game(g))
+			continue;
+		lower_str(lsys, sizeof(lsys), g->sys);
+		h = (uint32_t)str_hash(lsys, g->savedir) & (STORS_KHASH - 1);
+		while (s->fhash[h] >= 0)
+			h = (h + 1) & (STORS_KHASH - 1);
+		s->fhash[h] = i;
+	}
+}
+
+/* ".folders/<system>/<folder>/<more>" (what follows saves/ or
+ * saves-child/): x7-launch keeps the saves of a game that is in a folder
+ * of its system's folder there, one folder of its own for each, so two of
+ * the same name never share (docs/USER-GUIDE.md). <more> is at least the
+ * file's name. The system and the folder, lowercase: 1, or 0 when p is not
+ * in that layout. */
+#define NEST_DIR	".folders/"
+static int nested_parse(const char *p, char *sys, size_t sn, char *top,
+			size_t tn)
+{
+	const char *a, *b, *c;
+	char buf[NAME_BUF];
+
+	if (strncmp(p, NEST_DIR, sizeof(NEST_DIR) - 1))
+		return 0;
+	a = p + sizeof(NEST_DIR) - 1;
+	b = strchr(a, '/');
+	if (!b || b == a)
+		return 0;
+	c = strchr(b + 1, '/');
+	if (!c || c == b + 1 || !c[1])
+		return 0;
+	if ((size_t)(b - a) >= sizeof(buf) || (size_t)(c - b - 1) >= sizeof(buf))
+		return 0;
+	memcpy(buf, a, (size_t)(b - a));
+	buf[b - a] = 0;
+	lower_str(sys, sn, buf);
+	memcpy(buf, b + 1, (size_t)(c - b - 1));
+	buf[c - b - 1] = 0;
+	lower_str(top, tn, buf);
+	return 1;
+}
+
+/* the game of saves/.folders/<system>/<folder>/...: its game row, or -1
+ * (a folder with no row, a name too long) */
+static int nested_game(const struct storscan *s, const char *sys,
+		       const char *top)
+{
+	uint32_t h = (uint32_t)str_hash(sys, top) & (STORS_KHASH - 1);
+	int guard = 0;
+
+	while (s->fhash[h] >= 0) {
+		const struct stors_game *g = &s->work.games[s->fhash[h]];
+		char lsys[sizeof(g->sys)];
+
+		lower_str(lsys, sizeof(lsys), g->sys);
+		if (!strcmp(lsys, sys) && !strcmp(g->savedir, top))
+			return s->fhash[h];
+		h = (h + 1) & (STORS_KHASH - 1);
+		if (++guard > STORS_KHASH)
+			break;
+	}
+	return -1;
 }
 
 static int game_by_key(const struct storscan *s, const char *dir,
@@ -1238,6 +1326,21 @@ static void save_match(struct storscan *s, const char *rel, const char *name,
 	/* (the child's screenshots folder is no game's save folder) */
 	g = child && !strcmp(low, "screenshots") ? -1 :
 	    game_by_key(s, low, lowkey);
+	/* saves/.folders/<system>/<folder>/..., the saves of a game in a
+	 * folder of its system's: all of them are the folder's, whatever
+	 * the file is called (a category has a row, not one for each of its
+	 * games) */
+	{
+		char nsys[NAME_BUF], ntop[NAME_BUF];
+
+		if (nested_parse(p, nsys, sizeof(nsys), ntop, sizeof(ntop)))
+			g = nested_game(s, nsys, ntop);
+	}
+	/* a dotted file is no game's save (x7-launch's marker and its
+	 * temporary copy): its bytes are in the totals, no game has it, and
+	 * game_walk() never deletes it */
+	if (name[0] == '.')
+		g = -1;
 	if (child) {
 		if (g < 0)
 			return;
@@ -1615,7 +1718,10 @@ static void system_entry(struct storscan *s, const char *rel,
 		pending_add(s, name, bytes);
 		return;
 	}
-	if (not_a_game(name)) {
+	/* a PICO-8 cart is a picture in its folder (games.c's md_roms()) */
+	if (not_a_game(name) &&
+	    !(!strcmp(s->cur_sys, "pico8") && strlen(name) > 7 &&
+	      !strcasecmp(name + strlen(name) - 7, ".p8.png"))) {
 		game_add(s, -1, bytes);
 		return;
 	}
@@ -2910,6 +3016,21 @@ static int game_file_kind(const char *child, const char *name, size_t plen,
 	else
 		save_key(key, sizeof(key), name);
 	lower_str(lowkey, sizeof(lowkey), key);
+	{
+		/* saves/.folders/<system>/<folder>/...: the folder's, as
+		 * save_match() gives it */
+		char nsys[NAME_BUF], ntop[NAME_BUF], gsys[sizeof(g->sys)];
+
+		if (nested_parse(p, nsys, sizeof(nsys), ntop, sizeof(ntop))) {
+			if (name[0] == '.')
+				return 0;	/* x7-launch's marker: not a save */
+			lower_str(gsys, sizeof(gsys), g->sys);
+			if (!is_folder_game(g) || strcmp(nsys, gsys) ||
+			    strcmp(ntop, g->savedir))
+				return 0;
+			return state ? 2 : 1;
+		}
+	}
 	if (strcmp(low, g->savedir) || strcmp(lowkey, g->key))
 		return 0;
 	return state ? 2 : 1;
@@ -2956,6 +3077,11 @@ static int game_walk(struct storscan *s, const char *rel, int depth,
 		}
 		if (!S_ISREG(st.st_mode))
 			continue;
+		/* a dotted file is x7-launch's (the marker that says the old
+		 * saves were copied, its temporary copy): not a save, so a
+		 * delete keeps it and the old saves are not copied back */
+		if (de->d_name[0] == '.')
+			continue;
 		/* the same split as the scan's (save_match()) */
 		kind = game_file_kind(child, de->d_name, plen, g);
 		if (!kind || !(what & (kind == 2 ? STORS_DEL_STATES :
@@ -2970,6 +3096,55 @@ static int game_walk(struct storscan *s, const char *rel, int depth,
 	}
 	closedir(d);
 	return rc;
+}
+
+/* one folder of <rel> by its lowercase name (the card's own spelling, as a
+ * real folder of the card): its path in out, 0; -1 there is none */
+static int sub_by_lower(struct storscan *s, const char *rel, const char *low,
+			char *out, size_t on)
+{
+	char abs[600];
+	struct dirent *de;
+	struct stat st;
+	DIR *d;
+	int found = -1;
+
+	if (abs_of(s, rel, abs, sizeof(abs)))
+		return -1;
+	d = opendir(abs);
+	if (!d)
+		return -1;
+	while (found < 0 && (de = readdir(d))) {
+		char l[NAME_BUF], child[600];
+
+		lower_str(l, sizeof(l), de->d_name);
+		if (strcmp(l, low) || rel_join(child, sizeof(child), rel,
+					       de->d_name) ||
+		    abs_of(s, child, abs, sizeof(abs)) || lstat(abs, &st) ||
+		    !S_ISDIR(st.st_mode) || st.st_dev != s->root_dev ||
+		    strlen(child) >= on)
+			continue;
+		memcpy(out, child, strlen(child) + 1);
+		found = 0;
+	}
+	closedir(d);
+	return found;
+}
+
+/* g's files under <base>/.folders/<system>/<folder>/ (nested_parse()) */
+static int nested_walk(struct storscan *s, const char *base,
+		       const struct stors_game *g, int what, int dry,
+		       struct stors_free *out)
+{
+	char rel[300], a[300], b[300], lsys[sizeof(g->sys)];
+
+	lower_str(lsys, sizeof(lsys), g->sys);
+	/* each folder on the way a real folder of the card, no link */
+	if (sub_by_lower(s, base, ".folders", a, sizeof(a)) ||
+	    sub_by_lower(s, a, lsys, b, sizeof(b)) ||
+	    sub_by_lower(s, b, g->savedir, rel, sizeof(rel)))
+		return 0;	/* none of its saves there: nothing to do */
+	return game_walk(s, rel, 1, g, what, dry, out, strlen(base) + 1);
 }
 
 int storscan_delete_game_saves(struct storscan *s, const struct stors_game *g,
@@ -3028,6 +3203,11 @@ int storscan_delete_game_saves(struct storscan *s, const struct stors_game *g,
 			rc = -1;
 	}
 	closedir(d);
+	/* a game in a folder of its system's folder: <base>/.folders/
+	 * <system>/<its folder>/, whatever the files in it are called */
+	if (is_folder_game(g) &&
+	    nested_walk(s, base, g, what, dry_run, &f))
+		rc = -1;
 	if (freed)
 		*freed = f;
 	return rc;
@@ -3262,9 +3442,17 @@ static int alias_of_protected(int rfd, int cat, const struct stat *st)
  * last 1) be deleted as one of cat's? */
 static int cat_owns(int cat, const char *first, int last)
 {
+#ifdef X7_ANDROID
+	/* Android's own folders (known_dirs) */
+	static const char *const photos[] = {
+		"screenshots", "DCIM", "Pictures", NULL
+	};
+	static const char *const videos[] = { "Movies", NULL };
+#else
 	static const char *const photos[] = { "screenshots", "photos", NULL };
-	static const char *const music[] = { "music", NULL };
 	static const char *const videos[] = { "videos", NULL };
+#endif
+	static const char *const music[] = { "music", NULL };
 	static const char *const books[] = { "books", NULL };
 
 	switch (cat) {

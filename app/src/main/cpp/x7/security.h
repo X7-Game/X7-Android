@@ -79,6 +79,19 @@ int sec_init(void);
 int sec_pin_set(void);		/* a PIN is stored (or the file cannot be
 				   read: as if one were) */
 int sec_pin_len(void);		/* its digits (SEC_PIN_MIN when none) */
+/* 1 when sec_pin_len() is what the file said (or the PIN set in this run);
+ * 0 when there is no PIN or the file's pin_len line is missing or not a
+ * length of 4..6 - then sec_pin_len() is only the shortest, and a prompt
+ * that wants the PIN must take any of 4..6 digits and check them. */
+int sec_pin_len_known(void);
+/* 1 when a wrong try can be written to the card. 0 while the security or
+ * the playtime file was damaged, could not be read whole, or /boot did not
+ * mount, until the PIN has been entered in this run - and 0 from the moment
+ * a wrong try could not be saved (the card went read-only, or full), until
+ * a later save works: a try is then counted in memory only, and a program
+ * that quits and starts again (the File Manager) would have the five tries
+ * back every time. Such a program must not ask for the PIN then. */
+int sec_tries_saved(void);
 int sec_child_on(void);		/* child mode is on */
 /* the security file is there but could not be read at all (or there was no
  * memory to read it): the boot lock says so and how to recover, as no PIN
@@ -117,12 +130,19 @@ int sec_remove_pin(void);
  * all, every input is SEC_WRONG and no try is counted: there is nothing to
  * count against. */
 int sec_verify_pin(const char *digits);
+/* Read the failure count and the cool-down in from the file again. Another
+ * process (the File Manager, which asks for the PIN itself while the
+ * frontend waits under it) writes them too; every check and every save
+ * does this on its own, this is for a screen that shows them (after an
+ * app has ended). Does nothing while the file could not be read whole. */
+void sec_refresh_fail(void);
 /* seconds still to wait before another try (0: now). Never more than the
  * longest cool-down: a wait that ends further out (a clock that went back,
  * a hand-edited file) is pulled in to that, so it runs out. */
 int sec_wait_s(void);
-/* tries left in this run before the next cool-down (1 once a cool-down
- * has passed: one try is taken, a wrong one waits again) */
+/* tries left before the next cool-down: five minus the wrong tries on the
+ * card since the last right PIN, whichever program made them (1 once a
+ * cool-down has passed: one try is taken, a wrong one waits again) */
 int sec_tries_left(void);
 /* 1 when digits is what sec_set_pin() takes */
 int sec_pin_valid(const char *digits);
@@ -146,8 +166,9 @@ int sec_game_visible(const char *folder, const char *entry);	/* one game,
 /* One app, by the id it is started with (the <id> of
  * Exec=x7-launch --app <id>, or the .app file's name without its extension
  * for an app started another way). The Apps tab is hidden when no app the
- * card has passes this. The two built-in emulators (sec_app_never_child)
- * never pass while child mode is on, whatever the lists say. */
+ * card has passes this. The built-in emulators and the File Manager
+ * (sec_app_never_child) never pass while child mode is on, whatever the
+ * lists say. */
 int sec_app_never_child(const char *id);	/* the id is one of them:
 						   pure check, gate on
 						   sec_child_on() */

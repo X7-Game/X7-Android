@@ -9,6 +9,8 @@
  * loaded by the tick, a few a frame (the disk cache first, Android's
  * drawing second), so the tab never stalls on a first start.
  *
+ * One app among them is X7 Game's own, the File Manager (FILES).
+ *
  * Right to left: the chips and the grid's columns are mirrored (the first
  * tile at the top right), the icons are not flipped.
  */
@@ -17,6 +19,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 #include "app.h"
 #include "appsdroid.h"
@@ -27,7 +30,9 @@
 #include "emu_android.h"
 #include "gfx.h"
 #include "i18n.h"
+#include "icons.h"
 #include "input.h"
+#include "launch.h"
 #include "lift.h"
 #include "main.h"
 #include "mirror.h"
@@ -213,9 +218,24 @@ static void blit(int x, int y, const struct slot *s)
 
 /* ------------------------------------------------------------- the list */
 
+/* the File Manager's index in vis[]: apps_android's list has none like it */
+#define FILES	(-2)
+
+static const struct aapp *app_get(int i)
+{
+	/* (the id is the console's: security.c keeps it out of child mode) */
+	static struct aapp files = { .pkg = (char *)"files", .cls = (char *)"",
+				     .cat = AC_SYSTEM, .system = 1, .key = 1 };
+
+	if (i != FILES)
+		return apps_android_get(i);
+	snprintf(files.label, sizeof(files.label), "%s", T("File Manager"));
+	return &files;
+}
+
 static const struct aapp *focused(void)
 {
-	return focus >= 0 && focus < nvis ? apps_android_get(vis[focus]) : NULL;
+	return focus >= 0 && focus < nvis ? app_get(vis[focus]) : NULL;
 }
 
 /* Child mode's rules name an app by its id: here that id is the package
@@ -237,12 +257,16 @@ static int cols(void)
  * rules let through; the focus stays on the same app when it can */
 static void rebuild(void)
 {
-	const struct aapp *f = focused();
+	const struct aapp *f = focused(), *own = app_get(FILES);
 	uint64_t keep = f ? f->key : 0;
 	int cat_n[AC_COUNT] = { 0 };
-	int i, n = apps_android_count(), ok = 0;
+	int i, n = apps_android_count(), ok = 0, put;
 
 	nvis = nshown = 0;
+	if (allowed(own)) {
+		cat_n[own->cat]++;
+		nshown++;
+	}
 	for (i = 0; i < n; i++) {
 		const struct aapp *a = apps_android_get(i);
 
@@ -258,15 +282,24 @@ static void rebuild(void)
 			chips[nchips++] = i;
 	if (sel_cat >= 0 && !cat_n[sel_cat])
 		sel_cat = -1;
-	for (i = 0; i < n && nvis < VIS_MAX; i++) {
+	put = allowed(own) && (sel_cat < 0 || own->cat == sel_cat);
+	for (i = 0; i < n && nvis < VIS_MAX - 1; i++) {
 		const struct aapp *a = apps_android_get(i);
 
-		if ((sel_cat < 0 || a->cat == sel_cat) && allowed(a))
-			vis[nvis++] = i;
+		if ((sel_cat >= 0 && a->cat != sel_cat) || !allowed(a))
+			continue;
+		/* by its name among the others */
+		if (put && strcasecmp(own->label, a->label) < 0) {
+			vis[nvis++] = FILES;
+			put = 0;
+		}
+		vis[nvis++] = i;
 	}
+	if (put)
+		vis[nvis++] = FILES;
 	focus = 0;
 	for (i = 0; keep && i < nvis; i++)
-		if (apps_android_get(vis[i])->key == keep) {
+		if (app_get(vis[i])->key == keep) {
 			focus = i;
 			ok = 1;
 			break;
@@ -445,12 +478,35 @@ static void tile_touch(int pos, int x, int y, int w, int h)
 	touch_add_keys(x, y0, w, y1 - y0, kc, n);
 }
 
+/* the name under a tile: one line, or for a long one two smaller ones */
+#define NAME_W	130
+static void tile_name(int cx, int y, uint16_t c, const char *s)
+{
+	char a[96], b[96];
+	const char *rest = "";
+	size_t n = 0;
+
+	/* rtl: placed - cx is the tile's middle, already mirrored */
+	if (gfx_text_width(15, s) > NAME_W)
+		n = gfx_text_line(12, NAME_W, s, &rest);
+	if (!n || n >= sizeof(a)) {
+		gfx_text_fit(a, sizeof(a), 15, NAME_W, s);
+		gfx_text_center(cx, y, 15, c, a);
+		return;
+	}
+	snprintf(a, sizeof(a), "%.*s", (int)n, s);
+	gfx_text_center(cx, *rest ? y - 4 : y + 2, 12, c, a);
+	if (*rest) {
+		gfx_text_fit(b, sizeof(b), 12, NAME_W, rest);
+		gfx_text_center(cx, y + 11, 12, c, b);
+	}
+}
+
 static void draw_tile(int pos, int cx, int top, int focus_here, float lift)
 {
 	int app = vis[pos];
-	const struct aapp *a = apps_android_get(app);
+	const struct aapp *a = app_get(app);
 	struct slot *s;
-	char name[96];
 
 	tile_touch(pos, cx - 68, top + 2, 136, 98);
 	if (focus_here) {
@@ -460,7 +516,11 @@ static void draw_tile(int pos, int cx, int top, int focus_here, float lift)
 		gfx_round_rect(cx - 68, top + 2, 136, 98, 16, C_SEL);
 	}
 	s = slot_find(app);
-	if (s && s->state == 1) {
+	if (app == FILES) {
+		gfx_round_rect(cx - 26, top + 10, 52, 52, 12, C_SURFACE);
+		icon_draw_fit(ICON_APP_FILES, cx - 17, top + 19, 34, 34,
+			      C_ACCENT);
+	} else if (s && s->state == 1) {
 		blit(cx - ICON / 2, top + 8, s);
 	} else {
 		char l[5];
@@ -472,8 +532,7 @@ static void draw_tile(int pos, int cx, int top, int focus_here, float lift)
 		if (!s)
 			need_add(app);
 	}
-	gfx_text_fit(name, sizeof(name), 15, 130, a->label);
-	gfx_text_center(cx, top + 70, 15, focus_here ? C_ACCENT : C_INK, name);
+	tile_name(cx, top + 70, focus_here ? C_ACCENT : C_INK, a->label);
 }
 
 static void draw_panel(void);
@@ -513,7 +572,7 @@ int droid_apps_draw(void)
 
 		if (top + ROW_H <= GRID_Y0 || top >= GRID_Y1)
 			continue;
-		a = apps_android_get(vis[i]);
+		a = app_get(vis[i]);
 		draw_tile(i, rtl_px(x0 + COL_W / 2 + (i % nc) * COL_W), top,
 			  here, here ? lift_amount(LIFT_APP((unsigned)a->key)) :
 				       0.0f);
@@ -585,11 +644,14 @@ static const char *const panel_names[P_COUNT] = {
 	N_("Open"), N_("App Info"), N_("Uninstall"),
 };
 
-/* the rows the focused app has: a system app cannot be uninstalled */
+/* the rows the focused app has: a system app cannot be uninstalled, and
+ * Android has no page of the File Manager */
 static int panel_rows(void)
 {
 	const struct aapp *a = focused();
 
+	if (a && vis[focus] == FILES)
+		return P_INFO;
 	return a && !a->system ? P_COUNT : P_UNINSTALL;
 }
 
@@ -612,7 +674,10 @@ static void draw_panel(void)
 	int k;
 
 	panel_dlg(&d);
+	/* the scrim covers the canvas, as that of nav.c's dialogs (gfx.h) */
+	gfx_set_clip(GFX_X0, GFX_Y0, GFX_X1, GFX_Y1);
 	dlg_draw(&d);
+	gfx_set_clip(0, 0, 640, 480);
 	k = dlg_hints(&d, &l, &n);
 	draw_hints(l, n, k);
 }
@@ -621,11 +686,15 @@ static void draw_panel(void)
  * front again (as for a game), the time counts as play time */
 static void launch(int app)
 {
-	const struct aapp *a = apps_android_get(app);
+	const struct aapp *a = app_get(app);
 	char why[160];
 
 	if (!a)
 		return;
+	if (app == FILES) {
+		start_app("--app files", a->pkg);
+		return;
+	}
 	if (sec_limit_locked()) {
 		set_toast(T("Play time is over for today"));
 		return;

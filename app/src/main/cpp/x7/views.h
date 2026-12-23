@@ -20,12 +20,27 @@
 #ifndef X7_VIEWS_H
 #define X7_VIEWS_H
 
+#include "gfx.h"
 #include "r3d.h"
 
 enum { VIEW_SYSTEMS, VIEW_GAMES, VIEW_NPAGES };
 
-#define SC_SYSTEMS_VIEW	"systems_view"	/* "carousel" (default) or "list" */
-#define SC_GAMES_VIEW	"games_view"	/* "cartridges" (default) or "list" */
+#define SC_SYSTEMS_VIEW	"systems_view"	/* "carousel" (default), "list" or
+					   "shelf" */
+#define SC_GAMES_VIEW	"games_view"	/* "cartridges" (default), "list" or
+					   "shelf" */
+
+/* the moves between Home and a Game page (frame.c, main.c): Home -> Game
+ * takes 0.75 s, the consoles going first and the cartridges coming from
+ * 0.35; Game -> Home takes 0.65 s, the cartridges going first and the
+ * consoles coming from 0.30. A page goes or comes VIEWS_MOVE_LO frame px
+ * (down or up), as the carousels' items do; on a taller screen (gfx.h) as
+ * much further as it is taller, so a list's rows are off it at the end */
+#define TO_GAME_IN	0.35
+#define TO_GAME_END	0.75
+#define TO_HOME_IN	0.30
+#define TO_HOME_END	0.65
+#define VIEWS_MOVE_LO	(200 + gfx_oy)
 
 struct view {
 	const char *id;		/* its value in x7-settings.cfg */
@@ -68,6 +83,20 @@ struct view {
 	 * (a model floating, spinning), with last frame's; 0: none. NULL:
 	 * it never does */
 	int (*rows)(int *y0, int *y1);
+	/* draw_lo() paints every pixel of every row it is given (the frame
+	 * need not clear them first) and zeroes the depth there */
+	int fills_lo;
+	/* When the only thing the page changes this frame is the model's
+	 * rectangle on a resting shelf: its lo columns x0..x1 and rows
+	 * y0..y1 (this and last frame's); 0: anything else. The frame then
+	 * redraws just that rectangle and doubles it, leaving the UI around
+	 * it as it is (the shelf's model stands clear of the text, header
+	 * and spines) */
+	int (*rect)(int *x0, int *y0, int *x1, int *y1);
+	void (*draw_lo_rect)(int x0, int y0, int x1, int y1);
+	/* the page's row its 3D part ends at on a taller screen
+	 * (views_band_foot()); NULL: it has none that does */
+	int (*foot)(void);
 };
 
 /* the view chosen for a page (VIEW_SYSTEMS, VIEW_GAMES) */
@@ -120,10 +149,10 @@ int  views_animating(void);
 void views_release(void);
 /* the Game page's items are a carousel (see struct view) */
 int  views_games_carousel(void);
-/* on a taller screen (gfx.h): the page's row the 3D column of the view up
- * ends at, where frame.c stops carrying its last rows into the rows below
- * the page (a list's front stops above the hints; a carousel has no
- * column: the page's end plus the extra, all of them) */
+/* on a taller screen (gfx.h): the page's row the 3D part of the view up
+ * (or moving) ends at, where frame.c stops carrying its last rows into the
+ * rows below the page (a list's front and the Shelf's ledge stop above the
+ * hints; a carousel has none: the page's end plus the extra, all of them) */
 int  views_band_foot(void);
 
 /* The Game page's jump by first letter (L2/R2): dir > 0 to the first

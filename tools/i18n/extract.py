@@ -7,7 +7,7 @@ extract.py - find the x7-frontend's user-visible English strings.
     python3 tools/i18n/extract.py --check
     python3 tools/i18n/extract.py --check-keys
 
-Scans the frontend C sources (br2-external/package/x7-frontend/src by
+Scans the frontend's C sources (app/src/main/cpp's x7 and android by
 default) and writes assets/i18n/strings.tsv: one row per distinct string,
 
     <English key>\t<file:line; file:line ...>
@@ -53,7 +53,8 @@ import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-SRC = os.path.join(ROOT, 'br2-external', 'package', 'x7-frontend', 'src')
+SRC = [os.path.join(ROOT, 'app', 'src', 'main', 'cpp', d)
+       for d in ('x7', 'android')]
 OUT = os.path.join(ROOT, 'assets', 'i18n', 'strings.tsv')
 
 # Files that hold no shipping UI text, or whose text is kept in English.
@@ -65,6 +66,7 @@ SKIP_FILES = {
     'motion.c', 'slide.c', 'stars.c', 'colors.c',
     'storscan.c', 'shelf.c',     # the Storage scan's file names, the shelf
     'labels.c', 'gmeta.c', 'frametime.c', 'theme.c', 'radio.c',
+    'scraper_db.c', 'scraper_match.c', 'scraper_tgdb.c',    # the sources' words
 }
 
 # The marks: a literal that is an argument of one of these is a key.
@@ -440,7 +442,7 @@ def scan_file(path, add, unwrapped, wrap=False):
 
 def main(argv):
     ap = argparse.ArgumentParser()
-    ap.add_argument('--src', default=SRC)
+    ap.add_argument('--src', action='append', metavar='DIR')
     ap.add_argument('--out', default=OUT)
     ap.add_argument('--stats', action='store_true')
     ap.add_argument('--check', action='store_true')
@@ -460,10 +462,11 @@ def main(argv):
         if where not in found[key]:
             found[key].append(where)
 
-    for fn in sorted(os.listdir(a.src)):
-        if fn.endswith('.c'):
-            scan_file(os.path.join(a.src, fn), add, unwrapped,
-                      a.wrap is not None and fn in a.wrap)
+    for src in a.src or SRC:
+        for fn in sorted(os.listdir(src)):
+            if fn.endswith('.c'):
+                scan_file(os.path.join(src, fn), add, unwrapped,
+                          a.wrap is not None and fn in a.wrap)
 
     if a.check:
         for u in unwrapped:

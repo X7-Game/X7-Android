@@ -16,7 +16,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 FONTS=${1:?usage: rebake-check.sh <font dir> <work dir>}
 W=${2:?usage: rebake-check.sh <font dir> <work dir>}
-SRC=${X7_SRC:-$REPO/br2-external/package/x7-frontend/src}
+SRC=${X7_SRC:-$REPO/app/src/main/cpp/x7}
 I18N=$REPO/assets/i18n
 mkdir -p "$W"
 

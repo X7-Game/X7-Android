@@ -4,27 +4,62 @@ Low-poly models of each system's console and its cartridge (or disc, card,
 disk or board) for the frontend game list. When a game is selected, its
 media moves into the console, while lids, doors and trays open and close.
 
-- `consoles/<id>.obj` + `.mtl`: the 114 consoles: the 38 of X7 Game's first set, described here, and the ones
-  under "More systems". Two are upright arcade
+- `consoles/<id>.obj` + `.mtl`: the 114 consoles: the 65 of X7 Game, described
+  here, and the ones under "More systems". Three are upright arcade
   cabinets: `arcade` (MAME) is a two-player multi-game cabinet in the look
   of MAME's branding (indigo space, a blue planet, chrome-blue strokes, no
-  logo), and `fbneo` a classic single-game one. `ports`, for games ported
+  logo), `fbneo` a classic single-game one, and `openbor` a wide four-player
+  one, for its beat 'em ups. `ports`, for games ported
   to the handheld itself, is the R36S in transparent purple: a glass shell
   over its insides (see "Glass and glow")
   - The home computers are the keyboard units: `msx1` a Philips VG-8020,
     `msx2` a red Panasonic FS-A1, `zxspectrum` the grey ZX Spectrum +2 and
     `amstradcpc` the CPC 464, the last two with their built-in cassette
-    decks, whose lids open for the tape
+    decks, whose lids open for the tape. `c64` and `vic20` share the
+    breadbin case (`src/console_c64.py` writes both), `atari800` is the
+    first Atari 800, `atarist` a 1040STF, `amiga600` an Amiga 500 (the folder
+    is RecalBox's, for the A500's and the A600's games) and `thomson` a
+    TO7/70
+  - The computers with a separate keyboard have it in front of them: `x1` a
+    rose red Sharp X1F, `pc88` a PC-8801mkIISR, `dos` the IBM PC 5150 with
+    its monitor and `scummvm` a multimedia PC of about 1995. ScummVM is a
+    program; that PC is what its adventures were sold for
+  - `zx81` and `chip8` (an RCA COSMAC VIP, the computer CHIP-8 was written
+    for) had no slot of their own: a cassette recorder stands beside them
+    (`recorder()` in `src/console_zx81.py`)
+  - `pocketstation` is a PS one: a PocketStation gets its programs through
+    the memory card slot, so it is the medium. A second, clear one is docked
+    beside the free slot
+  - `nds` is the first DS, open, and `psp` the PSP-1000; `gw` is a Wide
+    Screen Game & Watch on its wire stand, `supervision` the model with the
+    bending neck, `j2me` a Sony Ericsson K750i
   - `vectrex` has its own vector screen (glowing lines), `virtualboy`
     stands on its bipod, and `pico` (the Japanese yellow-and-navy Sega
     Pico) is modelled open
-- `media/<id>.obj` + `.mtl`: the 114 cartridges/media, likewise. The disc systems (segacd,
-  pcenginecd, psx) are bare discs, `fds` is a disk card, `arcade` and
-  `fbneo` are the same game board (`src/media_arcade.py` writes both), and
-  `ports` is a microSD card, which goes into the R36S's TF1 slot.
-  `msx1` and `msx2` share one MSX cartridge (`src/media_msx1.py` writes
-  both), `zxspectrum` and `amstradcpc` one compact cassette
-  (`src/media_zxspectrum.py`), and `pico` is a Storyware book
+  - Four are made up, because the system is a fantasy console with no
+    hardware. `pico8` is a small home console in PICO-8 palette colours, its
+    cartridge standing face-forward in a slot on top. `tic80` is a tiny blue
+    all-in-one computer in the colours of TIC-80's palette. `lowresnx` is
+    built to its manual's own words: a handheld with a pad, two buttons and
+    a little rubber keyboard below a touchscreen that slides. `vaporspec` is
+    a console of the 1980s with a striped sunset on it
+- `media/<id>.obj` + `.mtl`: the 114 cartridges/media (the ones under "More
+  systems" name their script there). The disc systems (segacd,
+  pcenginecd, psx, pcfx, scummvm) are bare discs, `fds` is a disk card, and
+  `ports` is a microSD card, which goes into the R36S's TF1 slot. `pico` is
+  a Storyware book, and `pico8`'s cartridge is a `.p8.png` made solid (see
+  "The game's picture"). `gw` is the LCD panel of a Game & Watch,
+  `pocketstation` the PocketStation itself, `j2me` a Memory Stick, and
+  `arduboy` the flash cartridge its community made. One script writes
+  several where the medium is the same:
+  - `media_arcade.py`: the game board of `arcade`, `fbneo` and `openbor`
+  - `media_msx1.py`: the MSX cartridge of `msx1` and `msx2`
+  - `media_zxspectrum.py`: the cassette of `zxspectrum`, `amstradcpc`,
+    `zx81` and `chip8`
+  - `media_pcenginecd.py`: the silver disc of `pcenginecd`, `pcfx` and
+    `scummvm`
+  - `media_atarist.py`: the 3.5" floppy of `atarist` and `amiga600`
+  - `media_dos.py`: the 5.25" floppy of `dos`, `pc88` and `x1`
 - `systems/<id>.json`: how that system's media goes into its console (see below)
 - `settings/<id>.obj` + `.mtl` + `.json`: the settings-page models (the R36S,
   the storage block, the battery), drawn to follow live values (see
@@ -32,6 +67,9 @@ media moves into the console, while lids, doors and trays open and close.
 - `switcher/frame.obj` + `.mtl` + `.json`: the Game Switcher's picture frame,
   which stretches to each picture's width:height (see "The Game Switcher's
   picture frame")
+- `folder/folder.obj` + `.mtl` + `.json`: the folder for a sub-folder of
+  games, in the accent's colours, with the games' media peeking out of it
+  (see "The folder")
 - `src/<kind>_<id>.py`: the script that builds each model. Run it to rebuild
   the OBJ/MTL (`python assets/models/src/console_nes.py`). `console_segacd.py`
   and `console_sega32x.py` add the Genesis from `consoles/megadrive.obj` (under
@@ -39,15 +77,18 @@ media moves into the console, while lids, doors and trays open and close.
 - `previews/`: renders at the frontend's 320x240 in RGB565, doubled to 640x480:
   - `console_*` and `media_*`, one per model
   - `system_*`, a four-frame insertion strip per system
-  - here they exist for the systems under "More systems" and for `megadrive`,
-    `sega32x` and `nes`, whose cartridges were redesigned. The contact sheets
-    and the settings and switcher previews below are X7 Game's and are not
-    copied here
+  - here they exist for the systems under "More systems", for `megadrive`,
+    `sega32x` and `nes`, whose cartridges were redesigned, and for the folder.
+    The contact sheets and the settings and switcher previews below are X7
+    Game's and are not copied here
   - `settings_*`, the settings-page models in several states, on a flat grey
     (`404040`), because glass shows the background
   - `switcher_frame`, the picture frame at 4:3, 3:2, 10:9, 16:9, 1:2 and 2:1,
     face-on above and turned 30 degrees below; `switcher_frame_<W>x<H>`, one
     aspect each
+  - `folder` (three SNES cartridges, purple), `folder_accents` (empty, as
+    built and in the eight accents) and `folder_media` (one to three games
+    of several systems)
 
 Ids are the ROM folder names: nes, fds, snes, gb, gbc, gba, mastersystem,
 megadrive, gamegear, sg1000, segacd, sega32x, pcengine, pcenginecd, ngp, ngpc,
@@ -153,13 +194,15 @@ model follows, what is an estimate, and what is made up because the system is a 
   exception is `sega32x`, the 32X plugged into a Genesis: 850. Settings-page
   models: the R36S 600; the storage block and the battery are counted as
   drawn (see their section). The switcher's picture frame: 300 (it is drawn
-  up to five times a frame).
+  up to five times a frame). The folder: 250, besides the media it shows.
 - Faces that point straight down may be left out (`faces={'bottom': None}`,
   or the Lynx's `drop_undersides()`): every frontend camera looks from
   above, at a pitch of 8 to 30 degrees.
 - No text, logos or trademarks.
-- The shapes and proportions are taken from photos of the real hardware on
-  Wikimedia Commons.
+- The shapes and proportions are taken from photos of the real hardware, on
+  Wikimedia Commons but for `x1` and `pc88` (each script names its photos).
+  The exceptions are the four with no hardware: `pico8`, `tic80`, `lowresnx`
+  and `vaporspec` (see their scripts).
 - How to make a model look 1:1 like the real console, and how to check it:
   [MODELLING.md](MODELLING.md).
 
@@ -170,6 +213,19 @@ box art or label:
 - **Cartridges and cards:** the label.
 - **Discs:** the printed side, as a ring around the hole.
 - **The arcade board:** a sticker.
+- **The PICO-8 cartridge:** its whole face. A PICO-8 game is itself a picture
+  of a cartridge (every `.p8.png` is 160 x 205 pixels), so the cartridge has
+  the picture's outline and the frontend draws the game file there,
+  uncropped (`image_aspect` 0.7805 is 160/205). A `.p8` text cart has no
+  picture and shows the fallback, the picture's grey.
+
+- **TIC-80, LowRes NX and VaporSpec cartridges:** a label in the shape of the
+  system's own screen (240 x 136, 160 x 128 and 768 x 576), so a cover or a
+  screenshot shows uncropped.
+- **The Game & Watch and the PocketStation:** the LCD.
+- **5.25" floppies:** a label at the top edge. These disks go in with that
+  edge towards the player, so in the insertion the picture is upside down,
+  as on a real one.
 
 How the picture area is defined:
 - Its triangles use the material `image`, and they carry texture coordinates
@@ -333,6 +389,54 @@ dark walnut, 16.2 x 13.2 x 1.85 cm round a 12 x 9 cm (4:3) opening.
 - `tools/models/stretch.py` is the reference for the stretch
   (`StretchModel(json).scene(aspect)`), and
   `br2-external/package/x7-frontend/src/frame3d.c` does the same.
+
+## The folder (`folder/`)
+
+A sub-folder of a system's games, as the game list shows it: a file folder
+in the look of the familiar flat folder icon. `src/folder.py` builds it;
+`tools/models/folder.py` is the reference for what the frontend does with
+it and renders its previews (`python tools/models/folder.py --previews`).
+
+- **The model:** 15 x 13.6 cm (the back), 194 triangles, 4 colours.
+  - The back, with its tab on the left, and the front flap: a slanted
+    panel, open 6 degrees, with a step up to its own tab on the right.
+    Leaning further makes the flap face the floor, and the light makes it
+    darker than the back.
+  - Between them a pocket, 1.8 cm deep at the bottom, where the games
+    stand.
+  - `papers`: two paper sheets, drawn only when the folder shows no games.
+  - As built it is the icon's yellow (#FFCE01 flap, #EDAF01 back).
+- **The accent** (`accent`): each listed material becomes the accent's hue
+  at lightness `l`, with the accent's saturation times `s` (at most 1),
+  snapped to RGB565. The flap is lighter (`l` 0.56) than the back (0.4).
+  Every accent then gives an equally light folder, on the dark and the
+  light theme's background, and graphite a grey one. The frontend's
+  `theme.c` already has the HLS helpers (`to_hls()`, `hls()`).
+- **The games** (`slots`, `box`, `depth_max`, `back`, `gap`, `sink`): the
+  folder shows its first games, up to three. Slot i of the list for that
+  number holds game i. Each is the system's media model with the game's
+  picture on its label, placed in four steps:
+  1. Stood up: a model deeper than it is tall (the Intellivision cartridge
+     lies flat) is stood on its far end, its near end up and its top to the
+     front: (x, y, z) -> (-x, z, y).
+  2. Fitted: scaled by s = min(box width / width, box height / height) in x
+     and y, and by min(s, depth_max / depth) in z. A thick cartridge is
+     flattened, so three fit in the pocket.
+  3. Placed: its bottom centre at the slot's x, at height
+     min(top - height, sink), so a short one does not float above the
+     pocket. In depth the last slot's item stands at the back (z = `back`),
+     and each slot before it `gap` in front of the one after it. Game 0 is
+     the front-most.
+  4. Rolled by the slot's `roll`, in degrees (+ leans left), about its
+     bottom centre.
+- **In the frontend:** `tools/frontend/mkmodels.py` packs it into
+  `folder/folder.x7f` (the json's numbers, the accent materials and the
+  `empty` group travel in the file), `foldermodel.c` places the media as
+  `place()` above does, and `r3d` draws them with the folder. A folder in a
+  carousel's side slot shows its front game only (the whole costs a medium
+  three times over); the one in the middle and the list view's show all of
+  them. `tests/frontend/foldermodel.sh` compares every triangle of every
+  system's medium, for one, two and three games, with `folder.py`.
 
 ## Tools (`tools/models/`)
 

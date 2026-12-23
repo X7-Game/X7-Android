@@ -1,7 +1,7 @@
-# Japanese - DRAFT, machine-translated; needs native review.
+# Japanese - DRAFT, machine-translated; needs native review.	
 # key	translation
-# Phase B: new keys, English values until phase E translates them.
-# Phase C: new keys, English values until phase E translates them.
+# Phase B: new keys, English values until phase E translates them.	
+# Phase C: new keys, English values until phase E translates them.	
 "%s"	"%s"
 "%s" (%s) is removed from %s. This cannot be undone.	「%s」（%s）を%sから削除します。元に戻せません。
 "%s" is there already. Replace it?	"%s" はすでにあります。上書きしますか？
@@ -136,6 +136,7 @@ Change PIN	PINを変更
 Change tab	タブ切り替え
 Charge cycles	充電サイクル
 Charge Hop	Charge Hop
+Charge only	充電のみ
 Charger	充電器
 Charging	充電中
 Charging · about %s to full	充電中 · フル充電まで約 %s
@@ -173,10 +174,12 @@ Controller daemon	コントローラーデーモン
 Controls	操作
 Copy each game into the folder for its system on the SD card.	各ゲームを SD カード上のそのシステムのフォルダーにコピーしてください。
 Copy these files into %s on the card:	次をカードの %s にコピー：
+Copy your files to it, then eject it on the computer when you are done.	ファイルをコピーしたら、終わったときに PC で取り出してください。
 Cores	コア数
 Could not clear everything: %s freed	すべては消去できませんでした：%s 解放
 Could not create the bug report	バグレポートを作成できませんでした
 Could not delete %s	%sを削除できませんでした
+Could not delete all of the Neo Geo cache	Neo Geo のキャッシュをすべて削除できませんでした
 Could not delete every child mode save: %s freed	子供モードのセーブをすべては削除できませんでした：%s 解放
 Could not delete every old save state: %s freed	古いステートセーブをすべては削除できませんでした：%s 解放
 Could not delete every save state: %s freed	ステートセーブをすべては削除できませんでした：%s 解放
@@ -219,6 +222,7 @@ Delete its save states	ステートセーブを削除
 Delete its save states?	ステートセーブを削除しますか？
 Delete its saves	セーブを削除
 Delete its saves?	セーブを削除しますか？
+Delete Neo Geo cache	Neo Geo のキャッシュを削除
 Delete old save states	古いステートセーブを削除
 Delete old save states?	古いステートセーブを削除しますか？
 Delete the game, its saves and states?	ゲームとセーブ、ステートセーブを削除しますか？
@@ -251,6 +255,7 @@ DONE	完了
 Done	完了
 Downloads	ダウンロード
 Drop	ドロップ
+Eject X7DATA on the computer first, or files being copied may be damaged.	先に PC で X7DATA を取り出してください。コピー中のファイルが壊れることがあります。
 Empty	空き
 Emulator: %s	エミュレーター：%s
 Emulator: < %s >	エミュレーター：< %s >
@@ -304,6 +309,7 @@ Games View	ゲームの表示
 Games, saves, save states, screenshots and the emulators' own settings are not touched.	ゲーム、セーブ、ステートセーブ、スクリーンショット、エミュレーター自体の設定は変更されません。
 GB	GB
 Genre	ジャンル
+Getting the game ready. Its first start takes about %d seconds.	ゲームを準備中です。初回の起動には約%d秒かかります。
 Given back when a game needs it	ゲームが必要とするときに解放されます
 Gold	ゴールド
 Graph	グラフ
@@ -369,6 +375,7 @@ Native Menu	本体メニュー
 Native port	ネイティブ移植版
 Navigation	操作
 Needs game files	ゲームファイルが必要です
+Neo Geo cache deleted: %llu MB	Neo Geo のキャッシュを削除しました：%llu MB
 Never	なし
 New best!	ベスト更新！
 No	いいえ
@@ -447,6 +454,7 @@ PLAY	プレイ
 Play a random game from your library	ライブラリからランダムにゲームを遊ぶ
 Play time	プレイ時間
 Players	プレイヤー数
+Please wait...	お待ちください...
 Plugged in	接続済み
 PM	午後
 Pop	ポン
@@ -482,10 +490,12 @@ Remove?	外しますか？
 Rename	名前を変更
 REPAIR	修復
 reset	リセット
+Reset Game	ゲームをリセット
 Reset all settings	すべての設定をリセット
 Reset all settings?	すべての設定をリセットしますか？
 Reset cartridge colors	カートリッジの色をリセット
 Reset cartridge colors?	カートリッジの色をリセットしますか？
+Restart this game?	このゲームを再起動しますか？
 Reset RetroArch settings	RetroArch の設定をリセット
 Reset RetroArch settings?	RetroArch の設定をリセットしますか？
 Reset, but not everything could be saved	リセットしましたが、すべてを保存できませんでした
@@ -546,6 +556,7 @@ Settings	設定
 Settings reset	設定をリセットしました
 Setup guide	セットアップガイド
 Share of battery use	使用量の割合
+Shelf	シェルフ
 Shell	シェル
 SHIFT	シフト
 Shift	Shift
@@ -586,6 +597,8 @@ Step 1 of 2	ステップ 1 / 2
 Step 2 of 2	ステップ 2 / 2
 Still no games on the card	カードにはまだゲームがありません
 Stop	ストップ
+STOP	停止
+Stop Transfer files?	ファイル転送を停止しますか？
 Storage	ストレージ
 Switch	スイッチ
 Switch off after standby	スタンバイ後に電源オフ
@@ -600,8 +613,10 @@ TF card	TFカード
 That name cannot be used	その名前は使えません
 The app crashed (signal %d). Log: /share/system/logs/last-game.log	アプリがクラッシュしました（シグナル %d）。ログ：/share/system/logs/last-game.log
 The app stopped with error %d. Log: /share/system/logs/last-game.log	アプリがエラー %d で終了しました。ログ：/share/system/logs/last-game.log
+The big games' graphics and sound files: made again at their next start	大型ゲームのグラフィックとサウンドのファイル：次回起動時に再生成されます
 The card could not be read.	カードを読み取れませんでした。
 The colors picked for single games are forgotten: those games show what the Cartridge colors setting gives them.	個々のゲームで選んだ色は消去され、それらのゲームには「カートリッジの色」設定の色が表示されます。
+The computer still has X7DATA. Eject it there first.	PC にまだ X7DATA があります。先にそこで取り出してください。
 The data partition (X7DATA) is not ready.	データ領域（X7DATA）の準備ができていません。
 The emulator crashed (signal %d). Log: /share/system/logs/last-game.log	エミュレーターがクラッシュしました（シグナル %d）。ログ：/share/system/logs/last-game.log
 The emulator stopped with error %d. Log: /share/system/logs/last-game.log	エミュレーターがエラー %d で停止しました。ログ：/share/system/logs/last-game.log
@@ -617,6 +632,7 @@ The R36S in About	デバイス情報の R36S
 The setting itself, the emulators and the games stay.	設定自体、エミュレーター、ゲームは残ります。
 The storage page could not be drawn.	ストレージのページを表示できませんでした。
 There are no games in your library yet.	ライブラリにはまだゲームがありません。
+There is no Neo Geo cache to delete	削除できる Neo Geo のキャッシュがありません
 Third party licenses	サードパーティライセンス
 This app may not open that folder	このアプリはそのフォルダーを開けません
 this menu	このメニュー
@@ -633,6 +649,10 @@ Time's up	時間切れ
 To leave child mode, press SELECT on the Games page and enter your PIN.	子供モードを終了するには、ゲームのページでSELECTを押してPINを入力します。
 TOGGLE	切り替え
 Too short (at least %d)	%d 文字以上にしてください
+Transfer files	ファイル転送
+Transfer files could not be stopped	ファイル転送を停止できませんでした
+Transfer files could not start	ファイル転送を開始できませんでした
+Transfer files will be turned off if you open a game or an app.	ゲームやアプリを開くとファイル転送はオフになります。
 Transparent black	クリアブラック
 Transparent blue	クリアブルー
 Transparent green	クリアグリーン
@@ -653,7 +673,9 @@ unknown	不明
 Unplugged	取り外し
 Up time	稼働時間
 USB debug shell	USB デバッグシェル
+USB debugging	USB デバッグ
 Use standby	スタンバイを使う
+Use USB to	USB の用途
 Video	動画
 VIEW	表示
 View power management	電源管理を表示
@@ -668,8 +690,11 @@ X7 Game version	X7 Game バージョン
 X7 Game's own files: the settings, the emulators' configurations, logs and caches in X7DATA/system, and the space the card's file system keeps for itself. To free space here, use Clear the cache in the Storage page's options (X).	X7 Game 自身のファイル：X7DATA/system にある設定、エミュレーターの構成、ログ、キャッシュ、およびカードのファイルシステムが自身のために確保している領域です。ここで空き容量を増やすには、ストレージページのオプション（X）の「キャッシュを消去」を使ってください。
 X7DATA (SD card)	X7DATA (SD カード)
 X7DATA (your games and saves) was not closed cleanly last time, for example because the battery ran out or the console hung. It may be damaged, and games may then fail to save.	X7DATA（ゲームとセーブデータ）は前回正しく閉じられませんでした（バッテリー切れや本体のフリーズなど）。破損している可能性があり、ゲームが保存できないことがあります。
+X7DATA could not be mounted again	X7DATA を再マウントできませんでした
 X7DATA free	X7DATA 空き
 X7DATA is almost full: games may not save.	X7DATA がほぼ満杯です：ゲームが保存できない可能性があります。
+X7DATA is in use: Transfer files could not start	X7DATA 使用中：ファイル転送を開始できませんでした
+X7DATA is on the computer as a USB drive.	X7DATA は USB ドライブとして PC に接続されています。
 X7DATA is read-only: games will not save. Check the card on a PC.	X7DATA が読み取り専用です：ゲームは保存されません。PC でカードを確認してください。
 X7DATA still has problems: check the card on a PC.	X7DATA にまだ問題があります：PC でカードを確認してください。
 X7DATA total	X7DATA 合計
@@ -692,9 +717,6 @@ The two PINs did not match	2つのPINが合いませんでした
 This arcade game needs another emulator; see last-game.log.	このアーケードゲームには別のエミュレーターが必要です。last-game.log を見てください。
 Try again in %d:%02d	リトライまで %d:%02d
 tries left: %d	残り回数：%d
-"%s": the game's own file, its CD tracks and its picture are removed from X7DATA, with %d save file or save state (%s). The rest of its folder, with its other games, stays. Child mode's saves stay. This cannot be undone.	"%s"：ゲームファイルそのもの、CDトラック、画像が X7DATA から削除されます。%d 個のセーブまたはステートセーブ（%s）も削除されます。フォルダーの残りと、その中の他のゲームは残ります。子供モードのセーブも残ります。元に戻せません。
-"%s": the game's own file, its CD tracks and its picture are removed from X7DATA. The rest of its folder, with its other games and their pictures, stays. Its saves and save states stay, and so do child mode's.	"%s"：ゲームファイルそのもの、CDトラック、画像が X7DATA から削除されます。フォルダーの残りと、その中の他のゲームとその画像は残ります。セーブとステートセーブは残ります。子供モードのセーブも残ります。
-Only its game file, its CD tracks and its picture are removed from X7DATA; the folder and its other games stay.	ゲームファイルそのもの、CDトラック、画像だけが X7DATA から削除されます。フォルダーと他のゲームは残ります。
 The folder "%s" and everything in it are removed from X7DATA.	フォルダー「%s」とその中身すべてが X7DATA から削除されます。
 Too many games to list in %s	%sのゲームが増えすぎてリスト表示できません
 Could not save (quick save)	保存できませんでした（クイックセーブ）
@@ -747,11 +769,141 @@ Your games	あなたのゲーム
 App Info	アプリ情報
 Game Switcher	ゲームスイッチャー
 Resume after power off	電源オフ後に再開
-Hold FN on Home; hold FN 3 s in a game to save and switch	ホームでFNを長押し、ゲーム内でFNを3秒長押しすると保存して切り替え
 POWER in a game saves your place; the next start goes back to it	ゲーム内でPOWERを押すと現在地を保存し、次回起動時にそこに戻ります
 RESUME	再開
 This game is no longer on the card	このゲームはカードにありません
 %d days ago	%d 日前
 %d minutes ago	%d 分前
 %d hours ago	%d 時間前
-No saved positions yet. In a game, hold FN for 3 seconds.	保存済みのポジションはまだありません。ゲーム内でFNを3秒長押し。
+Hold FN for	FNを長押しする時間
+Hold FN on Home; hold FN in a game to save and switch	ホームでFNを長押し、ゲーム内でFNを長押しすると保存して切り替え
+No saved positions yet. Hold FN in a game to save one.	保存済みのポジションはまだありません。ゲーム内でFNを長押しして保存してください。
+Could not go back into the game	ゲームに戻れませんでした
+Remove %s from the Game Switcher?	ゲームスイッチャーから%sを削除しますか？
+Its saved position goes. The game, its saves and its save states stay.	保存済みのポジションが削除されます。ゲーム、セーブ、ステートセーブは残ります。
+0.5 s	0.5秒
+1 s	1秒
+1.5 s	1.5秒
+2 s	2秒
+2.5 s	2.5秒
+3 s	3秒
+3.5 s	3.5秒
+4 s	4秒
+4.5 s	4.5秒
+5 s	5秒
+Sound output	音声出力
+Mono	モノラル
+Stereo	ステレオ
+%s (all games)	%s（すべてのゲーム）
+# BIOS Checklist: new keys (draft, needs native review).	
+A wrong file	ファイルが正しくありません
+All good	すべて正常
+BIOS Checklist	BIOS チェックリスト
+BIOS files	BIOS ファイル
+BIOS files, checked by MD5	BIOS ファイルを MD5 で確認
+blueMSX copies these files itself	blueMSX がこれらのファイルを自動でコピーします
+Checking X7DATA…	X7DATAを確認中…
+Checking...	確認中...
+Found, not checked	見つかりました（未確認）
+Missing	見つかりません
+No BIOS files to check	確認する BIOS ファイルがありません
+OK: %s	OK: %s
+Okay • %d optional BIOS missing	OK • オプション BIOS が %d 個ありません
+One of these is enough	どれか一つでOKです
+Optional	オプション
+Other systems	他のシステム
+Required	必要
+Something missing	ファイルがありません
+Wrong file or bad copy	正しくないファイルかダメなコピー
+Your systems	あなたのシステム
+# BIOS checklist: option-only notes and region groups.	
+Needed for %s games	%s のゲームに必要
+Not covered: %s	未チェック: %s
+PCSX4All uses these BIOS names automatically	PCSX4All はこれらの BIOS 名を自動で使います
+Used if the emulator's BIOS option is set to System Card 1	エミュレータの BIOS オプションが System Card 1 のときだけ使う
+Used if the emulator's BIOS option is set to System Card 2	エミュレータの BIOS オプションが System Card 2 のときだけ使う
+Used if the emulator's BIOS option is set to System Card 2 US	エミュレータの BIOS オプションが System Card 2 US のときだけ使う
+Used if the emulator's BIOS option is set to System Card 3 US	エミュレータの BIOS オプションが System Card 3 US のときだけ使う
+Used if the emulator's BIOS option is set to Games Express	エミュレータの BIOS オプションが Games Express のときだけ使う
+Used if the emulator's BIOS option is set to c52.bin	エミュレータの BIOS オプションが c52.bin のときだけ使う
+Used if the emulator's BIOS option is set to g7400.bin	エミュレータの BIOS オプションが g7400.bin のときだけ使う
+Used if the emulator's BIOS option is set to jopac.bin	エミュレータの BIOS オプションが jopac.bin のときだけ使う
+Put it next to the games	ゲームの近くに置く
+Provided by X7 Game	X7 Game から
+USA	アメリカ
+Europe	ヨーロッパ
+Japan	日本
+# File Manager: drafts, machine-translated; need native review.
+%s is a folder there already	%s は同名のフォルダーが既にあります
+%s is there already	%s は既に存在します
+A computer is using the card. Eject it there first.	パソコンがカードを使用中です。先にパソコン側で取り出してください。
+A folder and a file cannot replace each other	フォルダーとファイルは置き換えられません
+A folder cannot go into itself	フォルダーを自分自身の中には入れられません
+A folder goes with everything in it.	フォルダーは中身ごと削除されます。
+ACTIONS	操作
+Actions	操作
+Already there	既にあります
+Another drive: left alone	別のドライブ:そのままにしました
+Both are the same file	同じファイルです
+Both panels show the same folder.	両方のパネルで同じフォルダーを表示しています。
+Cancelled	キャンセルしました
+Copy to the other panel	もう一方のパネルへコピー
+Move to the other panel	もう一方のパネルへ移動
+Copying	コピー中
+Delete the marked items (%d)?	マークした項目を削除しますか?(%d)
+Deleting	削除中
+Details	詳細
+Disk info	ディスク情報
+Done, but not everything	完了しましたが、一部は処理されていません
+Done: other drives were left alone	完了:他のドライブには触れていません
+Error	エラー
+File Manager	ファイルマネージャー
+Files	ファイル
+Folders	フォルダー
+MARK	選択
+Mark all	すべて選択
+Mark none	選択を解除
+Marked: %d	選択中:%d
+MENU	メニュー
+Menu	メニュー
+Merge	統合
+Modified	更新日時
+Moving	移動中
+New folder	新しいフォルダー
+Not a file, folder or link	ファイル、フォルダー、リンクのいずれでもありません
+Not found	見つかりません
+Not permitted	許可されていません
+Nothing to do	対象がありません
+On disk	ディスク上
+Only the first %d are shown	最初の %d 件のみ表示しています
+Open the system's folders instead? This needs the PIN.	代わりにシステムのフォルダーを開きますか?PINが必要です。
+Other drives were not counted.	他のドライブは数えていません。
+Overwrite	上書き
+Overwrite all	すべて上書き
+Owner	所有者
+Quit	終了
+Read or write error	読み書きエラー
+Read-only	読み取り専用
+Set a PIN in Settings to open X7 Game's own files.	X7 Game自身のファイルを開くには、設定でPINを設定してください。
+Skip	スキップ
+Skip all	すべてスキップ
+System files	システムファイル
+The file is empty	ファイルは空です
+The folders are nested too deep	フォルダーの階層が深すぎます
+The game card is not mounted.	ゲームカードがマウントされていません。
+The name is too long	名前が長すぎます
+There is no space left	空き容量がありません
+This file is too big to view	このファイルは大きすぎて表示できません
+This is not a text file	テキストファイルではありません
+This name cannot be used	この名前は使えません
+Total	合計
+Used	使用済み
+View	表示
+This is the console's live system, not stored files. It cannot be changed, copied or measured here.	これは本体の動作中のシステムで、保存されたファイルではありません。ここでは変更・コピー・サイズ計測はできません。
+These files start the console. If you change them, it might not start any more. Go on?	これらのファイルは本体を起動します。変更すると、起動しなくなるかもしれません。続けますか？
+The security settings cannot be saved, so the PIN is not asked here.	セキュリティ設定を保存できないため、ここではPINを尋ねません。
+This folder is read-only	このフォルダは読み取り専用です
+Ask	確認する
+When connected to a computer	パソコンに接続したとき
+Connect the USB cable to a computer.	USBケーブルをパソコンに接続してください。
+X7DATA will appear there as a USB drive.	X7DATA は USB ドライブとして表示されます。

@@ -136,6 +136,7 @@ Change PIN	Cambiar PIN
 Change tab	Cambiar de pestaña
 Charge cycles	Ciclos de carga
 Charge Hop	Charge Hop
+Charge only	Solo carga
 Charger	Cargador
 Charging	Cargando
 Charging · about %s to full	Cargando · unos %s para completar
@@ -173,10 +174,12 @@ Controller daemon	Servicio de mandos
 Controls	Controles
 Copy each game into the folder for its system on the SD card.	Copia cada juego en la carpeta de su sistema en la tarjeta SD.
 Copy these files into %s on the card:	Copia estos archivos en %s de la tarjeta:
+Copy your files to it, then eject it on the computer when you are done.	Copia tus archivos en él y, cuando termines, expúlsalo en el PC.
 Cores	Núcleos
 Could not clear everything: %s freed	No se pudo vaciar todo: %s liberados
 Could not create the bug report	No se pudo crear el informe de errores
 Could not delete %s	No se pudo borrar %s
+Could not delete all of the Neo Geo cache	No se pudo eliminar toda la caché de Neo Geo
 Could not delete every child mode save: %s freed	No se pudieron eliminar todas las partidas del modo infantil: %s liberados
 Could not delete every old save state: %s freed	No se pudieron eliminar todos los estados guardados antiguos: %s liberados
 Could not delete every save state: %s freed	No se pudieron eliminar todos los estados guardados: %s liberados
@@ -219,6 +222,7 @@ Delete its save states	Eliminar sus estados guardados
 Delete its save states?	¿Eliminar sus estados guardados?
 Delete its saves	Eliminar sus partidas
 Delete its saves?	¿Eliminar sus partidas?
+Delete Neo Geo cache	Eliminar la caché de Neo Geo
 Delete old save states	Eliminar estados guardados antiguos
 Delete old save states?	¿Eliminar estados guardados antiguos?
 Delete the game, its saves and states?	¿Eliminar el juego, sus partidas y estados?
@@ -251,6 +255,7 @@ DONE	LISTO
 Done	Listo
 Downloads	Descargas
 Drop	Caída
+Eject X7DATA on the computer first, or files being copied may be damaged.	Expulsa X7DATA en el PC primero, o los archivos que se copian pueden dañarse.
 Empty	Vacío
 Emulator: %s	Emulador: %s
 Emulator: < %s >	Emulador: < %s >
@@ -304,6 +309,7 @@ Games View	Vista de juegos
 Games, saves, save states, screenshots and the emulators' own settings are not touched.	Los juegos, las partidas guardadas, los estados guardados, las capturas y los ajustes de los propios emuladores no se tocan.
 GB	GB
 Genre	Género
+Getting the game ready. Its first start takes about %d seconds.	Preparando el juego. El primer inicio tarda unos %d segundo. | Preparando el juego. El primer inicio tarda unos %d segundos.
 Given back when a game needs it	Se libera cuando un juego la necesita
 Gold	Dorado
 Graph	Gráfico
@@ -369,6 +375,7 @@ Native Menu	Menú nativo
 Native port	Port nativo
 Navigation	Navegación
 Needs game files	Necesita archivos del juego
+Neo Geo cache deleted: %llu MB	Caché de Neo Geo eliminada: %llu MB
 Never	Nunca
 New best!	¡Nuevo récord!
 No	No
@@ -447,6 +454,7 @@ PLAY	JUGAR
 Play a random game from your library	Jugar a un juego al azar de tu biblioteca
 Play time	Tiempo de juego
 Players	Jugadores
+Please wait...	Espera, por favor...
 Plugged in	Conectado
 PM	p. m.
 Pop	Pop
@@ -482,10 +490,12 @@ Remove?	¿Quitar?
 Rename	Cambiar nombre
 REPAIR	REPARAR
 reset	reiniciar
+Reset Game	Reiniciar juego
 Reset all settings	Restablecer todos los ajustes
 Reset all settings?	¿Restablecer todos los ajustes?
 Reset cartridge colors	Restablecer colores del cartucho
 Reset cartridge colors?	¿Restablecer los colores del cartucho?
+Restart this game?	¿Reiniciar este juego?
 Reset RetroArch settings	Restablecer ajustes de RetroArch
 Reset RetroArch settings?	¿Restablecer los ajustes de RetroArch?
 Reset, but not everything could be saved	Restablecido, pero no se pudo guardar todo
@@ -546,6 +556,7 @@ Settings	Ajustes
 Settings reset	Ajustes restablecidos
 Setup guide	Guía de instalación
 Share of battery use	Parte del consumo
+Shelf	Estante
 Shell	Carcasa
 SHIFT	MAYÚS
 Shift	Mayús
@@ -586,6 +597,8 @@ Step 1 of 2	Paso 1 de 2
 Step 2 of 2	Paso 2 de 2
 Still no games on the card	Todavía no hay juegos en la tarjeta
 Stop	Tope
+STOP	PARAR
+Stop Transfer files?	¿Detener la transferencia de archivos?
 Storage	Almacenamiento
 Switch	Interruptor
 Switch off after standby	Apagar tras la espera
@@ -600,8 +613,10 @@ TF card	Tarjeta TF
 That name cannot be used	Ese nombre no se puede usar
 The app crashed (signal %d). Log: /share/system/logs/last-game.log	La aplicación falló (señal %d). Registro: /share/system/logs/last-game.log
 The app stopped with error %d. Log: /share/system/logs/last-game.log	La aplicación se detuvo con el error %d. Registro: /share/system/logs/last-game.log
+The big games' graphics and sound files: made again at their next start	Los archivos de gráficos y sonido de los juegos grandes: se vuelven a crear al iniciarlos
 The card could not be read.	No se pudo leer la tarjeta.
 The colors picked for single games are forgotten: those games show what the Cartridge colors setting gives them.	Se olvidan los colores elegidos para juegos concretos: esos juegos muestran lo que da el ajuste Colores del cartucho.
+The computer still has X7DATA. Eject it there first.	El PC aún tiene X7DATA. Expúlsalo allí primero.
 The data partition (X7DATA) is not ready.	La partición de datos (X7DATA) no está lista.
 The emulator crashed (signal %d). Log: /share/system/logs/last-game.log	El emulador se bloqueó (señal %d). Registro: /share/system/logs/last-game.log
 The emulator stopped with error %d. Log: /share/system/logs/last-game.log	El emulador se detuvo con el error %d. Registro: /share/system/logs/last-game.log
@@ -617,6 +632,7 @@ The R36S in About	El R36S de Acerca del dispositivo
 The setting itself, the emulators and the games stay.	El ajuste en sí, los emuladores y los juegos permanecen.
 The storage page could not be drawn.	No se pudo mostrar la página de almacenamiento.
 There are no games in your library yet.	Todavía no hay juegos en tu biblioteca.
+There is no Neo Geo cache to delete	No hay caché de Neo Geo que eliminar
 Third party licenses	Licencias de terceros
 This app may not open that folder	Esta app no puede abrir esa carpeta
 this menu	este menú
@@ -633,6 +649,10 @@ Time's up	Se acabó el tiempo
 To leave child mode, press SELECT on the Games page and enter your PIN.	Para salir del modo infantil, pulsa SELECT en la página Juegos e introduce tu PIN.
 TOGGLE	CAMBIAR
 Too short (at least %d)	Demasiado corto (mínimo %d)
+Transfer files	Transferencia de archivos
+Transfer files could not be stopped	No se pudo detener la transferencia de archivos
+Transfer files could not start	No se pudo iniciar la transferencia de archivos
+Transfer files will be turned off if you open a game or an app.	La transferencia de archivos se desactivará si abres un juego o una aplicación.
 Transparent black	Negro transparente
 Transparent blue	Azul transparente
 Transparent green	Verde transparente
@@ -653,7 +673,9 @@ unknown	desconocido
 Unplugged	Desconectado
 Up time	Tiempo encendido
 USB debug shell	Shell de depuración USB
+USB debugging	Depuración USB
 Use standby	Usar modo de espera
+Use USB to	Usar USB para
 Video	Vídeos
 VIEW	VISTA
 View power management	Ver gestión de energía
@@ -668,8 +690,11 @@ X7 Game version	Versión de X7 Game
 X7 Game's own files: the settings, the emulators' configurations, logs and caches in X7DATA/system, and the space the card's file system keeps for itself. To free space here, use Clear the cache in the Storage page's options (X).	Los archivos propios de X7 Game: los ajustes, las configuraciones de los emuladores, los registros y las cachés en X7DATA/system, y el espacio que el sistema de archivos de la tarjeta se reserva. Para liberar espacio aquí, usa Vaciar la caché en las opciones de la página Almacenamiento (X).
 X7DATA (SD card)	X7DATA (tarjeta SD)
 X7DATA (your games and saves) was not closed cleanly last time, for example because the battery ran out or the console hung. It may be damaged, and games may then fail to save.	X7DATA (tus juegos y partidas) no se cerró correctamente la última vez, por ejemplo porque se agotó la batería o la consola se colgó. Puede estar dañado y los juegos podrían no guardar.
+X7DATA could not be mounted again	No se pudo volver a montar X7DATA
 X7DATA free	X7DATA libre
 X7DATA is almost full: games may not save.	X7DATA está casi lleno: es posible que los juegos no se guarden.
+X7DATA is in use: Transfer files could not start	X7DATA está en uso: no se pudo iniciar la transferencia de archivos
+X7DATA is on the computer as a USB drive.	X7DATA está en el PC como unidad USB.
 X7DATA is read-only: games will not save. Check the card on a PC.	X7DATA está en solo lectura: los juegos no se guardarán. Comprueba la tarjeta en un PC.
 X7DATA still has problems: check the card on a PC.	X7DATA sigue teniendo problemas: comprueba la tarjeta en un PC.
 X7DATA total	X7DATA total
@@ -692,9 +717,6 @@ The two PINs did not match	Los dos PIN no coinciden
 This arcade game needs another emulator; see last-game.log.	Este juego de arcade necesita otro emulador; consulta last-game.log.
 Try again in %d:%02d	Inténtalo de nuevo en %d:%02d
 tries left: %d	intentos restantes: %d
-"%s": the game's own file, its CD tracks and its picture are removed from X7DATA, with %d save file or save state (%s). The rest of its folder, with its other games, stays. Child mode's saves stay. This cannot be undone.	"%s": el archivo del juego, sus pistas de CD, su imagen y %d partida o estado guardado (%s) se eliminan de X7DATA. El resto de su carpeta, con sus otros juegos, se queda. Las partidas del modo infantil se quedan. No se puede deshacer. | "%s": el archivo del juego, sus pistas de CD, su imagen y %d partidas y estados guardados (%s) se eliminan de X7DATA. El resto de su carpeta, con sus otros juegos, se queda. Las partidas del modo infantil se quedan. No se puede deshacer.
-"%s": the game's own file, its CD tracks and its picture are removed from X7DATA. The rest of its folder, with its other games and their pictures, stays. Its saves and save states stay, and so do child mode's.	"%s": el archivo del juego, sus pistas de CD y su imagen se eliminan de X7DATA. El resto de su carpeta, con sus otros juegos y sus imágenes, se queda. Las partidas y los estados guardados se quedan, también los del modo infantil.
-Only its game file, its CD tracks and its picture are removed from X7DATA; the folder and its other games stay.	Solo el archivo del juego, sus pistas de CD y su imagen se eliminan de X7DATA; la carpeta y los otros juegos se quedan.
 The folder "%s" and everything in it are removed from X7DATA.	La carpeta "%s" y todo lo que contiene se eliminan de X7DATA.
 Too many games to list in %s	Demasiados juegos para listar en %s
 Could not save (quick save)	No se pudo guardar (guardado rápido)
@@ -747,11 +769,141 @@ Your games	Tus juegos
 App Info	Información de la aplicación
 Game Switcher	Cambiador de juegos
 Resume after power off	Reanudar después de apagar
-Hold FN on Home; hold FN 3 s in a game to save and switch	Mantén FN pulsado en Inicio; mantén FN pulsado 3 s en un juego para guardar y cambiar
 POWER in a game saves your place; the next start goes back to it	POWER en un juego guarda tu posición; el próximo inicio vuelve a ella
 RESUME	REANUDAR
 This game is no longer on the card	Este juego ya no está en la tarjeta
 %d days ago	hace 1 día | hace %d días
 %d minutes ago	hace 1 minuto | hace %d minutos
 %d hours ago	hace 1 hora | hace %d horas
-No saved positions yet. In a game, hold FN for 3 seconds.	Aún no hay posiciones guardadas. En un juego, mantén FN pulsado 3 s.
+Hold FN for	Mantén FN pulsado durante
+Hold FN on Home; hold FN in a game to save and switch	Mantén FN pulsado en Inicio; mantén FN pulsado en un juego para guardar y cambiar
+No saved positions yet. Hold FN in a game to save one.	Aún no hay posiciones guardadas. En un juego, mantén FN pulsado para guardar una.
+Could not go back into the game	No se pudo volver al juego
+Remove %s from the Game Switcher?	¿Eliminar %s del cambiador de juegos?
+Its saved position goes. The game, its saves and its save states stay.	Se elimina su posición guardada. El juego, sus partidas y estados guardados se conservan.
+0.5 s	0,5 s
+1 s	1 s
+1.5 s	1,5 s
+2 s	2 s
+2.5 s	2,5 s
+3 s	3 s
+3.5 s	3,5 s
+4 s	4 s
+4.5 s	4,5 s
+5 s	5 s
+Sound output	Salida de audio
+Mono	Mono
+Stereo	Estéreo
+%s (all games)	%s (todos los juegos)
+# BIOS Checklist: new keys (draft, needs native review).
+A wrong file	Un archivo equivocado
+All good	Todo correcto
+BIOS Checklist	Lista de comprobación de BIOS
+BIOS files	Archivos BIOS
+BIOS files, checked by MD5	Archivos BIOS, comprobados por MD5
+blueMSX copies these files itself	blueMSX copia estos archivos por sí mismo
+Checking X7DATA…	Comprobando X7DATA…
+Checking...	Comprobando...
+Found, not checked	Encontrado, sin comprobar
+Missing	Falta
+No BIOS files to check	No hay archivos BIOS que comprobar
+OK: %s	OK: %s
+Okay • %d optional BIOS missing	De acuerdo • falta 1 BIOS opcional | De acuerdo • faltan %d BIOS opcionales
+One of these is enough	Uno de estos basta
+Optional	Opcional
+Other systems	Otros sistemas
+Required	Obligatorio
+Something missing	Falta algo
+Wrong file or bad copy	Archivo equivocado o copia dañada
+Your systems	Tus sistemas
+# BIOS checklist: option-only notes and region groups.
+Needed for %s games	Necesario para juegos de %s
+Not covered: %s	No cubierto: %s
+PCSX4All uses these BIOS names automatically	PCSX4All usa estos nombres de BIOS automáticamente
+Used if the emulator's BIOS option is set to System Card 1	Se usa si la opción BIOS del emulador es System Card 1
+Used if the emulator's BIOS option is set to System Card 2	Se usa si la opción BIOS del emulador es System Card 2
+Used if the emulator's BIOS option is set to System Card 2 US	Se usa si la opción BIOS del emulador es System Card 2 US
+Used if the emulator's BIOS option is set to System Card 3 US	Se usa si la opción BIOS del emulador es System Card 3 US
+Used if the emulator's BIOS option is set to Games Express	Se usa si la opción BIOS del emulador es Games Express
+Used if the emulator's BIOS option is set to c52.bin	Se usa si la opción BIOS del emulador es c52.bin
+Used if the emulator's BIOS option is set to g7400.bin	Se usa si la opción BIOS del emulador es g7400.bin
+Used if the emulator's BIOS option is set to jopac.bin	Se usa si la opción BIOS del emulador es jopac.bin
+Put it next to the games	Ponlo junto a los juegos
+Provided by X7 Game	Incluido por X7 Game
+USA	EE. UU.
+Europe	Europa
+Japan	Japón
+# File Manager: drafts, machine-translated; need native review.
+%s is a folder there already	%s ya existe como carpeta
+%s is there already	%s ya existe
+A computer is using the card. Eject it there first.	Un ordenador está usando la tarjeta. Expúlsala primero desde el ordenador.
+A folder and a file cannot replace each other	Una carpeta y un archivo no pueden sustituirse entre sí
+A folder cannot go into itself	Una carpeta no puede ir dentro de sí misma
+A folder goes with everything in it.	Una carpeta se elimina con todo su contenido.
+ACTIONS	ACCIONES
+Actions	Acciones
+Already there	Ya existe
+Another drive: left alone	Otra unidad: sin tocar
+Both are the same file	Son el mismo archivo
+Both panels show the same folder.	Los dos paneles muestran la misma carpeta.
+Cancelled	Cancelado
+Copy to the other panel	Copiar al otro panel
+Move to the other panel	Mover al otro panel
+Copying	Copiando
+Delete the marked items (%d)?	¿Eliminar los elementos marcados (%d)?
+Deleting	Eliminando
+Details	Detalles
+Disk info	Info del disco
+Done, but not everything	Hecho, pero no todo
+Done: other drives were left alone	Hecho: las otras unidades no se tocaron
+Error	Error
+File Manager	Administrador de archivos
+Files	Archivos
+Folders	Carpetas
+MARK	MARCAR
+Mark all	Marcar todo
+Mark none	Desmarcar todo
+Marked: %d	Marcados: %d
+MENU	MENÚ
+Menu	Menú
+Merge	Combinar
+Modified	Modificado
+Moving	Moviendo
+New folder	Nueva carpeta
+Not a file, folder or link	No es un archivo, carpeta ni enlace
+Not found	No encontrado
+Not permitted	No permitido
+Nothing to do	Nada que hacer
+On disk	En disco
+Only the first %d are shown	Solo se muestran los primeros %d
+Open the system's folders instead? This needs the PIN.	¿Abrir en su lugar las carpetas del sistema? Hace falta el PIN.
+Other drives were not counted.	Las otras unidades no se contaron.
+Overwrite	Sobrescribir
+Overwrite all	Sobrescribir todos
+Owner	Propietario
+Quit	Salir
+Read or write error	Error de lectura o escritura
+Read-only	Solo lectura
+Set a PIN in Settings to open X7 Game's own files.	Define un PIN en Ajustes para abrir los archivos propios de X7 Game.
+Skip	Omitir
+Skip all	Omitir todos
+System files	Archivos del sistema
+The file is empty	El archivo está vacío
+The folders are nested too deep	Las carpetas están anidadas demasiado hondo
+The game card is not mounted.	La tarjeta de juegos no está montada.
+The name is too long	El nombre es demasiado largo
+There is no space left	No queda espacio
+This file is too big to view	Este archivo es demasiado grande para verlo
+This is not a text file	Este no es un archivo de texto
+This name cannot be used	Este nombre no se puede usar
+Total	Total
+Used	Usado
+View	Ver
+This is the console's live system, not stored files. It cannot be changed, copied or measured here.	Este es el sistema en ejecución de la consola, no archivos guardados. Aquí no se puede cambiar, copiar ni medir.
+These files start the console. If you change them, it might not start any more. Go on?	Estos archivos inician la consola. Si los cambias, puede que ya no arranque. ¿Continuar?
+The security settings cannot be saved, so the PIN is not asked here.	Los ajustes de seguridad no se pueden guardar, así que aquí no se pide el PIN.
+This folder is read-only	Esta carpeta es de solo lectura
+Ask	Preguntar
+When connected to a computer	Al conectar a un ordenador
+Connect the USB cable to a computer.	Conecta el cable USB a un ordenador.
+X7DATA will appear there as a USB drive.	X7DATA aparecerá allí como una unidad USB.

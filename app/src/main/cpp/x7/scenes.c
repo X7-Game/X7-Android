@@ -12,15 +12,18 @@
 
 #include "app.h"
 #include "colors.h"
+#include "foldermodel.h"
 #include "games.h"
 #include "gfx.h"
 #include "handheld.h"
+#include "launch.h"
 #include "mirror.h"
 #include "motion.h"
 #include "r3d.h"
 #include "scene.h"
 #include "scenes.h"
 #include "sfx.h"
+#include "theme.h"
 #include "views.h"
 
 /* ---------------------------------------------------------- easing etc. */
@@ -354,6 +357,22 @@ static void item_init(struct r3d_item *it)
 	memset(it, 0, sizeof(*it));
 }
 
+int scenes_console_item(struct r3d_item *it, int sys, float x, float y,
+			float scale)
+{
+	struct x7_system *s = sys_model(sys);
+
+	item_init(it);
+	if (!s || !(it->cam = home_cam(sys)))
+		return -1;
+	it->mesh = &s->console;
+	it->x = x;
+	it->y = y;
+	it->scale = scale;
+	r3d_bbox(it);
+	return 0;
+}
+
 /* every drawing of a game's cartridge asks for its effective colour;
  * the console items never do */
 static void item_color(struct r3d_item *it, int i, int g)
@@ -379,6 +398,103 @@ static int near_games(int *i0, int *i1)
 	return *i0 <= *i1;
 }
 
+/* a carousel item nearer the middle than this draws all its games */
+#define FOLDER_FULL_O	0.5f
+
+/* The folder model, recoloured for the accent in use (the materials
+ * folder.json lists become the accent's hue at its lightness; the mesh is
+ * the model's own, shared by every folder drawn). NULL: no folder model. */
+struct x7_folder *scenes_folder(void)
+{
+	struct x7_folder *f = games_folder();
+	int a = theme_accent();
+
+	if (f && f->color_key != a) {
+		uint16_t col[X7F_MAX_ACCENT];
+		int i;
+
+		for (i = 0; i < f->naccent; i++)
+			col[i] = theme_shade(a, f->accent[i].l, f->accent[i].s);
+		x7f_colors(f, col, a);
+#ifdef X7_HEADLESS
+		fprintf(stderr, "x7fe: ACC %s", theme_accent_id(a));
+		for (i = 0; i < f->naccent; i++)
+			fprintf(stderr, " %04X", col[i]);
+		fprintf(stderr, "\n");
+#endif
+	}
+	return f;
+}
+
+/* The camera of the folder model, like the Game carousel's for a medium
+ * (the folder.json's view), fitted to the folder alone: it does not move
+ * with the games in its pocket. */
+static const struct r3d_cam *folder_cam(const struct x7_folder *f)
+{
+	static struct r3d_cam cam;
+	static int ok;
+
+	if (!ok) {
+		int n = gather_mesh(&f->mesh, NULL, fit_pts,
+				    (int)(sizeof(fit_pts) / sizeof(fit_pts[0])));
+
+		r3d_fit(&cam, f->view_yaw, f->view_pitch, fit_pts, n, 133, 99);
+		ok = 1;
+	}
+	return &cam;
+}
+
+/* The games in the pocket of the folder entry g of system sys: up to
+ * three of the system's media models, each with the game's box art on its
+ * label (the built-in sunset where it has none), put in their places
+ * (tools/models/folder.py). base: the transform the page poses the folder
+ * with, or NULL. Only the first show are drawn (they stand where they do for
+ * all of them): a side item of the carousel draws one, the whole costs a
+ * medium three times over (a screen of folders against one of games). Returns
+ * how many (0 with none, or when the system has no
+ * media model: the folder then shows its papers). */
+int scenes_folder_subs(struct r3d_item *it, int sys, int g,
+		       const struct r3d_pre *base, int show)
+{
+	const struct x7_folder *f = scenes_folder();
+	struct x7_system *s = sys_model(sys);
+	const struct x7_mesh *media[X7F_MAX_GAMES];
+	struct r3d_pre pre[X7F_MAX_GAMES];
+	struct gpreview pv;
+	int k, n;
+
+	it->nsub = 0;
+	if (!f)
+		return 0;
+	games_folder_preview(sys, g, &pv);
+	n = pv.n;
+	if (n > X7F_MAX_GAMES)
+		n = X7F_MAX_GAMES;
+	if (!s || s->media.nverts <= 0 || n < 1)
+		return 0;
+	for (k = 0; k < n; k++)
+		media[k] = &s->media;
+	if (x7f_place(f, media, n, pre))
+		return 0;
+	for (k = 0; k < n && k < show; k++) {
+		struct r3d_sub *sub = &it->sub[k];
+
+		sub->mesh = media[k];
+		sub->tex = pv.px[k];
+		sub->tw = pv.w[k];
+		sub->th = pv.h[k];
+		if (!sub->tex)
+			sub->tex = r3d_default_label(&sub->tw, &sub->th);
+		if (base)
+			x7f_compose(base, &pre[k], &sub->pre);
+		else
+			sub->pre = pre[k];
+	}
+	/* the first show of them are drawn (the placement is for all n) */
+	it->nsub = n < show ? n : show;
+	return it->nsub;
+}
+
 /* the cartridge of game i of the Game carousel, at offset o from the
  * scroll: its slot, the system's media, the game's colour and its label
  * (the built-in sunset until it is cached). The caller moves it, floats
@@ -387,8 +503,24 @@ static void media_item(struct r3d_item *it, struct x7_system *s, int i,
 		       float o)
 {
 	float x, y, scale;
+	struct x7_folder *fm = games_is_dir(cur_sys, i) ?
+			       scenes_folder() : NULL;
 
 	item_init(it);
+	if (fm) {
+		/* a folder takes the place of the cartridge, its games
+		 * standing in its pocket */
+		it->cam = folder_cam(fm);
+		game_slot(o, &x, &y, &scale);
+		it->x = x;
+		it->y = y;
+		it->scale = scale;
+		/* the folder in the middle shows all its games, those beside it
+		 * the front one (the screen of folders: foldertest.c perf) */
+		it->mesh = x7f_mesh(fm, scenes_folder_subs(it, cur_sys, i, NULL,
+				    fabsf(o) < FOLDER_FULL_O ? 3 : 1));
+		return;
+	}
 	it->mesh = &s->media;
 	it->cam = game_cam(cur_sys);
 	game_slot(o, &x, &y, &scale);
@@ -399,6 +531,50 @@ static void media_item(struct r3d_item *it, struct x7_system *s, int i,
 	it->tex = games_label(cur_sys, i, &it->tw, &it->th);
 	if (!it->tex)
 		it->tex = r3d_default_label(&it->tw, &it->th);
+}
+
+int scenes_media_item(struct r3d_item *it, int game, float x, float y,
+		       float scale)
+{
+	struct x7_system *s = sys_model(cur_sys);
+
+	item_init(it);
+	if (!s || game < 0 || game >= cur_ngames ||
+	    (!s->media.nverts && !games_is_dir(cur_sys, game)))
+		return -1;
+	media_item(it, s, game, 0.0f);
+	if (!it->cam || !it->mesh)
+		return -1;
+	it->x = x;
+	it->y = y;
+	it->scale *= scale;
+	r3d_bbox(it);
+	return 0;
+}
+
+int scenes_cart_item(struct r3d_item *it, int sys, int game)
+{
+	struct x7_system *s = sys_model(sys);
+	float x, y, scale;
+
+	item_init(it);
+	if (!s || !s->media.nverts)
+		return -1;
+	it->mesh = &s->media;
+	it->cam = game_cam(sys);
+	if (!it->cam)
+		return -1;
+	game_slot(0.0f, &x, &y, &scale);
+	it->x = x;
+	it->y = y;
+	it->scale = scale;
+	item_color(it, sys, game);
+	it->tex = games_label(sys, game, &it->tw, &it->th);
+	if (!it->tex)
+		it->tex = r3d_default_label(&it->tw, &it->th);
+	/* the selected cartridge keeps floating as the launch lifts it */
+	float_bob(it, 0.0f);
+	return 0;
 }
 
 /* the offsets that take an item fully off the screen (lo px, 400 native):
@@ -441,6 +617,12 @@ float return_end(void)
 {
 	if (motion_level() == MOTION_MILD)
 		return R_CRT + stage_steps();
+	/* back to the Game Switcher (the FN hold): it takes over the moment
+	 * the Game page would start coming back - its frames rise and the
+	 * cartridge drops back into its picture (switcher.c), in the Game
+	 * page's place and time */
+	if (launch_to_switcher())
+		return return_car_at();
 	/* the Game page comes back once the console has gone, a carousel or
 	 * a list (its rows and its ledge slide back in, views.c) */
 	return return_car_at() + R_CAR;
@@ -620,12 +802,37 @@ int build_home(struct r3d_item *items, int cap)
 	return nit;
 }
 
+/* how far the cartridges are off their places in a folder move: the
+ * pages' own moves (views.c) as the carousels' transitions run them, an
+ * opening page down and the new one from above, a closing one up and its
+ * parent from below; 0 at rest */
+static float folder_yoff(void)
+{
+	float t = (float)trans_t, k;
+
+	if (state == ST_FOLDER_IN) {
+		if (t < TO_GAME_IN)
+			return (float)VIEWS_MOVE_LO * ease_in(t / TO_GAME_IN);
+		k = ease_out((t - TO_GAME_IN) / (TO_GAME_END - TO_GAME_IN));
+		return -(float)VIEWS_MOVE_LO * (1.0f - k);
+	}
+	if (state == ST_FOLDER_OUT) {
+		if (t < TO_HOME_IN)
+			return -(float)VIEWS_MOVE_LO * ease_in(t / TO_HOME_IN);
+		k = ease_out((t - TO_HOME_IN) / (TO_HOME_END - TO_HOME_IN));
+		return (float)VIEWS_MOVE_LO * (1.0f - k);
+	}
+	return 0.0f;
+}
+
 /* the Game carousel: the system's media, every game the same model with
  * its label picture (the built-in sunset when it is not cached yet) */
 int build_game(struct r3d_item *items, int cap)
 {
 	struct x7_system *s = sys_model(cur_sys);
-	int nit = 0, i, i0, i1;
+	int nit = 0, i, i0, i1, fold = state == ST_FOLDER_IN ||
+					state == ST_FOLDER_OUT;
+	float fdy = fold ? folder_yoff() : 0.0f;
 
 	if (!s || !near_games(&i0, &i1))
 		return 0;
@@ -637,7 +844,10 @@ int build_game(struct r3d_item *items, int cap)
 			continue;
 		it = &items[nit++];
 		media_item(it, s, i, o);
-		float_apply(it, o, it->y);
+		if (fold)
+			it->y += fdy;
+		else
+			float_apply(it, o, it->y);
 		r3d_bbox(it);
 	}
 	return nit;
@@ -826,6 +1036,15 @@ int build_stage(struct r3d_item *items, int cap, float t, int *crt)
 	int i0 = 0, i1 = -1;	/* the carousel's games near the view */
 	float step_t = 0, yoff = 0;
 
+#ifdef X7_HEADLESS
+	static int start_logged, step1_logged, start_state = -1;
+
+	if (state != start_state) {
+		start_state = state;
+		start_logged = 0;
+		step1_logged = 0;
+	}
+#endif
 	memset(open, 0, sizeof(open));	/* the console starts closed */
 	*crt = 0;
 	if (!s)
@@ -838,10 +1057,31 @@ int build_stage(struct r3d_item *items, int cap, float t, int *crt)
 		 * (OUT_Y), ease-in over L_TXT s */
 		float p = ease_in(clamp01(t / L_TXT));
 
+		/* From the Game Switcher: the one cartridge it slid in lifts
+		 * from where it ended (scenes_cart_item), on a list view too -
+		 * there are no neighbours to slide out, and none may appear */
+		if (t < L_TXT && launch_from_switcher()) {
+			/* no model for it: nothing lifts, and nothing else
+			 * may stand in for it */
+			if (nit < cap &&
+			    !scenes_cart_item(&items[nit], cur_sys, sel_game)) {
+				struct r3d_item *it = &items[nit++];
+
+				it->y += OUT_Y * p;
+#ifdef X7_HEADLESS
+				if (!start_logged)
+					fprintf(stderr, "x7fe: stage cart start "
+						"x=%.1f y=%.1f s=%.3f t=%.3f\n",
+						(double)it->x, (double)it->y,
+						(double)it->scale, (double)t);
+				start_logged = 1;
+#endif
+				r3d_bbox(it);
+			}
 		/* a Game page that is no carousel (a list) is gone at once:
 		 * the stage plays alone */
-		if (t < L_TXT && views_games_carousel() &&
-		    near_games(&i0, &i1)) {
+		} else if (t < L_TXT && views_games_carousel() &&
+			   near_games(&i0, &i1)) {
 			for (i = i0; i <= i1 && nit < cap; i++) {
 				float o = (float)i - gscroll;
 				struct r3d_item *it;
@@ -853,12 +1093,32 @@ int build_stage(struct r3d_item *items, int cap, float t, int *crt)
 				if (i == sel_game) {
 					it->y += OUT_Y * p;
 					float_bob(it, o);	/* keeps floating */
+#ifdef X7_HEADLESS
+					/* where the launch starts: the
+					 * Game Switcher's pick must end
+					 * there (its "cart end") */
+					if (!start_logged)
+						fprintf(stderr, "x7fe: stage cart "
+							"start x=%.1f y=%.1f s=%.3f "
+							"t=%.3f\n", (double)it->x,
+							(double)it->y,
+							(double)it->scale, (double)t);
+					start_logged = 1;
+#endif
 				} else {
 					it->x += side_of(o) * OUT_X * p;
 				}
 				r3d_bbox(it);
 			}
 		}
+#ifdef X7_HEADLESS
+		/* the test build: how many cartridges step 1 shows on the
+		 * launch's first frame (from the Game Switcher: its one) */
+		if (!step1_logged)
+			fprintf(stderr, "x7fe: stage step1 items=%d switcher=%d\n",
+				nit, launch_from_switcher());
+		step1_logged = 1;
+#endif
 		/* 2. the console rises from below into the stage: +200 -> 0
 		 * lo px, ease-out, 0.15..0.60 */
 		if (t < L_RISE0) {
@@ -916,9 +1176,12 @@ int build_stage(struct r3d_item *items, int cap, float t, int *crt)
 			console_vis = 0;
 		/* 4. the game carousel comes back: the selected cartridge
 		 * drops from the top into the centre slot, the sides slide in
-		 * from the sides (ease-out, 0.40), once the console is gone */
+		 * from the sides (ease-out, 0.40), once the console is gone -
+		 * not on the way back to the Game Switcher, which arrives
+		 * there instead (the stage's last frame may already be past
+		 * that moment) */
 		if (t >= t1 + 0.1f + R_RISE && nit + 4 <= cap &&
-		    views_games_carousel()) {
+		    views_games_carousel() && !launch_to_switcher()) {
 			float p = ease_out(clamp01((t - t1 - 0.1f - R_RISE) /
 						   R_CAR));
 

@@ -18,6 +18,7 @@
 #include "main.h"
 #include "ports.h"
 #include "scenes.h"
+#include "shelfview.h"
 #include "sysconf.h"
 #include "toast.h"
 #include "ui.h"
@@ -26,15 +27,6 @@
 
 #define N(a)	((int)(sizeof(a) / sizeof((a)[0])))
 #define VIEWS_MAX	4
-
-/* the moves between Home and a Game page (frame.c, main.c): Home -> Game
- * takes 0.75 s, the consoles going first and the cartridges coming from
- * 0.35; Game -> Home takes 0.65 s, the cartridges going first and the
- * consoles coming from 0.30 */
-#define TO_GAME_IN	0.35
-#define TO_GAME_END	0.75
-#define TO_HOME_IN	0.30
-#define TO_HOME_END	0.65
 
 /* the carousels: scenes.c's builders as they always were */
 static const struct view v_carousel = {
@@ -59,9 +51,11 @@ static const struct view v_cartridges = {
 
 /* each page's views, the default first */
 static const struct view *const systems_views[] = { &v_carousel,
-						    &listview_systems };
+						    &listview_systems,
+						    &shelfview_systems };
 static const struct view *const games_views[] = { &v_cartridges,
-						  &listview_games };
+						  &listview_games,
+						  &shelfview_games };
 
 static const struct {
 	const char *key;
@@ -151,6 +145,10 @@ int views_page_up(void)
 		return trans_t >= TO_GAME_END ? VIEW_GAMES : -1;
 	case ST_TO_HOME:
 		return trans_t >= TO_HOME_END ? VIEW_SYSTEMS : -1;
+	case ST_FOLDER_IN:
+		return trans_t >= TO_GAME_END ? VIEW_GAMES : -1;
+	case ST_FOLDER_OUT:
+		return trans_t >= TO_HOME_END ? VIEW_GAMES : -1;
 	default:
 		return -1;
 	}
@@ -162,6 +160,7 @@ int views_build(struct r3d_item *items, int cap, float t)
 	const struct view *gv = view_of(VIEW_GAMES);
 	int n = 0;
 
+	games_labels_frame();	/* the folder pictures of this frame */
 	switch (state) {
 	case ST_HOME:
 		return sv->build ? sv->build(items, cap) : 0;
@@ -181,6 +180,13 @@ int views_build(struct r3d_item *items, int cap, float t)
 		if (sv->build_in)
 			n += sv->build_in(items + n, cap - n, t);
 		return n;
+	case ST_FOLDER_IN:
+	case ST_FOLDER_OUT:
+		if (ginfo_is_open())
+			return 0;
+		/* the carousel moves its cartridges itself (scenes.c's
+		 * build_game); the lists draw placed by views_place */
+		return gv->build ? gv->build(items, cap) : 0;
 	default:
 		return 0;
 	}
@@ -232,7 +238,7 @@ struct views_place views_place;
 /* how far a list page goes in a move: as far as the carousels' items
  * (200 frame px, 400 on the screen): off the page's area below the
  * header and above the hints */
-#define MOVE_LO		200
+#define MOVE_LO		VIEWS_MOVE_LO
 /* the launch: the rows go left by more than their width, the ledge right
  * by more than its column; the model lifts off the top as the carousel's
  * picked cartridge does (scenes.c's OUT_Y) */
@@ -312,12 +318,35 @@ static int page_place(int page, struct views_place *p)
 			return 0;
 		k = ease_out((t - TO_HOME_IN) / (TO_HOME_END - TO_HOME_IN));
 		return place_dy(p, MOVE_LO * (1 - k));
+	case ST_FOLDER_IN:
+		/* the same moves as Home -> Game, on the one Game page */
+		if (page != VIEW_GAMES)
+			return 0;
+		if (t < TO_GAME_IN)
+			return place_dy(p, MOVE_LO * ease_in(t / TO_GAME_IN));
+		k = ease_out((t - TO_GAME_IN) / (TO_GAME_END - TO_GAME_IN));
+		return place_dy(p, -MOVE_LO * (1 - k));
+	case ST_FOLDER_OUT:
+		/* and as Game -> Home */
+		if (page != VIEW_GAMES)
+			return 0;
+		if (t < TO_HOME_IN)
+			return place_dy(p, -MOVE_LO * ease_in(t / TO_HOME_IN));
+		k = ease_out((t - TO_HOME_IN) / (TO_HOME_END - TO_HOME_IN));
+		return place_dy(p, MOVE_LO * (1 - k));
 	case ST_LAUNCH:
-		if (page != VIEW_GAMES || t >= L_TXT || launch_is_app())
+		/* From the Game Switcher the stage lifts that one cartridge
+		 * alone (scenes.c build_stage()): the Game page, even a
+		 * list's, was not on screen and is not drawn under it */
+		if (page != VIEW_GAMES || t >= L_TXT || launch_is_app() ||
+		    launch_from_switcher())
 			return 0;
 		return place_launch(p, ease_in(t / L_TXT));
 	case ST_RETURN:
-		if (page != VIEW_GAMES || t < return_car_at())
+		/* back to the Game Switcher: the Game page never comes back
+		 * (the switcher arrives where it would) */
+		if (page != VIEW_GAMES || t < return_car_at() ||
+		    launch_to_switcher())
 			return 0;
 		return place_launch(p, 1 - ease_out((t - return_car_at()) /
 						    R_CAR));
@@ -406,6 +435,12 @@ int views_rows(int *y0, int *y1)
 	if ((state == ST_TO_GAME || state == ST_TO_HOME) &&
 	    (view_of(VIEW_SYSTEMS)->draws_moves ||
 	     view_of(VIEW_GAMES)->draws_moves)) {
+		*y0 = 0;
+		*y1 = 240;
+		return 1;
+	}
+	if ((state == ST_FOLDER_IN || state == ST_FOLDER_OUT) &&
+	    view_of(VIEW_GAMES)->draws_moves) {
 		*y0 = 0;
 		*y1 = 240;
 		return 1;
@@ -518,10 +553,15 @@ int views_animating(void)
 
 int views_band_foot(void)
 {
-	int page = views_page_up();
+	int page = views_page_up(), p;
+	struct views_place at;
 
-	if (page >= 0 && view_of(page)->draws_moves)
-		return listview_foot();
+	/* in a move: the page that is on the screen in it */
+	for (p = 0; page < 0 && p < VIEW_NPAGES; p++)
+		if (page_place(p, &at))
+			page = p;
+	if (page >= 0 && view_of(page)->foot)
+		return view_of(page)->foot();
 	return 480 + gfx_oy;
 }
 

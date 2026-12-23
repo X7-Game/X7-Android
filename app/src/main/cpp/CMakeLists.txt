@@ -18,9 +18,11 @@ math(EXPR SLEN "${S1} - ${S0}")
 string(SUBSTRING "${MK}" ${S0} ${SLEN} SRC_TEXT)
 string(REGEX MATCHALL "[a-z0-9_]+\\.c" SRC_LIST "${SRC_TEXT}")
 # the console's framebuffer, evdev input, x7-thumb helper and Linux ports:
-# Android has its own
-list(REMOVE_ITEM SRC_LIST fb.c input.c thumb.c ports.c)
-list(APPEND SRC_LIST arcadedb.c appsdroid.c)
+# Android has its own; its USB transfer and its one speaker's mono mixing:
+# Android does both itself
+list(REMOVE_ITEM SRC_LIST fb.c input.c thumb.c ports.c usbxfer.c audiomono.c)
+# (the File Manager, a program of its own there, is a part of the app)
+list(APPEND SRC_LIST arcadedb.c appsdroid.c x7files.c fileops.c x7ui_core.c)
 list(TRANSFORM SRC_LIST PREPEND ${X7}/)
 
 # ScreenScraper developer credentials: passed from Gradle (environment

@@ -14,8 +14,8 @@ on Android, what was decided, and what is still to do.
   storage.
 - **Local builds are allowed** for checking; releases are built by GitHub
   Actions.
-- **Not yet:** anything that needs root or wireless debugging, and testing
-  on a device over ADB (the owner says when).
+- **Not yet:** anything that needs root or wireless debugging (the owner
+  says when).
 
 ## How it fits together
 
@@ -64,7 +64,8 @@ look stays the console's: low resolution, 16-bit colour, 3D at half size.
   page colour anyway (the 3D buffer is cleared across the whole width).
 - **Already wide:** the 3D (the carousels show more systems), the header
   (tabs at the left edge, status at the right), the hints, the page dots,
-  the page slides.
+  the page slides, the Shelf view (more spines, longer lines of text) and
+  the File Manager (wider panels).
 - **Still centred:** the bodies of the Settings and Apps pages, the lists,
   the dialogs (their scrim covers the canvas). They are widened page by
   page.
@@ -91,6 +92,8 @@ look stays the console's: low resolution, 16-bit colour, 3D at half size.
   and the line under it are centred between the header and the dots
   (`scenes.c`, `scene_name_y()`); the Search page has its title, field and
   more result rows at the top and the keyboard (`kbd.c`) at the bottom.
+  In the Shelf view (`shelfview.c`) the ledge stays where it is, the shelf
+  is lower and its spines are taller. The File Manager has more rows.
 - **Not yet taller:** the Apps tab's grid (apps.c) and the pages of the
   Settings that draw themselves keep the 480-row page, centred; the toast
   and the volume pill stay in the page's rows.
@@ -105,8 +108,10 @@ the hints (a tap on `A OPEN` is A), the header's tabs and L/R badges.
 Without a region, a swipe moves (one step, more for a long swipe), a long
 press is X (the options). The regions follow the frame's dirty rows.
 
-Next: rows of lists, the carousel's items, the keyboard's keys, the
-sliders and the dialogs' buttons, so every page is used directly.
+The carousels, the list rows, the Shelf's spines, the Apps tab, the File
+Manager's rows and the dialogs are tapped directly. Under a dialog the
+page's regions are gone; a tap beside the dialog is B. Without regions so
+far: the on-screen keyboard's keys (`kbd.c`) and the List view's rows.
 
 ## Systems and emulators
 
@@ -122,6 +127,82 @@ sliders and the dialogs' buttons, so every page is used directly.
   return), the intent built in C (the game as a path, a `file://` uri or
   a storage document uri), and the wait in the background until the
   frontend is in front again.
+
+## Folders of games
+
+The OS's rule (`games.c` `analyze_folder()`): what a folder inside
+`roms/<system>/` holds says what it is. One game and its files (a disc and
+its tracks) is that game; several games are a category, a folder that
+opens. Android adds one thing: in the systems whose games are a program's
+own files (`md_roms()` `ROMS_DIRS`: DOS, ScummVM, EasyRPG, ONScripter, Cave
+Story, Wolfenstein 3D, Daphne, American Laser Games, PlayStation 3) such a
+folder is one game, and `dir_start()` picks the file that starts it. Delete
+takes the whole folder of such a game, saves in it included, and its question
+says so. So a folder is a category all the same when nothing in it starts a
+program and it holds several whole games (archives, disc images) or only
+folders that are games: one stray file beside them must not make them one.
+
+A folder shown as one game can still be several (a menu's batch file beside
+them, games one folder deeper), so Delete first goes through all of it
+(`dir_sure()`, `count_games()`) and counts what can be a game by itself: a DOS
+program (`SETUP.EXE` and the like aside), a system's own mark (`.scummvm`,
+`RPG_RT.ldb`, `VSWAP.*`), an archive, a disc or disk image that no playlist
+names. There must be exactly one - a DOS program may have one image beside it,
+its CD - and no file that neither a program nor a mark beside or above explains.
+A folder named for its system (`Keen.pc`, `lair.daphne`) is one game, and so is
+a PlayStation 3 disc. All else, and what could not be looked at, is refused: the
+text points to the File Manager. `tests/folders_test.c` puts every two kinds of
+games into one folder in every way it knows.
+
+A game in a category has its picture in `media/x7/<folders>/` too.
+
+## The File Manager
+
+The console starts `x7-files`, a program of its own. Here `run_app()` calls
+`x7files_run()` (`x7files.c`) inside the app, so every start sets its state
+anew. The top of its tree is the list of the storages (`plat_volumes()`),
+not `/`: an app sees nothing else. There is no PIN; child mode does not
+offer it.
+
+`fileops.c` differs in four places: the file is flushed on a thread
+(Android calls an app that does not answer for some seconds "not
+responding"), a folder is told from one inside it by the kernel's paths (an
+app may not look above the storages), a rename that changes only the case
+goes by way of `<name>~1` (Android's storage has one name for both), and the
+temporary names count up as long as the app runs.
+
+One thing is new for the console too, as the camera and the downloads go on
+writing during a move: a move to another storage copies and then deletes, and
+now deletes only what it copied. What was added or written meanwhile stays,
+with a message (`FO_E_CHANGED`), and a file that took the name of one on its
+way is not written over.
+
+## The BIOS checklist
+
+`tools/android/bios.tsv` instead of the console's table: the files of the
+RetroArch cores in `systems.txt`, with a tenth column that names the cores.
+A row counts when the system's games start with one of them. A file is
+looked for in `RetroArch/system/` on the internal storage, then in `bios/`
+and `roms/bios/` on the games' storage. Standalone emulators keep theirs
+where no other app can look.
+
+## What is left out of the OS
+
+Its files stay in `x7/`, so that a later merge is simple. They are not
+built (`CMakeLists.txt`) or not shown (`X7_ANDROID`):
+
+- "Use USB to", Transfer files and the PC remote: Android has its own USB
+  file transfer.
+- Mono and stereo: the console mixes for its one speaker, Android for its
+  own.
+- "Hold FN for", "Resume after power off", Reset Game: the console's
+  buttons and its emulators' menu.
+- PCSX-ReMIPSed, the Neo Geo cache and the ports: the console's emulators.
+- Saves in `saves/.folders/`: an Android emulator keeps its saves where it
+  wants them.
+
+The Game Switcher is there, but empty: it needs saved positions, and no
+Android emulator leaves them where another app can read them.
 
 ## Settings on Android
 
@@ -139,10 +220,12 @@ console's:
   the frontend's own files are `X7Game/system`). Categories: Games
   `roms/`, Saves `saves/` and `RetroArch/`, Photos `screenshots/`,
   `DCIM/`, `Pictures/`, Music, Movies, Books, BIOS `bios/`, System
-  `X7Game/`, the rest Other.
-- **System**: Home screen, Storage access, Swap A and B, the Game
-  Switcher (Home button), Android settings; Time & date and Developer
-  options open Android's own pages. The console-only rows are gone.
+  `X7Game/`, the rest Other. Photos and videos in those folders of
+  Android's can be deleted too (`storscan.c` `cat_owns()`).
+- **System**: the BIOS checklist, Home screen, Storage access, Swap A and
+  B, the Game Switcher (Home button), Android settings; Time & date and
+  Developer options open Android's own pages. The console-only rows are
+  gone.
 - **About**: the device, the app's version, Android's release, the
   storage.
 
@@ -151,9 +234,9 @@ console's:
 1. **Platform** - done.
 2. **Systems and emulators** - done; recipes for Azahar-rf, Vita3K-Plus
    and the Arqulation emulators' own packages wait for research.
-3. **Touch** - the hints, the tabs, the carousels, every list row (rows,
-   toggles, sliders, the theme cards). Still to do: the keyboard's keys,
-   the dialogs' buttons, the radio lists, the list views, the Apps grid,
+3. **Touch** - the hints, the tabs, the carousels, the Shelf, every list
+   row (rows, toggles, sliders, the theme cards), the Apps grid, the File
+   Manager, the dialogs. Still to do: the keyboard's keys, the List view,
    the Storage and Battery pages' own parts.
 4. **Settings for Android** - Display, System, About, Storage done;
    Battery in progress; Sound (Android's volume), Memory (what Android
@@ -170,7 +253,11 @@ console's:
 6. **Wide pages** - every page's body using the width (to do).
 7. **Models** - a console and its media for every system without one,
    one system at a time (the Nintendo 64 first).
-8. **Translations** - the new Android strings in every language.
+8. **Translations** - done: every text of Android's own is in the 15
+   languages. A new one is marked `N_()` (`words_android.c`, or beside its
+   use), `tools/i18n/extract.py` puts it into `strings.tsv`, and its row
+   goes under `# X7 Android: its own texts` in each `assets/i18n/*.tsv`
+   (`check.py` names what is missing).
 
 ## Building
 
@@ -183,6 +270,16 @@ Needs JDK 17+, the Android SDK (platform 35, NDK 27.2.12479018, CMake
 building).
 
 The console's test build still works on the vendored sources (on Linux or
-WSL): `make host` in `app/src/main/cpp/x7`, with `X7FE_CANVAS=856x480` for a
-wide canvas. Its scripts take `@x:y` (a tap) and `~x0:y0:x1:y1` (a swipe)
-in the page's coordinates.
+WSL), in `app/src/main/cpp/x7`:
+
+```
+make host I18N_DIR=../../../../../assets/i18n \
+          I18N_GEN=../../../../../tools/i18n/gen.py
+```
+
+`X7FE_CANVAS=856x480` gives it a wide canvas. Its scripts take `@x:y` (a
+tap) and `~x0:y0:x1:y1` (a swipe) in the page's coordinates. The OS's own
+suites (`tests/` in its repository) run on these sources with `X7_SRC` set
+to that folder. Android's own tests are `x7/tests/*.sh`: the folders of games
+and what Delete takes (`folders_test.sh`), moves while another program writes
+(`files_test.sh`), the BIOS checklist, the scraper.

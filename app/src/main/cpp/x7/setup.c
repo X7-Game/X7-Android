@@ -146,7 +146,7 @@ static void list_build(struct wlist *l, int gate)
 	built_mask = m;
 	wl_begin(l, l->view_top);
 	if (!gate)	/* the gate's heading says it already */
-		wl_text(l, T("Select a permission to open Android's settings."));
+		wl_para(l, T("Select a permission to open Android's settings."));
 	for (i = 0; i < SP_N; i++)
 		wl_row(l, SU_PERM + i, T(titles[i]), T(purposes[i]),
 		       (m & (1 << i)) ? T("Allowed") : T("Not allowed"),
@@ -195,8 +195,9 @@ static void gate_hints(void)
 static void gate_draw(void)
 {
 	touch_clear();
-	gfx_set_clip(GFX_X0, 0, GFX_X1, 480);
-	gfx_fill(GFX_X0, 0, GFX_X1 - GFX_X0, 480, C_BG);
+	/* the whole canvas: the hints stand at a taller screen's foot */
+	gfx_set_clip(GFX_X0, GFX_Y0, GFX_X1, GFX_Y1);
+	gfx_fill(GFX_X0, GFX_Y0, gfx_cw, gfx_ch, C_BG);
 	gfx_set_clip(0, 0, 640, 480);
 	text_fit_center(8, 20, C_INK, T("X7 Game setup"), 600);
 	text_fit_center(32, 15, C_INK2,

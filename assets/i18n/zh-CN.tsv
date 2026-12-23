@@ -1,7 +1,7 @@
-# Chinese (Simplified) - DRAFT, machine-translated; needs native review.
+# Chinese (Simplified) - DRAFT, machine-translated; needs native review.	
 # key	translation
-# Phase B: new keys, English values until phase E translates them.
-# Phase C: new keys, English values until phase E translates them.
+# Phase B: new keys, English values until phase E translates them.	
+# Phase C: new keys, English values until phase E translates them.	
 "%s"	"%s"
 "%s" (%s) is removed from %s. This cannot be undone.	“%s”（%s）将从%s中删除。此操作无法撤消。
 "%s" is there already. Replace it?	"%s" 已存在。要替换吗？
@@ -136,6 +136,7 @@ Change PIN	更改 PIN
 Change tab	切换标签
 Charge cycles	充电循环次数
 Charge Hop	Charge Hop
+Charge only	仅充电
 Charger	充电器
 Charging	正在充电
 Charging · about %s to full	正在充电 · 约 %s 充满
@@ -173,10 +174,12 @@ Controller daemon	手柄守护进程
 Controls	操作
 Copy each game into the folder for its system on the SD card.	将每个游戏复制到 SD 卡上对应系统的文件夹中。
 Copy these files into %s on the card:	请将以下文件复制到卡上的 %s：
+Copy your files to it, then eject it on the computer when you are done.	将文件复制到其中，完成后在电脑上弹出它。
 Cores	核心数
 Could not clear everything: %s freed	未能全部清除，已释放 %s
 Could not create the bug report	无法创建错误报告
 Could not delete %s	无法删除%s
+Could not delete all of the Neo Geo cache	无法删除全部 Neo Geo 缓存
 Could not delete every child mode save: %s freed	未能删除儿童模式的全部存档，已释放 %s
 Could not delete every old save state: %s freed	未能删除全部旧即时存档，已释放 %s
 Could not delete every save state: %s freed	未能删除全部即时存档，已释放 %s
@@ -219,6 +222,7 @@ Delete its save states	删除其即时存档
 Delete its save states?	删除其即时存档？
 Delete its saves	删除其存档
 Delete its saves?	删除其存档？
+Delete Neo Geo cache	删除 Neo Geo 缓存
 Delete old save states	删除旧即时存档
 Delete old save states?	删除旧即时存档？
 Delete the game, its saves and states?	删除游戏及其存档和即时存档？
@@ -251,6 +255,7 @@ DONE	完成
 Done	完成
 Downloads	下载
 Drop	坠落
+Eject X7DATA on the computer first, or files being copied may be damaged.	请先在电脑上弹出 X7DATA，否则正在复制的文件可能损坏。
 Empty	空
 Emulator: %s	模拟器：%s
 Emulator: < %s >	模拟器：< %s >
@@ -304,6 +309,7 @@ Games View	游戏视图
 Games, saves, save states, screenshots and the emulators' own settings are not touched.	游戏、存档、即时存档、截图和模拟器自身的设置不会受到影响。
 GB	GB
 Genre	类型
+Getting the game ready. Its first start takes about %d seconds.	正在准备游戏。首次启动大约需要 %d 秒。
 Given back when a game needs it	游戏需要时会释放
 Gold	金色
 Graph	图表
@@ -369,6 +375,7 @@ Native Menu	原生菜单
 Native port	原生移植游戏
 Navigation	导航
 Needs game files	需要游戏文件
+Neo Geo cache deleted: %llu MB	Neo Geo 缓存已删除：%llu MB
 Never	永不
 New best!	新纪录！
 No	否
@@ -447,6 +454,7 @@ PLAY	开始游戏
 Play a random game from your library	从你的游戏库中随机玩一个游戏
 Play time	游戏时间
 Players	玩家数
+Please wait...	请稍候...
 Plugged in	已连接
 PM	下午
 Pop	啵
@@ -482,10 +490,12 @@ Remove?	移除？
 Rename	重命名
 REPAIR	修复
 reset	重置
+Reset Game	重置游戏
 Reset all settings	重置所有设置
 Reset all settings?	重置所有设置？
 Reset cartridge colors	重置卡带颜色
 Reset cartridge colors?	重置卡带颜色？
+Restart this game?	重新启动这个游戏？
 Reset RetroArch settings	重置 RetroArch 设置
 Reset RetroArch settings?	重置 RetroArch 设置？
 Reset, but not everything could be saved	已重置，但未能保存全部内容
@@ -546,6 +556,7 @@ Settings	设置
 Settings reset	设置已重置
 Setup guide	设置指南
 Share of battery use	耗电占比
+Shelf	书架
 Shell	外壳
 SHIFT	大写
 Shift	Shift
@@ -586,6 +597,8 @@ Step 1 of 2	第 1 步，共 2 步
 Step 2 of 2	第 2 步，共 2 步
 Still no games on the card	存储卡上仍然没有游戏
 Stop	止挡
+STOP	停止
+Stop Transfer files?	停止传输文件？
 Storage	存储
 Switch	开关
 Switch off after standby	待机后关机
@@ -600,8 +613,10 @@ TF card	TF 卡
 That name cannot be used	不能使用这个名称
 The app crashed (signal %d). Log: /share/system/logs/last-game.log	应用崩溃（信号 %d）。日志：/share/system/logs/last-game.log
 The app stopped with error %d. Log: /share/system/logs/last-game.log	应用因错误 %d 而停止。日志：/share/system/logs/last-game.log
+The big games' graphics and sound files: made again at their next start	大型游戏的图形和声音文件：下次启动时重新生成
 The card could not be read.	无法读取存储卡。
 The colors picked for single games are forgotten: those games show what the Cartridge colors setting gives them.	为单个游戏选择的颜色将被清除：这些游戏将显示“卡带颜色”设置给出的颜色。
+The computer still has X7DATA. Eject it there first.	电脑仍占用 X7DATA。请先在那里弹出它。
 The data partition (X7DATA) is not ready.	数据分区（X7DATA）尚未就绪。
 The emulator crashed (signal %d). Log: /share/system/logs/last-game.log	模拟器崩溃（信号 %d）。日志：/share/system/logs/last-game.log
 The emulator stopped with error %d. Log: /share/system/logs/last-game.log	模拟器因错误 %d 停止。日志：/share/system/logs/last-game.log
@@ -617,6 +632,7 @@ The R36S in About	关于设备中的 R36S
 The setting itself, the emulators and the games stay.	设置本身、模拟器和游戏都会保留。
 The storage page could not be drawn.	无法显示存储页面。
 There are no games in your library yet.	你的游戏库中还没有游戏。
+There is no Neo Geo cache to delete	没有可删除的 Neo Geo 缓存
 Third party licenses	第三方许可
 This app may not open that folder	此应用不能打开这个文件夹
 this menu	此菜单
@@ -633,6 +649,10 @@ Time's up	时间到
 To leave child mode, press SELECT on the Games page and enter your PIN.	要退出儿童模式，请在游戏页面按 SELECT 并输入 PIN。
 TOGGLE	切换
 Too short (at least %d)	太少了（最少 %d 个）
+Transfer files	传输文件
+Transfer files could not be stopped	无法停止传输文件
+Transfer files could not start	无法开始传输文件
+Transfer files will be turned off if you open a game or an app.	打开游戏或应用将关闭文件传输。
 Transparent black	透明黑
 Transparent blue	透明蓝
 Transparent green	透明绿
@@ -653,7 +673,9 @@ unknown	未知
 Unplugged	已断开
 Up time	运行时间
 USB debug shell	USB 调试 Shell
+USB debugging	USB 调试
 Use standby	使用待机
+Use USB to	USB 用途
 Video	视频
 VIEW	视图
 View power management	查看电源管理
@@ -668,8 +690,11 @@ X7 Game version	X7 Game 版本
 X7 Game's own files: the settings, the emulators' configurations, logs and caches in X7DATA/system, and the space the card's file system keeps for itself. To free space here, use Clear the cache in the Storage page's options (X).	X7 Game 自身的文件：X7DATA/system 中的设置、模拟器配置、日志和缓存，以及存储卡文件系统为自身保留的空间。要在这里释放空间，请在存储页面的选项（X）中使用“清除缓存”。
 X7DATA (SD card)	X7DATA (SD 卡)
 X7DATA (your games and saves) was not closed cleanly last time, for example because the battery ran out or the console hung. It may be damaged, and games may then fail to save.	X7DATA（你的游戏和存档）上次没有正常关闭，例如电池耗尽或主机死机。它可能已损坏，游戏可能会无法保存。
+X7DATA could not be mounted again	无法重新挂载 X7DATA
 X7DATA free	X7DATA 可用
 X7DATA is almost full: games may not save.	X7DATA 几乎已满：游戏可能无法保存。
+X7DATA is in use: Transfer files could not start	X7DATA 正在使用中：无法开始传输文件
+X7DATA is on the computer as a USB drive.	X7DATA 已作为 USB 驱动器连接到电脑。
 X7DATA is read-only: games will not save. Check the card on a PC.	X7DATA 为只读：游戏将无法保存。请在电脑上检查存储卡。
 X7DATA still has problems: check the card on a PC.	X7DATA 仍有问题：请在电脑上检查存储卡。
 X7DATA total	X7DATA 总计
@@ -692,9 +717,6 @@ The two PINs did not match	2 次输入的 PIN 不正确
 This arcade game needs another emulator; see last-game.log.	此游戏需要其他模拟器。日志：last-game.log
 Try again in %d:%02d	请在 %d:%02d 后重试
 tries left: %d	剩余次数：%d
-"%s": the game's own file, its CD tracks and its picture are removed from X7DATA, with %d save file or save state (%s). The rest of its folder, with its other games, stays. Child mode's saves stay. This cannot be undone.	"%s"：游戏文件本身、CD 音轨、图片以及 %d 个存档或即时存档（%s）将从 X7DATA 中删除。文件夹的其余部分（含其他游戏）会保留。儿童模式的存档会保留。此操作无法撤销。
-"%s": the game's own file, its CD tracks and its picture are removed from X7DATA. The rest of its folder, with its other games and their pictures, stays. Its saves and save states stay, and so do child mode's.	"%s"：游戏文件本身、CD 音轨和图片将从 X7DATA 中删除。文件夹的其余部分（含其他游戏及其图片）会保留。存档和即时存档会保留，儿童模式的存档也会保留。
-Only its game file, its CD tracks and its picture are removed from X7DATA; the folder and its other games stay.	只有游戏文件本身、CD 音轨和图片会从 X7DATA 中删除。文件夹和其他游戏会保留。
 The folder "%s" and everything in it are removed from X7DATA.	文件夹"%s"及其中的所有内容都将从 X7DATA 中删除。
 Too many games to list in %s	%s中的游戏数量过大，无法列出
 Could not save (quick save)	无法保存（快速存档）
@@ -747,11 +769,141 @@ Your games	你的游戏
 App Info	应用信息
 Game Switcher	游戏切换器
 Resume after power off	关机后继续
-Hold FN on Home; hold FN 3 s in a game to save and switch	在主页长按 FN;在游戏中长按 FN 3 秒可保存并切换
 POWER in a game saves your place; the next start goes back to it	在游戏中按 POWER 可保存当前位置;下次启动会回到原位
 RESUME	继续
 This game is no longer on the card	此游戏已不在卡上
 %d days ago	%d 日前
 %d minutes ago	%d 分钟前
 %d hours ago	%d 小时前
-No saved positions yet. In a game, hold FN for 3 seconds.	暂无存档位置。在游戏中长按 FN 3 秒。
+Hold FN for	长按 FN 时长
+Hold FN on Home; hold FN in a game to save and switch	在主页长按 FN;在游戏中长按 FN 可保存并切换
+No saved positions yet. Hold FN in a game to save one.	暂无存档位置。在游戏中长按 FN 保存一个。
+Could not go back into the game	无法返回游戏
+Remove %s from the Game Switcher?	从游戏切换器中移除%s？
+Its saved position goes. The game, its saves and its save states stay.	已保存的位置将被移除。游戏、存档和即时存档会保留。
+0.5 s	0.5 秒
+1 s	1 秒
+1.5 s	1.5 秒
+2 s	2 秒
+2.5 s	2.5 秒
+3 s	3 秒
+3.5 s	3.5 秒
+4 s	4 秒
+4.5 s	4.5 秒
+5 s	5 秒
+Sound output	音频输出
+Mono	单声道
+Stereo	立体声
+%s (all games)	%s（所有游戏）
+# BIOS Checklist: new keys (draft, needs native review).	
+A wrong file	文件错误
+All good	全部正常
+BIOS Checklist	BIOS 检查清单
+BIOS files	BIOS 文件
+BIOS files, checked by MD5	BIOS 文件，通过 MD5 检查
+blueMSX copies these files itself	blueMSX 会自动复制这些文件
+Checking X7DATA…	正在检查 X7DATA…
+Checking...	正在检查...
+Found, not checked	已找到，未检查
+Missing	找不到
+No BIOS files to check	没有要检查的 BIOS 文件
+OK: %s	正常：%s
+Okay • %d optional BIOS missing	正常 • %d 个可选 BIOS 未找到
+One of these is enough	其中任一个即可
+Optional	可选
+Other systems	其他系统
+Required	必需
+Something missing	有文件找不到
+Wrong file or bad copy	文件错误或文件已坏
+Your systems	你的系统
+# BIOS checklist: option-only notes and region groups.	
+Needed for %s games	%s 游戏需要
+Not covered: %s	未覆盖：%s
+PCSX4All uses these BIOS names automatically	PCSX4All 会自动使用这些 BIOS 文件名
+Used if the emulator's BIOS option is set to System Card 1	仅当模拟器的 BIOS 选项设为 System Card 1 时使用
+Used if the emulator's BIOS option is set to System Card 2	仅当模拟器的 BIOS 选项设为 System Card 2 时使用
+Used if the emulator's BIOS option is set to System Card 2 US	仅当模拟器的 BIOS 选项设为 System Card 2 US 时使用
+Used if the emulator's BIOS option is set to System Card 3 US	仅当模拟器的 BIOS 选项设为 System Card 3 US 时使用
+Used if the emulator's BIOS option is set to Games Express	仅当模拟器的 BIOS 选项设为 Games Express 时使用
+Used if the emulator's BIOS option is set to c52.bin	仅当模拟器的 BIOS 选项设为 c52.bin 时使用
+Used if the emulator's BIOS option is set to g7400.bin	仅当模拟器的 BIOS 选项设为 g7400.bin 时使用
+Used if the emulator's BIOS option is set to jopac.bin	仅当模拟器的 BIOS 选项设为 jopac.bin 时使用
+Put it next to the games	放在游戏里
+Provided by X7 Game	X7 Game 自带
+USA	USA
+Europe	Europe
+Japan	Japan
+# File Manager: drafts, machine-translated; need native review.
+%s is a folder there already	%s 已存在同名文件夹
+%s is there already	%s 已存在
+A computer is using the card. Eject it there first.	电脑正在使用存储卡。请先在电脑上弹出。
+A folder and a file cannot replace each other	文件夹和文件不能互相替换
+A folder cannot go into itself	文件夹不能放入自身
+A folder goes with everything in it.	文件夹及其中所有内容都会被删除。
+ACTIONS	操作
+Actions	操作
+Already there	已存在
+Another drive: left alone	其他驱动器:未改动
+Both are the same file	两者是同一个文件
+Both panels show the same folder.	两个面板显示的是同一个文件夹。
+Cancelled	已取消
+Copy to the other panel	复制到另一个面板
+Move to the other panel	移动到另一个面板
+Copying	正在复制
+Delete the marked items (%d)?	删除已标记的项目(%d)?
+Deleting	正在删除
+Details	详细信息
+Disk info	磁盘信息
+Done, but not everything	已完成,但并非全部
+Done: other drives were left alone	已完成:未改动其他驱动器
+Error	错误
+File Manager	文件管理器
+Files	文件
+Folders	文件夹
+MARK	标记
+Mark all	全部标记
+Mark none	取消全部标记
+Marked: %d	已标记:%d
+MENU	菜单
+Menu	菜单
+Merge	合并
+Modified	修改时间
+Moving	正在移动
+New folder	新建文件夹
+Not a file, folder or link	不是文件、文件夹或链接
+Not found	未找到
+Not permitted	不允许
+Nothing to do	没有可做的
+On disk	占用空间
+Only the first %d are shown	仅显示前 %d 项
+Open the system's folders instead? This needs the PIN.	改为打开系统文件夹?这需要 PIN。
+Other drives were not counted.	其他驱动器未计入。
+Overwrite	覆盖
+Overwrite all	全部覆盖
+Owner	所有者
+Quit	退出
+Read or write error	读写错误
+Read-only	只读
+Set a PIN in Settings to open X7 Game's own files.	请先在设置中设置 PIN,才能打开 X7 Game 自己的文件。
+Skip	跳过
+Skip all	全部跳过
+System files	系统文件
+The file is empty	文件是空的
+The folders are nested too deep	文件夹嵌套过深
+The game card is not mounted.	游戏存储卡未挂载。
+The name is too long	名称太长
+There is no space left	没有剩余空间
+This file is too big to view	此文件太大,无法查看
+This is not a text file	这不是文本文件
+This name cannot be used	无法使用此名称
+Total	总计
+Used	已用
+View	查看
+This is the console's live system, not stored files. It cannot be changed, copied or measured here.	这是主机正在运行的系统，不是存储的文件。这里不能更改、复制或测量。
+These files start the console. If you change them, it might not start any more. Go on?	这些文件用于启动主机。如果更改它们，主机可能无法再启动。要继续吗？
+The security settings cannot be saved, so the PIN is not asked here.	无法保存安全设置，因此这里不会询问 PIN。
+This folder is read-only	此文件夹为只读
+Ask	询问
+When connected to a computer	连接到电脑时
+Connect the USB cable to a computer.	将 USB 线连接到电脑。
+X7DATA will appear there as a USB drive.	X7DATA 会显示为 USB 驱动器。

@@ -13,6 +13,7 @@ Writes, under OUT_DIR (Gradle adds it to the APK's assets):
   x7/licenses/*          the licences the Settings' third-party page reads
   x7/systems.txt         the systems (tools/android/systems.txt)
   x7/emulators.txt       the emulators' launch recipes
+  x7/frontend/bios.tsv   the BIOS Checklist's table
   x7/index.txt           a stamp (a hash of all of it), then every file
                          above, one a line: the app extracts them once per
                          stamp (plat.c)
@@ -60,6 +61,8 @@ def main(out):
     # the systems and the emulators' launch recipes (android/emu_android.c)
     for f in ("systems.txt", "emulators.txt"):
         shutil.copy(os.path.join(ROOT, "tools", "android", f), os.path.join(x7, f))
+    shutil.copy(os.path.join(ROOT, "tools", "android", "bios.tsv"),
+                os.path.join(x7, "frontend", "bios.tsv"))
     fonts = os.path.join(ROOT, "assets", "i18n", "fonts")
     for f in sorted(os.listdir(fonts)):
         if f.endswith(".x7f"):

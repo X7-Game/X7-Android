@@ -5,6 +5,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#ifndef X7_ANDROID
+#include "audiomono.h"
+#endif
 #include "i18n.h"
 #include "icons.h"
 #include "nav.h"
@@ -17,12 +20,21 @@
 #include "plat.h"
 #endif
 
+#define N(a)		((int)(sizeof(a) / sizeof((a)[0])))
 #define VOL_STEP	10
 #define POLL_MS		250	/* how often the console's volume is looked
 				   at (the "silent" line follows it) */
 
-/* the rows' ids: the volume, then 2 + an action's number */
-enum { S_VOL = 1, S_ACT = 2, S_MEDIA = 1000 };
+#ifdef X7_ANDROID
+/* the rows' ids: the volume, then 3 + an action's number (Android mixes the
+ * sound for its speakers itself: no output row) */
+enum { S_VOL = 1, S_ACT = 3, S_MEDIA = 1000 };
+#else
+/* the rows' ids: the volume, the sound output, then 3 + an action's number */
+enum { S_VOL = 1, S_MODE, S_ACT = 3 };
+
+static const char *const mode_opts[] = { N_("Mono"), N_("Stereo") };
+#endif
 
 static int was_silent = -1;
 #ifdef X7_ANDROID
@@ -49,6 +61,12 @@ static void sound_build(struct page *p)
 	r = wl_slider(l, S_VOL, T("UI sounds"), ICON_VOL3, 0, 100, VOL_STEP,
 		      vol);
 	snprintf(r->value, sizeof(r->value), "%d%%", vol);
+#ifndef X7_ANDROID
+	/* MONO is the default: the console has one speaker. Stereo is for
+	 * headphones; the change also reaches /run at once (audiomono.c). */
+	wl_choice(l, S_MODE, T("Sound output"), mode_opts, N(mode_opts),
+		  audio_mono_get() ? 0 : 1);
+#endif
 	/* the buttons' volume is not the console's: say why nothing plays */
 #ifdef X7_ANDROID
 	if (was_silent)
@@ -85,6 +103,21 @@ static void picked(int idx, void *ctx)
 	choose(*(const int *)ctx, idx);
 }
 
+#ifndef X7_ANDROID
+static void set_mode(int idx)
+{
+	if (audio_mono_set(idx == 0))
+		set_toast(T("Could not save the setting"));
+}
+
+/* what the Sound output radio list chose */
+static void picked_mode(int idx, void *ctx)
+{
+	(void)ctx;
+	set_mode(idx);
+}
+#endif
+
 static void sound_act(struct page *p, int ev, int id)
 {
 	static int which[SFX_COUNT];
@@ -106,6 +139,16 @@ static void sound_act(struct page *p, int ev, int id)
 		sfx_preview(SFX_MOVE);	/* how loud it is now */
 		return;
 	}
+#ifndef X7_ANDROID
+	if (id == S_MODE) {
+		if (ev == WL_ACTIVATE)
+			radio_open(T("Sound output"), mode_opts, N(mode_opts),
+				   r->pos, picked_mode, NULL);
+		else
+			set_mode(r->pos);
+		return;
+	}
+#endif
 	if (a < 0 || a >= SFX_COUNT)
 		return;
 	if (ev == WL_ACTIVATE) {

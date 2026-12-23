@@ -567,6 +567,11 @@ unsigned plat_volume_gen(void)
 {
 	return volume_gen;
 }
+
+void plat_storage_changed(void)
+{
+	volume_gen++;
+}
 /* ------------------------------------------------------------ the assets */
 
 /* The APK's assets/x7/ (the models, the sounds, the licences) into

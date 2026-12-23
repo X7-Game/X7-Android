@@ -354,6 +354,86 @@ void viewcards_mock_game_list(int x, int y, int w, int h)
 	hints(x, y, w, h, 4);
 }
 
+/* The Shelf views (shelfview.c): the pick's model standing on a ledge
+ * across the card with its text beside it, the spines on a wooden shelf
+ * fixed to the ledge's face with the pick lifted and outlined. In units. */
+static void ledge_across(int x0, int x1, int ft, int fb, int td)
+{
+	const struct shelf_look *l = shelf_look_theme(C_BG, 0);
+	uint16_t t = RGB(l->top[0], l->top[1], l->top[2]);
+
+	m_fill(x0, ft - td, x1 - x0, td, t);
+	m_fill(x0, ft, x1 - x0, fb - ft, scale565(t, l->face));
+	m_fill(x0, ft, x1 - x0, 1, RGB(l->top[0] + (int)((255 - l->top[0]) *
+							l->edge_lift),
+				       l->top[1] + (int)((255 - l->top[1]) *
+							l->edge_lift),
+				       l->top[2] + (int)((255 - l->top[2]) *
+							l->edge_lift)));
+}
+
+static void wood(int x0, int x1, int y)
+{
+	int dark = theme_is_dark();
+
+	m_fill(x0, y, x1 - x0, 2, dark ? RGB(0x6E, 0x4E, 0x34) :
+					 RGB(0xC9, 0xA2, 0x76));
+	m_fill(x0, y + 2, x1 - x0, 2, dark ? RGB(0x4E, 0x36, 0x24) :
+					     RGB(0x9A, 0x70, 0x4C));
+}
+
+static void spines(int x, int y, int w, int sw, int sh)
+{
+	static const uint16_t c[] = {
+		RGB(0x4E, 0x6A, 0x7A), RGB(0xC2, 0x9A, 0x3A),
+		RGB(0x3F, 0x7F, 0x78), RGB(0xA0, 0x52, 0x3F),
+		RGB(0x7A, 0x4E, 0x73), RGB(0x8F, 0xA0, 0x7E),
+		RGB(0x34, 0x46, 0x6E), RGB(0x7A, 0x7F, 0x3A),
+	};
+	int i, sx;
+
+	for (i = 0, sx = x + 6; sx + sw < x + w - 10; i++, sx += sw + 1) {
+		int h = sh + (i * 5) % 7, lift = i == 3 ? 4 : 0;
+
+		if (lift)
+			m_round_rect(sx - 1, y - h - lift - 1, sw + 2,
+				     h + 1, 1, C_ACCENT);
+		m_fill(sx, y - h - lift, sw, h, c[i % 8]);
+		m_fill(sx + sw / 2, y - h - lift + 3, 1, h - 7,
+		       RGB(0xFA, 0xFA, 0xF7));
+	}
+	m_fill(sx + 2, y - 8, 2, 8, C_INK2);	/* the bookend */
+	m_fill(sx + 2, y - 2, 6, 2, C_INK2);
+}
+
+void viewcards_mock_home_shelf(int x, int y, int w, int h)
+{
+	m_fill(x, y, w, h, C_BG);
+	hdr(x, y, w);
+	ledge_across(x, x + w, y + 62, y + h - 13, 8);
+	console(x + 14, y + 36, 40, 24);
+	m_fill(x + 70, y + 38, 44, 4, C_INK);	/* its name */
+	m_fill(x + 70, y + 46, 24, 2, C_INK2);	/* its games */
+	spines(x + 4, y + h - 16, w - 8, 8, 24);
+	wood(x + 4, x + w - 4, y + h - 16);
+	hints(x, y, w, h, 3);
+}
+
+void viewcards_mock_game_shelf(int x, int y, int w, int h)
+{
+	m_fill(x, y, w, h, C_BG);
+	hdr(x, y, w);
+	ledge_across(x, x + w, y + 62, y + h - 13, 8);
+	cart(x + 24, y + 24, 26, 32, C_CART);	/* the pick's cartridge */
+	m_fill(x + 70, y + 26, 22, 2, C_ACCENT);	/* the system */
+	m_fill(x + 70, y + 33, 50, 4, C_INK);	/* its name */
+	star_dots(x + 70, y + 43, 4);
+	m_fill(x + 70, y + 50, 30, 2, C_INK2);	/* its year, genre */
+	spines(x + 4, y + h - 16, w - 8, 5, 20);
+	wood(x + 4, x + w - 4, y + h - 16);
+	hints(x, y, w, h, 4);
+}
+
 /* The Cartridge Colors page: a shelf of cartridges as long as the room, in
  * the colours the Cartridge colors setting gives the games that have no
  * choice of their own: all coloured, some (per system), or none. In units,

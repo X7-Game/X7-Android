@@ -402,6 +402,11 @@ void watch_fn_info(int *down, int *other, long long *since_ms, int *code,
 	*dev = "";
 }
 
+void watch_set_tap_ms(int hold_ms)
+{
+	(void)hold_ms;
+}
+
 int watch_raw_grab(void)
 {
 	return 0;

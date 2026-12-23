@@ -138,6 +138,8 @@ struct wrow *wl_info(struct wlist *l, int id, const char *key,
 struct wrow *wl_section(struct wlist *l, const char *title);
 struct wrow *wl_spacer(struct wlist *l, int h, int divider);
 struct wrow *wl_text(struct wlist *l, const char *text);
+/* a paragraph as centred lines of text (a text row holds one short line) */
+void wl_para(struct wlist *l, const char *s);
 /* a block h px high that fn draws (not focusable) */
 struct wrow *wl_hero(struct wlist *l, int h, wl_draw_fn fn);
 /* a focusable block h px high that fn draws: n things, the pos-th picked;

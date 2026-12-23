@@ -64,6 +64,36 @@ int build_game_off(struct r3d_item *items, int cap, float t);
 int build_game_out(struct r3d_item *items, int cap, float t);
 int build_home_off2(struct r3d_item *items, int cap, float t);
 int build_stage(struct r3d_item *items, int cap, float t, int *crt);
+/* The Game page's centred cartridge of game <game> of the shown system
+ * <sys>: its camera, slot, colour, label and floating, exactly as the
+ * launch stage draws the selected cartridge at its start (t = 0, before
+ * it lifts off). The Game Switcher's pick slides the cartridge into this
+ * pose and hands over to launch_position(), so the launch goes on from it
+ * without a jump. 0 ok, -1 no model. */
+int scenes_cart_item(struct r3d_item *it, int sys, int game);
+/* The console of the shown system sys as the Home carousel draws it (its
+ * camera and its Handheld color), its box's centre at x, y (lo px), scale
+ * times the carousel's centred size, not floating; it->bbox set. 0 ok,
+ * -1 no model. */
+int scenes_console_item(struct r3d_item *it, int sys, float x, float y,
+			float scale);
+/* The same for the Game page's entry game (of cur_sys): its cartridge (or
+ * disc, card...) in its colour with its label, or a folder's model with
+ * its first games in its pocket, as the Game carousel's centred one. 0 ok,
+ * -1 no model. */
+int scenes_media_item(struct r3d_item *it, int game, float x, float y,
+		      float scale);
+/* The folder model (games_folder()) in the accent's colours; NULL when
+ * there is none. */
+struct x7_folder;
+struct x7_folder *scenes_folder(void);
+/* The games in the pocket of the folder entry g of system sys: it->sub[]
+ * gets the system's media with the games' box art (up to three), each
+ * placed as the folder.json says and then through base (NULL: as it is);
+ * only the first show (1..3) are drawn. Returns how many; the caller draws the folder's mesh for that many
+ * (x7f_mesh()). */
+int scenes_folder_subs(struct r3d_item *it, int sys, int g,
+		       const struct r3d_pre *base, int show);
 float crt_frac(float t, int st);
 
 #endif

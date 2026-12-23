@@ -395,6 +395,30 @@ struct wrow *wl_text(struct wlist *l, const char *text)
 	return r;
 }
 
+void wl_para(struct wlist *l, const char *s)
+{
+	char line[sizeof(l->rows[0].title)];
+	/* every line in the paragraph's direction, whatever script one
+	 * starts with (an invisible mark, RLM, says it) */
+	const char *mark = gfx_text_is_rtl(s) ? "\xE2\x80\x8F" : "";
+
+	while (*s) {
+		const char *next;
+		int maxw = 560;
+		size_t len = gfx_text_line(16, maxw, s, &next);
+
+		/* a line of wide characters can be more bytes than the row
+		 * holds: a narrower line until it fits */
+		while (len + strlen(mark) >= sizeof(line) && maxw > 40) {
+			maxw -= 40;
+			len = gfx_text_line(16, maxw, s, &next);
+		}
+		snprintf(line, sizeof(line), "%s%.*s", mark, (int)len, s);
+		wl_text(l, line);
+		s = next;
+	}
+}
+
 struct wrow *wl_hero(struct wlist *l, int h, wl_draw_fn fn)
 {
 	struct wrow *r = add(l, W_HERO, 0);
@@ -610,8 +634,10 @@ static void draw_slider(const struct wrow *r, int y, int sel, uint16_t ink)
 	}
 	kx0 = tx0 + 10;
 	kx1 = tx1 - 10;
-	kx = kx0 + (int)((float)(kx1 - kx0) * (float)(r->pos - r->min) /
-			 (float)(r->max - r->min) + 0.5f);
+	/* (the differences in long long: min..max may span all of an int) */
+	kx = kx0 + (int)((float)(kx1 - kx0) *
+			 (float)((long long)r->pos - r->min) /
+			 (float)((long long)r->max - r->min) + 0.5f);
 	gfx_round_rect(rtl_x(tx0, tx1 - tx0), ty, tx1 - tx0, 6, 3,
 		       sel ? C_BG : C_SURFACE);
 	if (kx > tx0)
@@ -924,12 +950,17 @@ static void row_touch(const struct wlist *l, int i, int y, int h)
 		if (r->kind == W_SLIDER && r->icon != WL_NOICON)
 			t0 = PAD + icon_width(r->icon, 24) + 12;
 		for (b = 0; b <= 10; b++) {
-			int v = r->min + (r->max - r->min) * b / 10;
+			/* (long long: a program's slider may span all of int;
+			 * more steps than the queue takes are no use) */
+			long long v = r->min +
+				((long long)r->max - r->min) * b / 10;
+			long long steps = (v - r->pos) / step;
 			int bx = t0 + (t1 - t0) * b / 10 - (t1 - t0) / 20;
-			int steps = (v - r->pos) / step;
 
 			kc[2] = steps > 0 ? up : down;
-			kc[3] = steps > 0 ? steps : -steps;
+			if (steps < 0)
+				steps = -steps;
+			kc[3] = steps < 999 ? (int)steps : 999;
 			touch_add_keys(rtl_x(bx, (t1 - t0) / 10), y0,
 				       (t1 - t0) / 10, y1 - y0, kc, 2);
 		}

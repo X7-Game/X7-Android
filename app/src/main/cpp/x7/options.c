@@ -310,29 +310,37 @@ void draw_options(void)
 }
 
 /* the delete confirmation: CANCEL (focused first) and DELETE; its text
- * says what really goes: a sub-folder that holds one game goes whole, one
- * that holds several loses just its startable file and tracks */
+ * says what really goes: a sub-folder that is one game goes whole */
 static void delete_dlg(struct dlg *d)
 {
 	const struct ggame *g = &cur_games[sel_game];
 	char name[160], entry[G_ENTRY_MAX], what[320];
+	const char *saves = T("Saves and save states are kept.");
 
 	snprintf(name, sizeof(name), T("\"%s\""), g->name);
+#ifdef X7_ANDROID
+	if (del_kind < 0) {
+		/* it would only fail: nothing to choose */
+		snprintf(od_msg, sizeof(od_msg), "%s",
+			 T("This game cannot be deleted here. Delete it in "
+			   "the File Manager."));
+		dlg_begin(d, g->name, od_msg, 0);
+		dlg_button(d, T("OK"));
+		d->t0 = del_t0;
+		return;
+	}
+	if (del_kind == 1 && games_own_folders(cur_sys))
+		saves = T("Saves inside the folder go with it.");
+#endif
 	if (del_kind == 1 && !games_entry(cur_sys, sel_game, entry, sizeof(entry)))
 		snprintf(what, sizeof(what),
 			 T("The folder \"%s\" and everything in it are removed "
 			   "from X7DATA."), entry);
-	else if (del_kind == 2)
-		snprintf(what, sizeof(what), "%s",
-			 T("Only its game file, its CD tracks and its picture "
-			   "are removed from X7DATA; the folder and its other "
-			   "games stay."));
 	else
 		snprintf(what, sizeof(what), "%s",
 			 T("The game file and its picture are removed from "
 			   "X7DATA."));
-	snprintf(od_msg, sizeof(od_msg), "%s\n%s\n%s", name, what,
-		 T("Saves and save states are kept."));
+	snprintf(od_msg, sizeof(od_msg), "%s\n%s\n%s", name, what, saves);
 	dlg_begin(d, T("Delete this game?"), od_msg, DLG_DESTRUCTIVE);
 	dlg_button(d, T("Cancel"));
 	dlg_button(d, T("Delete"));
@@ -389,10 +397,14 @@ void open_opts(int home)
 	s = games_get(home ? sel_sys : cur_sys);
 	if (!s || (!home && (cur_ngames <= 0 || sel_game >= cur_ngames)))
 		return;
+	/* a folder that sorts games has no options of its own: its games
+	 * have */
+	if (!home && cur_games[sel_game].dir)
+		return;
 	if (home)
 		saved = settings_get(s->folder, "*", "emulator");
 	else if (!games_entry(cur_sys, sel_game, entry, sizeof(entry)))
-		saved = settings_get_own(s->folder, entry, "emulator");
+		saved = games_setting_own(cur_sys, sel_game, "emulator");
 	idx = emu_index(s, saved);
 	panel_home = home;
 	opts_sel = 0;
@@ -450,8 +462,8 @@ static void emu_cycle(int right)
 			next = 0;
 		if (games_entry(cur_sys, sel_game, entry, sizeof(entry)))
 			return;
-		if (settings_set(s->folder, entry, "emulator",
-				 next ? s->emu[next - 1] : NULL)) {
+		if (games_setting_set(cur_sys, sel_game, "emulator",
+				      next ? s->emu[next - 1] : NULL)) {
 			set_toast(T("Could not save the setting."));
 			return;
 		}
@@ -489,12 +501,9 @@ static void do_delete(void)
 	 * with the whole 119 chars, inside the 160 of msg and toast) */
 	snprintf(name, sizeof(name), "%.119s", cur_games[sel_game].name);
 	snprintf(folder, sizeof(folder), "%s", s->folder);
-	/* what goes was read when the panel opened: a folder that keeps
-	 * other games keeps the settings keyed by its entry too */
 	d.i = cur_sys;
 	d.g = sel_game;
 	d.name = name;
-	d.kind = del_kind;
 	if (games_delete_game(&d) == -2) {
 		/* the files could not be removed: nothing changed */
 		set_toast(d.msg);
@@ -532,13 +541,14 @@ static void do_delete(void)
 		float_a = 0;
 	} else {
 		cur_sys = k;
-		s = games_get(k);
-		if (sel_game >= s->ngames)
-			sel_game = s->ngames - 1;
+		cur_ngames = 0;
+		/* the open folder, or the nearest one above it that still
+		 * has games (its last game went) */
+		cur_games = games_list(k, &cur_ngames);
+		if (sel_game >= cur_ngames)
+			sel_game = cur_ngames - 1;
 		if (sel_game < 0)
 			sel_game = 0;
-		cur_ngames = 0;
-		cur_games = games_list(k, &cur_ngames);
 		gscroll = gscroll_target = (float)sel_game;
 	}
 	set_toast(d.msg);

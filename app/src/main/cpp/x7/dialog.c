@@ -24,10 +24,12 @@
 #include "mirror.h"
 #include "motion.h"
 #include "theme.h"
+#include "touch.h"
 
 #define IW		(DLG_W - 2 * DLG_PAD)	/* the inside's width */
 #define TITLE_SIZE	20
 #define TITLE_LH	26
+#define TITLE_LINES	3	/* the most lines of a title */
 #define MSG_SIZE	16
 #define MSG_LH		22
 #define PARA_GAP	6
@@ -233,6 +235,19 @@ void dlg_check(struct dlg *d, const char *text, const char *sub, int *on)
 	}
 }
 
+void dlg_radio(struct dlg *d, const char *text, const char *sub, int lit)
+{
+	if (d->nrows < DLG_ROW_MAX) {
+		d->rows[d->nrows].text = text;
+		d->rows[d->nrows].sub = sub;
+		d->rows[d->nrows].off = 0;
+		d->rows[d->nrows].on = NULL;
+		d->rows[d->nrows].radio = 1;
+		d->rows[d->nrows].radio_on = lit != 0;
+		d->nrows++;
+	}
+}
+
 static int first_on(const struct dlg *d)
 {
 	int i;
@@ -320,7 +335,12 @@ static void layout(const struct dlg *d, struct geo *g)
 	g->w = DLG_W;
 	g->x = (640 - DLG_W) / 2;
 	if (d->title && d->title[0]) {
+		/* a long title takes at most TITLE_LINES lines: the rest is
+		 * cut, so that the message and the buttons keep their room
+		 * (the card is never taller than the screen) */
 		g->title_n = gfx_text_nlines(TITLE_SIZE, IW, d->title);
+		if (g->title_n > TITLE_LINES)
+			g->title_n = TITLE_LINES;
 		g->title_y = h;
 		h += g->title_n * TITLE_LH;
 	}
@@ -553,8 +573,11 @@ static void shade(int y, int x0, int x1, int a, int cx0, int cx1)
 		x0 = cx0;
 	if (x1 > cx1)
 		x1 = cx1;
-	for (x = x0; x < x1; x++)
-		gfx_hi[y][x] = mix565(gfx_hi[y][x], 0, (uint32_t)a);
+	for (x = x0; x < x1; x++) {
+		uint16_t *d = gfx_hi[y] + x;	/* (x may be in the margin) */
+
+		*d = mix565(*d, 0, (uint32_t)a);
+	}
 }
 
 /* the scrim over the clip, then the card's soft shadow: rings of black
@@ -566,9 +589,11 @@ static void scrim_and_shadow(int cx, int cy, int w, int h, int scrim)
 	gfx_get_clip(&c0, &r0, &c1, &r1);
 	if (scrim > 0)
 		for (y = r0; y < r1; y++)
-			for (x = c0; x < c1; x++)
-				gfx_hi[y][x] = mix565(gfx_hi[y][x], 0,
-						      (uint32_t)scrim);
+			for (x = c0; x < c1; x++) {
+				uint16_t *d = gfx_hi[y] + x;
+
+				*d = mix565(*d, 0, (uint32_t)scrim);
+			}
 	if (scrim <= 0)
 		return;
 	/* ring k lies between the card grown k - 1 and k px, a little
@@ -657,6 +682,49 @@ static void draw_message(const struct dlg *d, const struct geo *g)
 	}
 }
 
+/* a tap on row or button i (as d->focus counts them), in the box at the
+ * design's x: the keys that bring the focus there, then A */
+static void item_touch(const struct dlg *d, int i, int x, int y, int w, int h)
+{
+	/* the row it leaves and the row it goes to; nrows stands for the
+	 * buttons (Up from them is the last row, Down from the last row the
+	 * button bdef) */
+	int from = d->focus < d->nrows ? d->focus : d->nrows;
+	int to = i < d->nrows ? i : d->nrows, j, rows = 0, n = 2;
+	int kc[6] = { to > from ? K_DOWN : K_UP, 0 };
+
+	/* greyed rows are passed */
+	for (j = to < from ? to : from; j <= (to < from ? from : to); j++)
+		if (j != from)
+			rows += j == d->nrows || !d->rows[j].off;
+	kc[1] = rows;
+	if (i >= d->nrows) {
+		int b = i - d->nrows, at = d->focus < d->nrows ? d->bdef :
+					   d->focus - d->nrows;
+
+		/* (the next button is at the left in a mirrored card) */
+		kc[n++] = rtl_key(b > at ? K_RIGHT : K_LEFT);
+		kc[n++] = abs(b - at);
+	}
+	kc[n++] = K_A;
+	kc[n++] = 1;
+	touch_add_keys(rtl_x(x, w), y, w, h, kc, n / 2);
+}
+
+/* The dialog is all there is to tap: what the page under it added goes, but
+ * not the hint line's rows (the dialog's own hints, drawn after it or kept
+ * from the last whole frame). Beside the card a tap is B. */
+static void card_touch(const struct geo *g)
+{
+	int foot = GFX_Y1 - 40, r = g->x + g->w, b = g->y + g->h;
+
+	touch_clear_rows(GFX_Y0, foot);
+	touch_add(GFX_X0, GFX_Y0, gfx_cw, g->y - GFX_Y0, K_B, 1);
+	touch_add(GFX_X0, g->y, g->x - GFX_X0, g->h, K_B, 1);
+	touch_add(r, g->y, GFX_X1 - r, g->h, K_B, 1);
+	touch_add(GFX_X0, b, gfx_cw, foot - b, K_B, 1);
+}
+
 /* an Android checkbox: a 18 px square at the row's start, a tick in it
  * when on, the text after it. rtl: placed - the square's box is mirrored,
  * the tick is a placed icon that keeps its own order. */
@@ -697,6 +765,19 @@ static void draw_rows(const struct dlg *d, const struct geo *g)
 			}
 			tx += CHECK_SZ + 12;
 		}
+		if (r->radio) {
+			/* a ring, and a dot in it when lit; the circle is
+			 * the same whichever way it is read */
+			/* rtl: placed - the box moves, the circle is round */
+			float cx = (float)rtl_x(tx, CHECK_SZ) + CHECK_SZ / 2.0f;
+			float cy = (float)y + rh / 2.0f;
+
+			gfx_ring(cx, cy, 9.0f, 2.0f,
+				 r->radio_on ? C_ACCENT : C_INK3);
+			if (r->radio_on)
+				gfx_circle(cx, cy, 5.0f, C_ACCENT);
+			tx += CHECK_SZ + 12;
+		}
 		gfx_text_fit(fit, sizeof(fit), ROW_SIZE, g->x + DLG_W -
 			     DLG_PAD - tx, r->text);
 		rtl_text_start(tx, y + (r->sub ? 8 : 11), ROW_SIZE,
@@ -706,6 +787,8 @@ static void draw_rows(const struct dlg *d, const struct geo *g)
 			rtl_text_start(tx, y + 30, SUB_SIZE,
 				       r->off ? C_INK3 : C_INK2, fit);
 		}
+		if (!r->off)
+			item_touch(d, i, g->x, y, g->w, rh);
 		y += rh;
 	}
 }
@@ -736,16 +819,26 @@ static void draw_buttons(const struct dlg *d, const struct geo *g)
 				       BTN_H / 2, C_FILL);
 		gfx_text_center(rtl_px(x + w[i] / 2), g->btn_y + 9, BTN_SIZE,
 				on ? C_ONACC : C_ACCENT, up[i]);
+		item_touch(d, d->nrows + i, x, g->btn_y - 4, w[i], BTN_H + 8);
 		x += w[i] + BTN_GAP;
 	}
 }
 
 static void draw_card(const struct dlg *d, const struct geo *g)
 {
+	card_touch(g);
 	gfx_round_rect(rtl_x(g->x, g->w), g->y, g->w, g->h, CARD_R, C_PANEL);
-	if (g->title_n)
+	if (g->title_n) {
+		int c0, r0, c1, r1, b = g->title_y + g->title_n * TITLE_LH;
+
+		/* only the lines that were given room (see layout()) */
+		gfx_get_clip(&c0, &r0, &c1, &r1);
+		gfx_set_clip(c0, g->title_y > r0 ? g->title_y : r0, c1,	/* rtl: same - rows */
+			     b < r1 ? b : r1);
 		para_medium(g->x + DLG_PAD, g->title_y, TITLE_SIZE, TITLE_LH,
 			    IW, C_INK, d->title);
+		gfx_set_clip(c0, r0, c1, r1);	/* rtl: same - the clip as it was */
+	}
 	if (g->msg_total)
 		draw_message(d, g);
 	if (d->nrows)
@@ -784,8 +877,17 @@ static void say(const struct dlg *d, const struct geo *g, float p)
 				break;
 			}
 		if (ck >= 0)
-			snprintf(line + o, sizeof(line) - (size_t)o,
-				 " check=%d", ck);
+			o += snprintf(line + o, sizeof(line) - (size_t)o,
+				      " check=%d", ck);
+		/* and the lit radio button, the same way */
+		for (i = 0; i < d->nrows; i++)
+			if (d->rows[i].radio && d->rows[i].radio_on) {
+				if (o < (int)sizeof(line))
+					snprintf(line + o,
+						 sizeof(line) - (size_t)o,
+						 " radio=%d", i);
+				break;
+			}
 	}
 	if (strcmp(line, last) && p >= 1.0f) {
 		snprintf(last, sizeof(last), "%s", line);
@@ -804,9 +906,7 @@ void dlg_draw(struct dlg *d)
 	layout(d, &g);
 	if (d->scroll > g.scroll_max)
 		d->scroll = g.scroll_max;
-	if (p < 1.0f)
-		anim_until = now_ms() + 48;
-	else if (anim_until && now_ms() >= anim_until)
+	if (p >= 1.0f)
 		anim_until = 0;
 	scrim_and_shadow(g.x, g.y, g.w, g.h, scrim);
 	if (p >= 1.0f) {
@@ -840,6 +940,7 @@ void dlg_draw(struct dlg *d)
 			free(bg);
 			free(dr);
 			draw_card(d, &g);
+			anim_until = now_ms() + 48;
 			return;
 		}
 		for (y = 0; y < rh; y++)
@@ -881,5 +982,8 @@ void dlg_draw(struct dlg *d)
 		}
 		free(bg);
 		free(dr);
+		/* after the work, so a slow first frame on the console
+		 * (the console is 900 MHz) still gets its next frame */
+		anim_until = now_ms() + 48;
 	}
 }

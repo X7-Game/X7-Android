@@ -92,5 +92,5 @@ void frametime_draw(void)
 	if (!on)
 		return;
 	snprintf(buf, sizeof(buf), "%.1f ms", shown_ms);
-	rtl_text_end(634, 36, 12, C_INK2, buf);
+	rtl_text_end(634 + gfx_ox, 36, 12, C_INK2, buf);
 }

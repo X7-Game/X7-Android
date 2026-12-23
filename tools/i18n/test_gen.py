@@ -215,8 +215,8 @@ def main():
         with contextlib.redirect_stderr(io.StringIO()):
             gen.build(os.path.join(HERE, '..', '..', 'assets', 'i18n'), out)
         text = open(out, encoding='ascii').read()
-        hdr = open(os.path.join(HERE, '..', '..', 'br2-external', 'package',
-                                'x7-frontend', 'src', 'i18n.h'),
+        hdr = open(os.path.join(HERE, '..', '..', 'app', 'src', 'main',
+                                'cpp', 'x7', 'i18n.h'),
                    encoding='utf-8').read()
         names = re.findall(r'\b(i18n_[a-z0-9_]+)\s*\(', hdr)
         clash = sorted(n for n in names if re.search(r'\b%s\[' % n, text))

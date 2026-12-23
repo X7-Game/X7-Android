@@ -34,7 +34,15 @@ void path_of(char *dst, size_t n, const char *path) { snprintf(dst, n, "%s%s", d
 static const struct gsystem card[] = { { .folder = "gb" }, { .folder = "gbc" }, { .folder = "arcade" } };
 int games_nshown(void) { return 3; }
 const struct gsystem *games_get(int i) { return &card[i]; }
-const struct ggame *games_list(int i, int *n) { (void)i; *n = 0; return NULL; }
+const char *i18n_tr(const char *key) { return key; }
+/* two games: one in a folder, one that is its folder's only one */
+static struct ggame both[2];
+const struct ggame *games_all(int i, int *n) { *n = i ? 0 : 2; return i ? NULL : both; }
+int games_key_of(const char *folder, const struct ggame *g, char *dst, size_t n)
+{
+	(void)folder;
+	return snprintf(dst, n, "%s", g == both ? "Action/A (USA).gb" : "B") >= (int)n ? -1 : 0;
+}
 struct x7_system *games_model(int i) { (void)i; return NULL; }
 
 int image_android_rgba(const char *file, uint8_t **rgba, int *w, int *h)
@@ -405,6 +413,7 @@ static void work(const struct page *pages, int only_missing)
 	for (int i = 0; i < 4; i++) {
 		snprintf(sys->games[i].name, sizeof(sys->games[i].name), "%s", four[i]);
 		snprintf(sys->games[i].file, sizeof(sys->games[i].file), "%s%s/gb/%s", dir, ROMS, four[i]);
+		sys->games[i].klen = (int)strlen(four[i]);
 	}
 	*plan = (struct scrape_plan){ .sys = sys, .nsys = 1, .total = 4 };
 	go(pages);
@@ -524,6 +533,34 @@ static void test_outage(void)
 	      !times("C.png") && strstr(scraper.status, "can't be saved: No space left"), "a full card ends the run, and the user is told");
 	work(up, 1);
 	check(counts(3, 0, 1) && !scraper.status[0], "and the next one goes on from there");
+}
+
+/* games in folders: the picture is where the frontend looks for it, under the
+ * game's key (labels.c) */
+static void test_folders(void)
+{
+	const struct page up[] = { { "launchbox-app.com", 200, PIC(5) }, REST };
+	const int want[5] = { 0, 1, 1, 1, 1 };
+	struct scrape_plan *plan;
+	char p[2][600];
+
+	snprintf(both[0].file, sizeof(both[0].file), "%s%s/gb/Action/A (USA).gb", dir, ROMS);
+	snprintf(both[1].file, sizeof(both[1].file), "%s%s/gb/B/B (USA).gb", dir, ROMS);
+	text("share/roms/gb/Action/A (USA).gb", "a");
+	text("share/roms/gb/B/B (USA).gb", "b");
+	snprintf(p[0], sizeof(p[0]), "%s%s/gb/media/x7/Action/A (USA).gb.x7l", dir, ROMS);
+	snprintf(p[1], sizeof(p[1]), "%s%s/gb/media/x7/B.x7l", dir, ROMS);
+	go(up);
+	scraper.all_systems = 1;
+	scraper.only_missing = 1;
+	scraper.done = scraper.found = scraper.missing = scraper.skipped = 0;
+	plan = plan_build(want);
+	check(plan && plan->nsys == 1 && plan->total == 2, "folders: every game is in the plan");
+	worker(plan);
+	check(scraper.found == 2 && !access(p[0], F_OK) && !access(p[1], F_OK), "folders: each picture is under its game's key");
+	scraper.done = scraper.found = scraper.missing = scraper.skipped = 0;
+	worker(plan_build(want));
+	check(scraper.skipped == 2 && !scraper.found, "folders: and is not missing any more");
 }
 
 /* whole runs in which ScreenScraper refuses (LaunchBox has A, B and C's) */
@@ -673,6 +710,7 @@ int main(void)
 	test_discs();
 	test_names();
 	test_outage();
+	test_folders();
 	test_refusals();
 	test_settings();
 	test_log();

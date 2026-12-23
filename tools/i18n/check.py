@@ -13,10 +13,10 @@ Checks every assets/i18n/<lang>.tsv against assets/i18n/strings.tsv:
     as in "1 game");
   * control characters (tab/newline) and empty translations;
   * line width, measured with the advances the frontend draws with:
-    br2-external/package/x7-frontend/src/font_roboto.h (Latin-1 and its
-    Cyrillic table) and assets/i18n/fonts/*.x7f (Chinese, Japanese; the
-    Japanese UI looks in the JP table first; Arabic shaped as the frontend
-    shapes it, tools/i18n/arabic.py): an all-caps hint over 150 px
+    app/src/main/cpp/x7/font_roboto.h (Latin-1 and its Cyrillic table)
+    and assets/i18n/fonts/*.x7f (Chinese, Japanese; the Japanese UI looks
+    in the JP table first; Arabic shaped as the frontend shapes it,
+    tools/i18n/arabic.py): an all-caps hint over 150 px
     at size 15 (hints.h's HINT_TEXT), a short label over 440 px at size
     20, or a long word over 600 px at size 15 is reported;
   * plurals: every key of en.tsv has its rule's full set of forms
@@ -43,8 +43,8 @@ import sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 I18N = os.path.join(ROOT, 'assets', 'i18n')
 STRINGS = os.path.join(I18N, 'strings.tsv')
-FONT_H = os.path.join(ROOT, 'br2-external', 'package', 'x7-frontend',
-                      'src', 'font_roboto.h')
+FONT_H = os.path.join(ROOT, 'app', 'src', 'main', 'cpp', 'x7',
+                      'font_roboto.h')
 LANGS = ['pt-BR', 'zh-CN', 'ru', 'de', 'it', 'fr', 'es', 'ja', 'ar',
          'id', 'tl', 'vi', 'th', 'cnr', 'uk']
 CJK_FONTS = [os.path.join(I18N, 'fonts', f)

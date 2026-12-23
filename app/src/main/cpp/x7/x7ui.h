@@ -50,7 +50,7 @@
 #include <stdint.h>
 
 /* this header's API: raised when a function is added or one changes */
-#define X7UI_API_VERSION	2	/* 2: x7ui_rtl() */
+#define X7UI_API_VERSION	4	/* 4: x7ui_pinpad() */
 
 /* results (also the x7ui program's exit codes) */
 enum {
@@ -108,16 +108,29 @@ void x7ui_crash_restore(void);
 void x7ui_stop(void);
 int  x7ui_stopped(void);
 
-/* the next button press (with the pad's auto-repeat), or -1 after
- * timeout_ms (-1: no limit). The pill is kept up to date meanwhile. */
+/* The next button press (with the pad's auto-repeat), or -1 after
+ * timeout_ms (-1: no limit). It also returns -1, within 100 ms, once
+ * x7ui_stop() was called (from a signal handler: the FN menu's Exit App is
+ * a SIGTERM): an app that waits here for ever still gets to save and leave.
+ * Meanwhile the volume / brightness pill is kept up to date: when it
+ * appears, moves or fades, the canvas is presented again with the pill over
+ * it, so draw your screen and x7ui_present() it before waiting. */
 int  x7ui_key(int timeout_ms);
 /* "A", "B", "UP" ... for X7UI_A ...; NULL for anything else */
 const char *x7ui_key_name(int k);
 /* X7UI_A ... for "A", "B", "UP" ... (any case); -1 */
 int  x7ui_key_of(const char *name);
 
-/* the English text in the user's language, when x7ui's tables have it */
+/* The English text in the user's language, when x7ui's tables have it,
+ * else the English text itself. A text with a % conversion keeps the same
+ * conversions in every language, so snprintf(buf, n, x7ui_tr("Saved %d"),
+ * 3) is as safe as with the literal (the compiler checks the arguments
+ * against the English text). */
+#ifdef __GNUC__
+const char *x7ui_tr(const char *english) __attribute__((format_arg(1)));
+#else
 const char *x7ui_tr(const char *english);
+#endif
 const char *x7ui_lang(void);	/* "en", "pt-BR", ... */
 int  x7ui_dark(void);		/* 1: the dark theme */
 /* 1: the user's language reads right to left (Arabic). The dialogs then
@@ -152,8 +165,11 @@ void x7ui_hints(const char *const *letters, const char *const *labels,
 /* the canvas to the screen, with the volume / brightness pill over it
  * when x7-hwmon says one is up */
 void x7ui_present(void);
-/* the pill changed since the last x7ui_present() (it fades): present
- * again; *wait_ms is lowered to when it next will */
+/* The pill changed since the last x7ui_present() (it fades): present
+ * again; *wait_ms is lowered to when it next will (it is INT_MAX for no
+ * limit, so a caller that waits for -1 converts it back). x7ui_key() does
+ * all this by itself; an app with a loop of its own that never calls it
+ * uses this. wait_ms may be NULL. */
 int  x7ui_pill_tick(int *wait_ms);
 
 /* ------------------------------------------------------------ dialogs */
@@ -164,6 +180,10 @@ int x7ui_msgbox(const char *title, const char *text, const char *ok);
  * focus first */
 int x7ui_yesno(const char *title, const char *text, const char *yes,
 	       const char *no, int def_no);
+/* A function called once after a dialog's first frame has been drawn and
+ * put on the screen (NULL: none). The File Manager logs when its delete
+ * question is drawn with it. */
+void x7ui_dialog_drawn(void (*fn)(void));
 /* one of n items: *chosen is its index */
 int x7ui_menu(const char *title, const char *const *items, int n,
 	      int *chosen);
@@ -184,9 +204,37 @@ int x7ui_list(const char *title, struct x7ui_item *items, int n, int multi,
 /* text from the on-screen keyboard into text (size bytes, holding the
  * text it starts with), at most max bytes (0: size - 1), at least min
  * characters to be done. START or the Done key is done; B deletes, and
- * cancels when the text is empty; SELECT cancels at any time. */
+ * cancels when the text is empty; SELECT cancels at any time.
+ * X7UI_ERROR when text is NULL, size is below 2 or above 1024, or min is
+ * more than the room there is (max, or size - 1, bytes): it could never be
+ * done. With X7UI_DIGITS a starting text that is not all digits is
+ * replaced by an empty one. */
 int x7ui_input(const char *title, const char *placeholder, char *text,
 	       size_t size, int min, int max, int flags);
+
+/* The console's PIN digit wheel (docs/SECURITY.md 3.4), the same one the
+ * frontend's PIN pages draw: digits 0-9 only, shown in slots (not masked);
+ * Left/Right pick a slot, Up/Down its digit, A the next slot (on the last:
+ * verify), START verifies, B backs out a slot and cancels on the first.
+ * ndig is the slots shown (4, 5 or 6), or 0 to ask "4, 5 or 6 digits?"
+ * with the wheel's length cards first (for a PIN whose stored length the
+ * file does not say). title is the page's heading (NULL: "Enter PIN").
+ * verify(ctx, digits) is called with the full wheel when A or START is
+ * pressed: return X7UI_OK when they matched (the pad closes and
+ * x7ui_pinpad returns X7UI_OK), X7UI_PIN_WRONG to stay up (the pad then
+ * shows "tries left: N" from tries_left), or any other X7UI_* result to
+ * close the pad and return it. wait_s(ctx) gives the cool-down seconds:
+ * while it is over 0 A and START do nothing and the wheel shows "Try again
+ * in M:SS", counting down as it changes. wait_s and tries_left may be NULL
+ * (no cool-down / no tries-left line). Returns X7UI_OK, X7UI_CANCEL (B on
+ * the first slot), X7UI_ERROR
+ * when verify is NULL or ndig is not 0 or 4..6, or X7UI_STOPPED. */
+#define X7UI_PIN_WRONG	4	/* verify(): not the PIN; stay up */
+typedef int (*x7ui_pin_verify)(void *ctx, const char *digits);
+typedef int (*x7ui_pin_state)(void *ctx);
+int x7ui_pinpad(const char *title, int ndig, x7ui_pin_verify verify,
+		x7ui_pin_state wait_s, x7ui_pin_state tries_left, void *ctx);
+
 /* a value from min to max in steps of step: *value is where it starts
  * and what was chosen; the D-pad moves it, L1/R1 by ten steps */
 int x7ui_slider(const char *title, const char *label, int min, int max,
@@ -194,15 +242,19 @@ int x7ui_slider(const char *title, const char *label, int min, int max,
 
 /* One frame of a progress page: value of max (value < 0: still working,
  * no measure). Not waiting for anything: call it again as the work goes
- * on, and x7ui_progress_cancelled() in between. */
+ * on, and x7ui_progress_cancelled() in between. text is shown in at most 3
+ * wrapped lines (the rest is left out). */
 void x7ui_progress(const char *title, const char *text, int value, int max);
-/* B was pressed since the last call (it looks at the pad, briefly) */
+/* B was pressed since the last call (it looks at the pad, briefly). A stop
+ * is not B: ask x7ui_stopped() as well. */
 int  x7ui_progress_cancelled(void);
 
 /* A storage folder's path for the app, when X7_APP_AREAS (the sandbox's
  * "games:ro,saves:rw") grants it: X7UI_OK and *writable 1 for rw;
- * X7UI_DENIED when not granted; X7UI_ERROR when root (n bytes) is too
- * small. The folders and the grant (permission storage.<grant>) that
+ * X7UI_DENIED when not granted or the area is not one of these;
+ * X7UI_ERROR when an argument is missing or root (n bytes) is too small
+ * (root is then left empty; *writable is set only when X7UI_OK comes
+ * back). The folders and the grant (permission storage.<grant>) that
  * opens each:
  *   games -> /share/roms (games)      saves -> /share/saves (saves)
  *   photos -> /share/photos (photos)  screenshots -> /share/screenshots
@@ -217,11 +269,15 @@ int x7ui_area(const char *area, char *root, size_t n, int *writable);
  * itself), the files whose names match filter (a shell pattern, "*.nes";
  * NULL: all) shown with every folder. save: a name may be typed for a new
  * file ("Save here"). Nothing above root can be reached, through ".." or a
- * link: X7UI_DENIED when start tries. The full path goes to out. */
+ * link: X7UI_DENIED when start tries (also when it does not exist but
+ * would be outside), or root is not there; a start that is not there but
+ * would be under root shows root. root may be "/". The full path goes to
+ * out; X7UI_ERROR (and out empty) when it does not fit n bytes. */
 int x7ui_pick(const char *title, const char *root, const char *start,
 	      const char *filter, int save, char *out, size_t n);
 
-/* the toast over what is on the screen, for ms (0: 2000); with wait, it
+/* the toast over what is on the screen (the app's canvas, which is the
+ * same after it), for ms (0: 2000); with wait, it
  * stays until a button is pressed */
 int x7ui_toast(const char *text, int ms, int wait);
 /* a text to read: wrapped, scrolled with the D-pad (left/right and
@@ -232,7 +288,8 @@ int x7ui_text_view(const char *title, const char *text);
  * file cannot be read or is neither. There is no PNG or JPEG decoder. */
 int x7ui_image(const char *title, const char *path);
 /* text until key is pressed (-1: any button), at most ms (0: no limit):
- * X7UI_OK with *got the button, X7UI_CANCEL after ms */
+ * X7UI_OK with *got the button, X7UI_CANCEL after ms. X7UI_ERROR for L2 and
+ * R2: they never reach an app. */
 int x7ui_wait(const char *text, int key, int ms, int *got);
 
 #endif

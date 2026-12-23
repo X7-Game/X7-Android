@@ -12,8 +12,6 @@
 "%s": the game file, its picture and %d save file or save state (%s) are removed from X7DATA. Child mode's saves stay. This cannot be undone.	"%s": ไฟล์เกม รูปภาพ และเซฟหรือเซฟสเตต %d รายการ (%s) ถูกลบออกจาก X7DATA. เซฟของโหมดเด็กยังอยู่. การนี้ไม่สามารถย้อนกลับได้.
 "%s": the game's folder with all its discs, its picture and %d save file or save state (%s) are removed from X7DATA. Child mode's saves stay. This cannot be undone.	"%s": โฟลเดอร์ของเกมพร้อมแผ่นดิสก์ทั้งหมด รูปภาพ และเซฟหรือเซฟสเตต %d รายการ (%s) ถูกลบออกจาก X7DATA. เซฟของโหมดเด็กยังอยู่. การนี้ไม่สามารถย้อนกลับได้.
 "%s": the game's folder, with all its discs and files, and its picture are removed from X7DATA. Its saves and save states stay, and so do child mode's.	"%s": โฟลเดอร์ของเกมพร้อมแผ่นดิสก์และไฟล์ทั้งหมด และรูปภาพ จะถูกลบออกจาก X7DATA. เซฟและเซฟสเตตยังอยู่ รวมถึงของโหมดเด็ก.
-"%s": the game's own file, its CD tracks and its picture are removed from X7DATA, with %d save file or save state (%s). The rest of its folder, with its other games, stays. Child mode's saves stay. This cannot be undone.	"%s": ไฟล์ของเกม แทร็ก CD และรูปภาพถูกลบออกจาก X7DATA พร้อมเซฟหรือเซฟสเตต %d รายการ (%s). โฟลเดอร์ที่เหลือพร้อมเกมอื่นยังอยู่. เซฟของโหมดเด็กยังอยู่. การนี้ไม่สามารถย้อนกลับได้.
-"%s": the game's own file, its CD tracks and its picture are removed from X7DATA. The rest of its folder, with its other games and their pictures, stays. Its saves and save states stay, and so do child mode's.	"%s": ไฟล์ของเกม แทร็ก CD และรูปภาพจะถูกลบออกจาก X7DATA. โฟลเดอร์ที่เหลือพร้อมเกมอื่นและรูปภาพยังอยู่. เซฟและเซฟสเตตยังอยู่ รวมถึงของโหมดเด็ก.
 %d files	%d ไฟล์
 %d Games	%d เกม
 %d games	%d เกม
@@ -140,6 +138,7 @@ Change PIN	เปลี่ยน PIN
 Change tab	เปลี่ยนแท็บ
 Charge cycles	รอบการชาร์จ
 Charge Hop	Charge Hop
+Charge only	ชาร์จเท่านั้น
 Charger	เครื่องชาร์จ
 Charging	กำลังชาร์จ
 Charging · about %s to full	กำลังชาร์จ · อีกประมาณ %s จะเต็ม
@@ -178,10 +177,12 @@ Controller daemon	เดมอนตัวควบคุม
 Controls	ปุ่มควบคุม
 Copy each game into the folder for its system on the SD card.	คัดลอกทุกเกมลงในโฟลเดอร์ของระบบบนการ์ด SD.
 Copy these files into %s on the card:	คัดลอกไฟล์เหล่านี้ไปยัง %s บนการ์ด:
+Copy your files to it, then eject it on the computer when you are done.	คัดลอกไฟล์ของคุณลงไป แล้วถอดออกจากคอมพิวเตอร์เมื่อเสร็จ
 Cores	คอร์
 Could not clear everything: %s freed	ล้างไม่ได้ทั้งหมด: พื้นที่ว่างเพิ่มขึ้น %s
 Could not create the bug report	สร้างรายงานข้อบกพร่องไม่ได้
 Could not delete %s	ลบ %s ไม่ได้
+Could not delete all of the Neo Geo cache	ลบแคชของ Neo Geo ไม่ได้ทั้งหมด
 Could not delete every child mode save: %s freed	ลบเซฟโหมดเด็กไม่ได้ทั้งหมด: พื้นที่ว่างเพิ่มขึ้น %s
 Could not delete every old save state: %s freed	ลบเซฟสเตตเก่าไม่ได้ทั้งหมด: พื้นที่ว่างเพิ่มขึ้น %s
 Could not delete every save state: %s freed	ลบเซฟสเตตไม่ได้ทั้งหมด: พื้นที่ว่างเพิ่มขึ้น %s
@@ -226,6 +227,7 @@ Delete its save states	ลบเซฟสเตตของเกมนี้
 Delete its save states?	ลบเซฟสเตตของเกมนี้?
 Delete its saves	ลบเซฟของเกมนี้
 Delete its saves?	ลบเซฟของเกมนี้?
+Delete Neo Geo cache	ลบแคชของ Neo Geo
 Delete old save states	ลบเซฟสเตตเก่า
 Delete old save states?	ลบเซฟสเตตเก่า?
 Delete the game, its saves and states?	ลบเกม เซฟ และเซฟสเตต?
@@ -258,6 +260,7 @@ DONE	เสร็จ
 Done	เสร็จแล้ว
 Downloads	ดาวน์โหลด
 Drop	ร่วง
+Eject X7DATA on the computer first, or files being copied may be damaged.	ถอด X7DATA ออกจากคอมพิวเตอร์ก่อน มิฉะนั้นไฟล์ที่กำลังคัดลอกอาจเสียหาย
 Empty	ว่างเปล่า
 Emulator: %s	อีมูเลเตอร์: %s
 Emulator: < %s >	อีมูเลเตอร์: < %s >
@@ -314,6 +317,7 @@ Games view	มุมมองเกม
 Games, saves, save states, screenshots and the emulators' own settings are not touched.	ไม่แตะเกม เซฟ เซฟสเตต ภาพหน้าจอ และการตั้งค่าของอีมูเลเตอร์.
 GB	GB
 Genre	แนวเกม
+Getting the game ready. Its first start takes about %d seconds.	กำลังเตรียมเกม การเริ่มครั้งแรกใช้เวลาประมาณ %d วินาที
 Given back when a game needs it	คืนให้เมื่อเกมต้องการ
 Gold	ทอง
 Graph	กราฟ
@@ -379,6 +383,7 @@ Native Menu	เมนูของเครื่อง
 Native port	พอร์ตของเครื่อง
 Navigation	การนำทาง
 Needs game files	ต้องการไฟล์เกม
+Neo Geo cache deleted: %llu MB	ลบแคชของ Neo Geo แล้ว: %llu MB
 Never	ไม่เคย
 New best!	สถิติใหม่!
 New day	วันใหม่
@@ -433,7 +438,6 @@ OK	OK
 Ok! Fine!	โอเค! ได้เลย!
 On	เปิด
 On battery	ใช้แบตเตอรี่
-Only its game file, its CD tracks and its picture are removed from X7DATA; the folder and its other games stay.	ลบเฉพาะไฟล์เกม แทร็ก CD และรูปภาพออกจาก X7DATA โฟลเดอร์และเกมอื่นยังอยู่.
 Only time in games and apps counts	นับเฉพาะเวลาในเกมและแอป
 Only what is allowed	เฉพาะสิ่งที่อนุญาต
 OPEN	เปิด
@@ -462,6 +466,7 @@ Play a random game from your library	เล่นเกมสุ่มจาก�
 Play time	เวลาเล่น
 Play time is over for today	หมดเวลาเล่นสำหรับวันนี้แล้ว
 Players	จำนวนผู้เล่น
+Please wait...	โปรดรอ...
 Plugged in	เสียบปลั๊กอยู่
 PM	PM
 Pop	ป๊อป
@@ -497,10 +502,12 @@ Remove?	ลบ?
 Rename	เปลี่ยนชื่อ
 REPAIR	ซ่อม
 reset	รีเซ็ต
+Reset Game	รีเซ็ตเกม
 Reset all settings	รีเซ็ตการตั้งค่าทั้งหมด
 Reset all settings?	รีเซ็ตการตั้งค่าทั้งหมด?
 Reset cartridge colors	รีเซ็ตสีตลับเกม
 Reset cartridge colors?	รีเซ็ตสีตลับเกม?
+Restart this game?	เริ่มเกมนี้ใหม่หรือไม่?
 Reset RetroArch settings	รีเซ็ตการตั้งค่า RetroArch
 Reset RetroArch settings?	รีเซ็ตการตั้งค่า RetroArch?
 Reset, but not everything could be saved	รีเซ็ตแล้ว แต่บันทึกไม่ได้ทั้งหมด
@@ -563,6 +570,7 @@ Settings	การตั้งค่า
 Settings reset	รีเซ็ตการตั้งค่าแล้ว
 Setup guide	คู่มือตั้งค่า
 Share of battery use	สัดส่วนการใช้แบตเตอรี่
+Shelf	ชั้นวาง
 Shell	เชลล์
 SHIFT	SHIFT
 Shift	Shift
@@ -603,6 +611,8 @@ Step 1 of 2	ขั้นตอนที่ 1 จาก 2
 Step 2 of 2	ขั้นตอนที่ 2 จาก 2
 Still no games on the card	ยังไม่มีเกมบนการ์ดอยู่ดี
 Stop	หยุด
+STOP	หยุด
+Stop Transfer files?	หยุดถ่ายโอนไฟล์?
 Storage	ที่เก็บข้อมูล
 Switch	สวิตช์
 Switch off after standby	ปิดเครื่องหลังสแตนด์บาย
@@ -617,8 +627,10 @@ TF card	การ์ด TF
 That name cannot be used	ใช้ชื่อนั้นไม่ได้
 The app crashed (signal %d). Log: /share/system/logs/last-game.log	แอปขัดข้อง (สัญญาณ %d). บันทึกเหตุการณ์: /share/system/logs/last-game.log
 The app stopped with error %d. Log: /share/system/logs/last-game.log	แอปหยุดทำงานด้วยข้อผิดพลาด %d. บันทึกเหตุการณ์: /share/system/logs/last-game.log
+The big games' graphics and sound files: made again at their next start	ไฟล์กราฟิกและเสียงของเกมใหญ่: สร้างใหม่เมื่อเริ่มเกมครั้งต่อไป
 The card could not be read.	อ่านการ์ดไม่ได้.
 The colors picked for single games are forgotten: those games show what the Cartridge colors setting gives them.	สีที่เลือกไว้สำหรับแต่ละเกมจะถูกลืม เกมเหล่านั้นจะแสดงสีตามการตั้งค่าสีตลับเกม.
+The computer still has X7DATA. Eject it there first.	คอมพิวเตอร์ยังมี X7DATA อยู่ ถอดออกจากที่นั่นก่อน
 The data partition (X7DATA) is not ready.	พาร์ติชันข้อมูล (X7DATA) ยังไม่พร้อม.
 The emulator crashed (signal %d). Log: /share/system/logs/last-game.log	อีมูเลเตอร์ขัดข้อง (สัญญาณ %d). บันทึกเหตุการณ์: /share/system/logs/last-game.log
 The emulator stopped with error %d. Log: /share/system/logs/last-game.log	อีมูเลเตอร์หยุดทำงานด้วยข้อผิดพลาด %d. บันทึกเหตุการณ์: /share/system/logs/last-game.log
@@ -636,6 +648,7 @@ The setting itself, the emulators and the games stay.	การตั้งค�
 The storage page could not be drawn.	แสดงหน้าที่เก็บข้อมูลไม่ได้.
 The two PINs did not match	PIN สองครั้งไม่ตรงกัน
 There are no games in your library yet.	ยังไม่มีเกมในคลังของคุณ.
+There is no Neo Geo cache to delete	ไม่มีแคชของ Neo Geo ให้ลบ
 Third party licenses	ใบอนุญาตของบุคคลที่สาม
 This app may not open that folder	แอปนี้อาจเปิดโฟลเดอร์นั้นไม่ได้
 This arcade game needs another emulator; see last-game.log.	เกมอาร์เคดนี้ต้องใช้อีมูเลเตอร์อื่น ดู last-game.log.
@@ -654,6 +667,10 @@ To leave child mode, press SELECT on the Games page and enter your PIN.	หา�
 TOGGLE	สลับ
 Too many games to list in %s	มีเกมมากเกินไปที่จะแสดงใน %s
 Too short (at least %d)	สั้นเกินไป (อย่างน้อย %d)
+Transfer files	ถ่ายโอนไฟล์
+Transfer files could not be stopped	หยุดถ่ายโอนไฟล์ไม่ได้
+Transfer files could not start	เริ่มถ่ายโอนไฟล์ไม่ได้
+Transfer files will be turned off if you open a game or an app.	การถ่ายโอนไฟล์จะถูกปิดหากคุณเปิดเกมหรือแอป
 Transparent black	ดำโปร่งใส
 Transparent blue	น้ำเงินโปร่งใส
 Transparent green	เขียวโปร่งใส
@@ -676,7 +693,9 @@ unknown	ไม่ทราบ
 Unplugged	ถอดปลั๊ก
 Up time	เวลาเปิดเครื่อง
 USB debug shell	เชลล์ดีบัก USB
+USB debugging	ดีบัก USB
 Use standby	ใช้โหมดสแตนด์บาย
+Use USB to	ใช้ USB เพื่อ
 Video	วิดีโอ
 VIEW	ดู
 View power management	ดูการจัดการพลังงาน
@@ -691,8 +710,11 @@ X7 Game version	เวอร์ชัน X7 Game
 X7 Game's own files: the settings, the emulators' configurations, logs and caches in X7DATA/system, and the space the card's file system keeps for itself. To free space here, use Clear the cache in the Storage page's options (X).	ไฟล์ของ X7 Game เอง: การตั้งค่า การกำหนดค่าของอีมูเลเตอร์ บันทึกเหตุการณ์และแคชใน X7DATA/system และพื้นที่ที่ระบบไฟล์ของการ์ดสงวนไว้ หากต้องการเพิ่มพื้นที่ ให้ใช้ ล้างแคช ในตัวเลือกของหน้าที่เก็บข้อมูล (X).
 X7DATA (SD card)	X7DATA (การ์ด SD)
 X7DATA (your games and saves) was not closed cleanly last time, for example because the battery ran out or the console hung. It may be damaged, and games may then fail to save.	X7DATA (เกมและเซฟของคุณ) ไม่ได้ปิดอย่างถูกต้องในครั้งก่อน เช่น เพราะแบตเตอรี่หมดหรือเครื่องค้าง อาจเสียหายและทำให้เกมเซฟไม่ได้.
+X7DATA could not be mounted again	เชื่อมต่อ X7DATA อีกครั้งไม่ได้
 X7DATA free	X7DATA ว่าง
 X7DATA is almost full: games may not save.	X7DATA ใกล้เต็ม: เกมอาจเซฟไม่ได้.
+X7DATA is in use: Transfer files could not start	X7DATA กำลังถูกใช้งาน: เริ่มถ่ายโอนไฟล์ไม่ได้
+X7DATA is on the computer as a USB drive.	X7DATA อยู่ในคอมพิวเตอร์เป็นไดรฟ์ USB
 X7DATA is read-only: games will not save. Check the card on a PC.	X7DATA เป็นแบบอ่านอย่างเดียว: เกมจะเซฟไม่ได้ ตรวจสอบการ์ดบน PC.
 X7DATA still has problems: check the card on a PC.	X7DATA ยังมีปัญหาอยู่: ตรวจสอบการ์ดบน PC.
 X7DATA total	X7DATA รวม
@@ -747,11 +769,141 @@ Your games	เกมของคุณ
 App Info	ข้อมูลแอป
 Game Switcher	สลับเกม
 Resume after power off	ดำเนินการต่อหลังปิดเครื่อง
-Hold FN on Home; hold FN 3 s in a game to save and switch	กด FN ค้างที่หน้าแรก; กด FN ค้าง 3 วินาทีในเกมเพื่อเซฟและสลับ
 POWER in a game saves your place; the next start goes back to it	POWER ในเกมจะเซฟตำแหน่งของคุณ; การเริ่มครั้งต่อไปจะกลับไปที่นั่น
 RESUME	ต่อไป
 This game is no longer on the card	เกมนี้ไม่ได้อยู่ในการ์ดอีกต่อไป
 %d days ago	%d วันก่อน
 %d minutes ago	%d นาทีก่อน
 %d hours ago	%d ชั่วโมงก่อน
-No saved positions yet. In a game, hold FN for 3 seconds.	ยังไม่มีตำแหน่งที่เซฟไว้ ในเกมกด FN ค้าง 3 วินาที
+Hold FN for	กด FN ค้างเป็นเวลา
+Hold FN on Home; hold FN in a game to save and switch	กด FN ค้างที่หน้าแรก; กด FN ค้างในเกมเพื่อเซฟและสลับ
+No saved positions yet. Hold FN in a game to save one.	ยังไม่มีตำแหน่งที่เซฟไว้ ในเกมกด FN ค้างเพื่อเซฟตำแหน่ง
+Could not go back into the game	ไม่สามารถกลับเข้าสู่เกมได้
+Remove %s from the Game Switcher?	ลบ %s จากตัวสลับเกมหรือไม่?
+Its saved position goes. The game, its saves and its save states stay.	ตำแหน่งที่เซฟไว้จะถูกลบ เกม เซฟ และเซฟสเตตยังอยู่
+0.5 s	0.5 วิ
+1 s	1 วิ
+1.5 s	1.5 วิ
+2 s	2 วิ
+2.5 s	2.5 วิ
+3 s	3 วิ
+3.5 s	3.5 วิ
+4 s	4 วิ
+4.5 s	4.5 วิ
+5 s	5 วิ
+Sound output	เอาต์พุตเสียง
+Mono	โมโน
+Stereo	สเตอริโอ
+%s (all games)	%s (เกมทั้งหมด)
+# BIOS Checklist: new keys (draft, needs native review).
+A wrong file	ไฟล์ผิด
+All good	ทุกอย่างปกติ
+BIOS Checklist	รายการตรวจสอบ BIOS
+BIOS files	ไฟล์ BIOS
+BIOS files, checked by MD5	ไฟล์ BIOS ตรวจสอบด้วย MD5
+blueMSX copies these files itself	blueMSX คัดลอกไฟล์เหล่านี้เอง
+Checking X7DATA…	กำลังตรวจสอบ X7DATA…
+Checking...	กำลังตรวจสอบ...
+Found, not checked	พบแล้ว ยังไม่ได้ตรวจสอบ
+Missing	ขาดหาย
+No BIOS files to check	ไม่มีไฟล์ BIOS ที่ต้องตรวจสอบ
+OK: %s	OK: %s
+Okay • %d optional BIOS missing	ตกลง • ขาด BIOS ไม่บังคับ %d ไฟล์
+One of these is enough	ใช้ไฟล์ใดไฟล์หนึ่งก็พอ
+Optional	ไม่บังคับ
+Other systems	ระบบอื่น
+Required	บังคับ
+Something missing	มีไฟล์ขาดหาย
+Wrong file or bad copy	ไฟล์ผิดหรือสำเนาเสีย
+Your systems	ระบบของคุณ
+# BIOS checklist: option-only notes and region groups.
+Needed for %s games	ต้องใช้สำหรับเกม %s
+Not covered: %s	ไม่ครอบคลุม: %s
+PCSX4All uses these BIOS names automatically	PCSX4All ใช้ชื่อ BIOS เหล่านี้โดยอัตโนมัติ
+Used if the emulator's BIOS option is set to System Card 1	ใช้ก็ต่อเมื่อตัวเลือก BIOS ของโปรแกรมจำลองเป็น System Card 1
+Used if the emulator's BIOS option is set to System Card 2	ใช้ก็ต่อเมื่อตัวเลือก BIOS ของโปรแกรมจำลองเป็น System Card 2
+Used if the emulator's BIOS option is set to System Card 2 US	ใช้ก็ต่อเมื่อตัวเลือก BIOS ของโปรแกรมจำลองเป็น System Card 2 US
+Used if the emulator's BIOS option is set to System Card 3 US	ใช้ก็ต่อเมื่อตัวเลือก BIOS ของโปรแกรมจำลองเป็น System Card 3 US
+Used if the emulator's BIOS option is set to Games Express	ใช้ก็ต่อเมื่อตัวเลือก BIOS ของโปรแกรมจำลองเป็น Games Express
+Used if the emulator's BIOS option is set to c52.bin	ใช้ก็ต่อเมื่อตัวเลือก BIOS ของโปรแกรมจำลองเป็น c52.bin
+Used if the emulator's BIOS option is set to g7400.bin	ใช้ก็ต่อเมื่อตัวเลือก BIOS ของโปรแกรมจำลองเป็น g7400.bin
+Used if the emulator's BIOS option is set to jopac.bin	ใช้ก็ต่อเมื่อตัวเลือก BIOS ของโปรแกรมจำลองเป็น jopac.bin
+Put it next to the games	วางไว้ข้างๆ เกม
+Provided by X7 Game	จัดให้โดย X7 Game
+USA	อเมริกา
+Europe	ยุโรป
+Japan	ญี่ปุ่น
+# File Manager: drafts, machine-translated; need native review.
+%s is a folder there already	มีโฟลเดอร์ %s อยู่แล้ว
+%s is there already	มี %s อยู่แล้ว
+A computer is using the card. Eject it there first.	คอมพิวเตอร์กำลังใช้การ์ดอยู่ ให้ถอดการ์ดออกบนคอมพิวเตอร์ก่อน
+A folder and a file cannot replace each other	โฟลเดอร์กับไฟล์ไม่สามารถแทนที่กันได้
+A folder cannot go into itself	ไม่สามารถวางโฟลเดอร์ไว้ในตัวมันเองได้
+A folder goes with everything in it.	โฟลเดอร์จะถูกลบพร้อมทุกอย่างในนั้น
+ACTIONS	การทำงาน
+Actions	การทำงาน
+Already there	มีอยู่แล้ว
+Another drive: left alone	ไดรฟ์อื่น: ไม่ได้แตะต้อง
+Both are the same file	เป็นไฟล์เดียวกัน
+Both panels show the same folder.	ทั้งสองแผงแสดงโฟลเดอร์เดียวกัน
+Cancelled	ยกเลิกแล้ว
+Copy to the other panel	คัดลอกไปอีกแผง
+Move to the other panel	ย้ายไปอีกแผง
+Copying	กำลังคัดลอก
+Delete the marked items (%d)?	ลบรายการที่เลือกไว้ (%d) ไหม?
+Deleting	กำลังลบ
+Details	รายละเอียด
+Disk info	ข้อมูลดิสก์
+Done, but not everything	เสร็จแล้ว แต่ไม่ครบทั้งหมด
+Done: other drives were left alone	เสร็จแล้ว: ไม่ได้แตะต้องไดรฟ์อื่น
+Error	ข้อผิดพลาด
+File Manager	ตัวจัดการไฟล์
+Files	ไฟล์
+Folders	โฟลเดอร์
+MARK	เลือก
+Mark all	เลือกทั้งหมด
+Mark none	ยกเลิกการเลือก
+Marked: %d	เลือกแล้ว: %d
+MENU	เมนู
+Menu	เมนู
+Merge	รวม
+Modified	แก้ไขเมื่อ
+Moving	กำลังย้าย
+New folder	โฟลเดอร์ใหม่
+Not a file, folder or link	ไม่ใช่ไฟล์ โฟลเดอร์ หรือลิงก์
+Not found	ไม่พบ
+Not permitted	ไม่ได้รับอนุญาต
+Nothing to do	ไม่มีอะไรให้ทำ
+On disk	บนดิสก์
+Only the first %d are shown	แสดงเฉพาะ %d รายการแรก
+Open the system's folders instead? This needs the PIN.	เปิดโฟลเดอร์ของระบบแทนไหม? ต้องใช้ PIN
+Other drives were not counted.	ไม่ได้นับไดรฟ์อื่น
+Overwrite	เขียนทับ
+Overwrite all	เขียนทับทั้งหมด
+Owner	เจ้าของ
+Quit	ออก
+Read or write error	อ่านหรือเขียนผิดพลาด
+Read-only	อ่านอย่างเดียว
+Set a PIN in Settings to open X7 Game's own files.	ตั้ง PIN ในการตั้งค่าเพื่อเปิดไฟล์ของ X7 Game เอง
+Skip	ข้าม
+Skip all	ข้ามทั้งหมด
+System files	ไฟล์ระบบ
+The file is empty	ไฟล์ว่างเปล่า
+The folders are nested too deep	โฟลเดอร์ซ้อนกันลึกเกินไป
+The game card is not mounted.	ยังไม่ได้เมานต์การ์ดเกม
+The name is too long	ชื่อยาวเกินไป
+There is no space left	พื้นที่เต็มแล้ว
+This file is too big to view	ไฟล์นี้ใหญ่เกินกว่าจะดูได้
+This is not a text file	นี่ไม่ใช่ไฟล์ข้อความ
+This name cannot be used	ไม่สามารถใช้ชื่อนี้ได้
+Total	ทั้งหมด
+Used	ใช้แล้ว
+View	ดู
+This is the console's live system, not stored files. It cannot be changed, copied or measured here.	นี่คือระบบที่กำลังทำงานของเครื่อง ไม่ใช่ไฟล์ที่เก็บไว้ จึงเปลี่ยนแปลง คัดลอก หรือวัดขนาดที่นี่ไม่ได้
+These files start the console. If you change them, it might not start any more. Go on?	ไฟล์เหล่านี้ใช้เปิดเครื่อง หากคุณเปลี่ยนแปลง เครื่องอาจเปิดไม่ติดอีก ดำเนินการต่อหรือไม่?
+The security settings cannot be saved, so the PIN is not asked here.	ไม่สามารถบันทึกการตั้งค่าความปลอดภัยได้ จึงไม่ถาม PIN ที่นี่
+This folder is read-only	โฟลเดอร์นี้อ่านได้อย่างเดียว
+Ask	ถาม
+When connected to a computer	เมื่อเชื่อมต่อกับคอมพิวเตอร์
+Connect the USB cable to a computer.	เชื่อมต่อสาย USB กับคอมพิวเตอร์
+X7DATA will appear there as a USB drive.	X7DATA จะแสดงที่นั่นเป็นไดรฟ์ USB

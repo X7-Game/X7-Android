@@ -12,8 +12,6 @@
 "%s": the game file, its picture and %d save file or save state (%s) are removed from X7DATA. Child mode's saves stay. This cannot be undone.	"%s": з X7DATA буде видалено файл гри, її зображення та %d файл збереження або збережений стан (%s). Збереження дитячого режиму лишаться. Це не можна скасувати. | "%s": з X7DATA буде видалено файл гри, її зображення та %d файли збереження або збережені стани (%s). Збереження дитячого режиму лишаться. Це не можна скасувати. | "%s": з X7DATA буде видалено файл гри, її зображення та %d файлів збереження або збережених станів (%s). Збереження дитячого режиму лишаться. Це не можна скасувати.
 "%s": the game's folder with all its discs, its picture and %d save file or save state (%s) are removed from X7DATA. Child mode's saves stay. This cannot be undone.	"%s": з X7DATA буде видалено теку гри з усіма дисками, її зображення та %d файл збереження або збережений стан (%s). Збереження дитячого режиму лишаться. Це не можна скасувати. | "%s": з X7DATA буде видалено теку гри з усіма дисками, її зображення та %d файли збереження або збережені стани (%s). Збереження дитячого режиму лишаться. Це не можна скасувати. | "%s": з X7DATA буде видалено теку гри з усіма дисками, її зображення та %d файлів збереження або збережених станів (%s). Збереження дитячого режиму лишаться. Це не можна скасувати.
 "%s": the game's folder, with all its discs and files, and its picture are removed from X7DATA. Its saves and save states stay, and so do child mode's.	"%s": з X7DATA буде видалено теку гри з усіма дисками та файлами, а також її зображення. Збереження та збережені стани лишаться, як і збереження дитячого режиму.
-"%s": the game's own file, its CD tracks and its picture are removed from X7DATA, with %d save file or save state (%s). The rest of its folder, with its other games, stays. Child mode's saves stay. This cannot be undone.	"%s": з X7DATA буде видалено власний файл гри, її CD-доріжки, зображення та %d файл збереження або збережений стан (%s). Решта теки з іншими іграми лишиться. Збереження дитячого режиму лишаться. Це не можна скасувати. | "%s": з X7DATA буде видалено власний файл гри, її CD-доріжки, зображення та %d файли збереження або збережені стани (%s). Решта теки з іншими іграми лишиться. Збереження дитячого режиму лишаться. Це не можна скасувати. | "%s": з X7DATA буде видалено власний файл гри, її CD-доріжки, зображення та %d файлів збереження або збережених станів (%s). Решта теки з іншими іграми лишиться. Збереження дитячого режиму лишаться. Це не можна скасувати.
-"%s": the game's own file, its CD tracks and its picture are removed from X7DATA. The rest of its folder, with its other games and their pictures, stays. Its saves and save states stay, and so do child mode's.	"%s": з X7DATA буде видалено власний файл гри, її CD-доріжки та зображення. Решта теки з іншими іграми та їхніми зображеннями лишиться. Збереження та збережені стани лишаться, як і збереження дитячого режиму.
 %d files	%d файл | %d файли | %d файлів
 %d Games	%d гра | %d гри | %d ігор
 %d games	%d гра | %d гри | %d ігор
@@ -140,6 +138,7 @@ Change PIN	Змінити PIN
 Change tab	Зміна вкладки
 Charge cycles	Цикли заряду
 Charge Hop	Charge Hop
+Charge only	Лише заряджання
 Charger	Зарядний пристрій
 Charging	Заряджається
 Charging · about %s to full	Заряджається · приблизно %s до повного
@@ -178,10 +177,12 @@ Controller daemon	Служба контролера
 Controls	Керування
 Copy each game into the folder for its system on the SD card.	Скопіюйте кожну гру в теку її системи на SD-картці.
 Copy these files into %s on the card:	Скопіюйте ці файли в %s на картці:
+Copy your files to it, then eject it on the computer when you are done.	Скопіюйте файли на нього, а коли закінчите, вилучіть його на комп'ютері.
 Cores	Ядра
 Could not clear everything: %s freed	Не вдалося очистити все: звільнено %s
 Could not create the bug report	Не вдалося створити звіт про помилку
 Could not delete %s	Не вдалося видалити %s
+Could not delete all of the Neo Geo cache	Не вдалося видалити весь кеш Neo Geo
 Could not delete every child mode save: %s freed	Не вдалося видалити всі дитячі збереження: звільнено %s
 Could not delete every old save state: %s freed	Не вдалося видалити всі старі збережені стани: звільнено %s
 Could not delete every save state: %s freed	Не вдалося видалити всі збережені стани: звільнено %s
@@ -226,6 +227,7 @@ Delete its save states	Видалити її збережені стани
 Delete its save states?	Видалити її збережені стани?
 Delete its saves	Видалити її збереження
 Delete its saves?	Видалити її збереження?
+Delete Neo Geo cache	Видалити кеш Neo Geo
 Delete old save states	Видалити старі збережені стани
 Delete old save states?	Видалити старі збережені стани?
 Delete the game, its saves and states?	Видалити гру, її збереження та стани?
@@ -258,6 +260,7 @@ DONE	ГОТОВО
 Done	Готово
 Downloads	Завантаження
 Drop	Падіння
+Eject X7DATA on the computer first, or files being copied may be damaged.	Спочатку вилучіть X7DATA на комп'ютері, інакше файли, що копіюються, можуть пошкодитися.
 Empty	Порожньо
 Emulator: %s	Емулятор: %s
 Emulator: < %s >	Емулятор: < %s >
@@ -314,6 +317,7 @@ Games view	Вид ігор
 Games, saves, save states, screenshots and the emulators' own settings are not touched.	Ігри, збереження, збережені стани, знімки екрана та власні налаштування емуляторів не змінюються.
 GB	ГБ
 Genre	Жанр
+Getting the game ready. Its first start takes about %d seconds.	Підготовка гри. Перший запуск триватиме близько %d секунди. | Підготовка гри. Перший запуск триватиме близько %d секунд. | Підготовка гри. Перший запуск триватиме близько %d секунд.
 Given back when a game needs it	Звільняється, коли він потрібен грі
 Gold	Золотий
 Graph	Графік
@@ -379,6 +383,7 @@ Native Menu	Власне меню
 Native port	Нативний порт
 Navigation	Навігація
 Needs game files	Потрібні файли ігор
+Neo Geo cache deleted: %llu MB	Кеш Neo Geo видалено: %llu МБ
 Never	Ніколи
 New best!	Новий рекорд!
 New day	Новий день
@@ -433,7 +438,6 @@ OK	OK
 Ok! Fine!	Гаразд! Добре!
 On	Увімк.
 On battery	Від акумулятора
-Only its game file, its CD tracks and its picture are removed from X7DATA; the folder and its other games stay.	З X7DATA видаляються лише файл гри, її CD-доріжки та зображення; тека та інші ігри в ній лишаться.
 Only time in games and apps counts	Зараховується лише час в іграх і програмах
 Only what is allowed	Лише дозволене
 OPEN	ВІДКРИТИ
@@ -462,6 +466,7 @@ Play a random game from your library	Зіграти випадкову гру з
 Play time	Ігровий час
 Play time is over for today	Ігровий час на сьогодні скінчився
 Players	Гравці
+Please wait...	Зачекайте...
 Plugged in	Підключено
 PM	PM
 Pop	Поп
@@ -497,10 +502,12 @@ Remove?	Прибрати?
 Rename	Перейменувати
 REPAIR	ВІДНОВИТИ
 reset	скидання
+Reset Game	Скинути гру
 Reset all settings	Скинути всі налаштування
 Reset all settings?	Скинути всі налаштування?
 Reset cartridge colors	Скинути кольори картриджа
 Reset cartridge colors?	Скинути кольори картриджа?
+Restart this game?	Перезапустити цю гру?
 Reset RetroArch settings	Скинути налаштування RetroArch
 Reset RetroArch settings?	Скинути налаштування RetroArch?
 Reset, but not everything could be saved	Скинуто, але не все вдалося зберегти
@@ -563,6 +570,7 @@ Settings	Налаштування
 Settings reset	Налаштування скинуто
 Setup guide	Гід із налаштування
 Share of battery use	Частка витрати акумулятора
+Shelf	Полиця
 Shell	Корпус
 SHIFT	SHIFT
 Shift	Shift
@@ -603,6 +611,8 @@ Step 1 of 2	Крок 1 із 2
 Step 2 of 2	Крок 2 із 2
 Still no games on the card	На картці досі немає ігор
 Stop	Стоп
+STOP	СТОП
+Stop Transfer files?	Зупинити передачу файлів?
 Storage	Сховище
 Switch	Перемикач
 Switch off after standby	Вимикати після очікування
@@ -617,8 +627,10 @@ TF card	TF-картка
 That name cannot be used	Цю назву використати не можна
 The app crashed (signal %d). Log: /share/system/logs/last-game.log	Програма аварійно завершилася (сигнал %d). Журнал: /share/system/logs/last-game.log
 The app stopped with error %d. Log: /share/system/logs/last-game.log	Програма зупинилася з помилкою %d. Журнал: /share/system/logs/last-game.log
+The big games' graphics and sound files: made again at their next start	Файли графіки та звуку великих ігор: створюються заново під час наступного запуску
 The card could not be read.	Не вдалося прочитати картку.
 The colors picked for single games are forgotten: those games show what the Cartridge colors setting gives them.	Кольори, обрані для окремих ігор, буде забуто: ці ігри показуватимуть те, що дає їм налаштування "Кольори картриджа".
+The computer still has X7DATA. Eject it there first.	На комп'ютері ще є X7DATA. Спочатку вилучіть його там.
 The data partition (X7DATA) is not ready.	Розділ даних (X7DATA) не готовий.
 The emulator crashed (signal %d). Log: /share/system/logs/last-game.log	Емулятор аварійно завершився (сигнал %d). Журнал: /share/system/logs/last-game.log
 The emulator stopped with error %d. Log: /share/system/logs/last-game.log	Емулятор зупинився з помилкою %d. Журнал: /share/system/logs/last-game.log
@@ -636,6 +648,7 @@ The setting itself, the emulators and the games stay.	Саме налаштув�
 The storage page could not be drawn.	Не вдалося показати сторінку сховища.
 The two PINs did not match	Два PIN не збігаються
 There are no games in your library yet.	У вашій бібліотеці поки немає ігор.
+There is no Neo Geo cache to delete	Немає кешу Neo Geo, який можна видалити
 Third party licenses	Ліцензії третіх сторін
 This app may not open that folder	Цій програмі не можна відкривати цю теку
 This arcade game needs another emulator; see last-game.log.	Цій аркадній грі потрібен інший емулятор; див. last-game.log.
@@ -654,6 +667,10 @@ To leave child mode, press SELECT on the Games page and enter your PIN.	Щоб �
 TOGGLE	ПЕРЕКЛЮЧИТИ
 Too many games to list in %s	Забагато ігор, щоб перелічити в %s
 Too short (at least %d)	Занадто коротко (щонайменше %d)
+Transfer files	Передача файлів
+Transfer files could not be stopped	Не вдалося зупинити передачу файлів
+Transfer files could not start	Не вдалося запустити передачу файлів
+Transfer files will be turned off if you open a game or an app.	Передачу файлів буде вимкнено, якщо ви відкриєте гру або програму.
 Transparent black	Прозорий чорний
 Transparent blue	Прозорий синій
 Transparent green	Прозорий зелений
@@ -676,7 +693,9 @@ unknown	невідомо
 Unplugged	Від'єднано
 Up time	Час роботи
 USB debug shell	Налагоджувальна оболонка USB
+USB debugging	Налагодження USB
 Use standby	Використовувати очікування
+Use USB to	Використання USB
 Video	Відео
 VIEW	ВИД
 View power management	Керування живленням
@@ -691,8 +710,11 @@ X7 Game version	Версія X7 Game
 X7 Game's own files: the settings, the emulators' configurations, logs and caches in X7DATA/system, and the space the card's file system keeps for itself. To free space here, use Clear the cache in the Storage page's options (X).	Власні файли X7 Game: налаштування, конфігурації емуляторів, журнали та кеші в X7DATA/system, а також місце, яке файлова система картки лиша собі. Щоб звільнити тут місце, використайте "Очистити кеш" в опціях сторінки "Сховище" (X).
 X7DATA (SD card)	X7DATA (SD-картка)
 X7DATA (your games and saves) was not closed cleanly last time, for example because the battery ran out or the console hung. It may be damaged, and games may then fail to save.	X7DATA (ваші ігри та збереження) минулого разу не було закрито коректно - наприклад, сів акумулятор або консоль зависла. Він може бути пошкоджений, і тоді ігри можуть не зберігатися.
+X7DATA could not be mounted again	Не вдалося знову підключити X7DATA
 X7DATA free	X7DATA вільно
 X7DATA is almost full: games may not save.	X7DATA майже заповнений: ігри можуть не зберігатися.
+X7DATA is in use: Transfer files could not start	X7DATA використовується: не вдалося запустити передачу файлів
+X7DATA is on the computer as a USB drive.	X7DATA на комп'ютері як USB-диск.
 X7DATA is read-only: games will not save. Check the card on a PC.	X7DATA лише для читання: ігри не зберігатимуться. Перевірте картку на ПК.
 X7DATA still has problems: check the card on a PC.	У X7DATA досі є проблеми: перевірте картку на ПК.
 X7DATA total	X7DATA всього
@@ -747,11 +769,141 @@ Your games	Ваші ігри
 App Info	Про застосунок
 Game Switcher	Перемикач ігор
 Resume after power off	Продовжити після вимкнення
-Hold FN on Home; hold FN 3 s in a game to save and switch	Утримуйте FN у «Головній»; утримуйте FN 3 с у грі, щоб зберегти та переключити
 POWER in a game saves your place; the next start goes back to it	POWER у грі зберігає ваше місце; наступний запуск повертається до нього
 RESUME	ПРОДОВЖИТИ
 This game is no longer on the card	Ця гра більше не на картці
 %d days ago	%d день тому | %d дні тому | %d днів тому
 %d minutes ago	%d хвилина тому | %d хвилини тому | %d хвилин тому
 %d hours ago	%d година тому | %d години тому | %d годин тому
-No saved positions yet. In a game, hold FN for 3 seconds.	Ще немає збережених позицій. У грі утримуйте FN 3 с.
+Hold FN for	Утримуйте FN
+Hold FN on Home; hold FN in a game to save and switch	Утримуйте FN у «Головній»; утримуйте FN у грі, щоб зберегти та переключити
+No saved positions yet. Hold FN in a game to save one.	Ще немає збережених позицій. У грі утримуйте FN, щоб зберегти одну.
+Could not go back into the game	Не вдалося повернутися до гри
+Remove %s from the Game Switcher?	Видалити %s з перемикача ігор?
+Its saved position goes. The game, its saves and its save states stay.	Збережена позиція видаляється. Гра, її збереження та збережені стани залишаються.
+0.5 s	0,5 с
+1 s	1 с
+1.5 s	1,5 с
+2 s	2 с
+2.5 s	2,5 с
+3 s	3 с
+3.5 s	3,5 с
+4 s	4 с
+4.5 s	4,5 с
+5 s	5 с
+Sound output	Вивід звуку
+Mono	Моно
+Stereo	Стерео
+%s (all games)	%s (усі ігри)
+# BIOS Checklist: new keys (draft, needs native review).
+A wrong file	Невірний файл
+All good	Усе гаразд
+BIOS Checklist	Перевірка BIOS
+BIOS files	Файли BIOS
+BIOS files, checked by MD5	Файли BIOS, перевірені за MD5
+blueMSX copies these files itself	blueMSX копіює ці файли сам
+Checking X7DATA…	Перевірка X7DATA…
+Checking...	Перевірка...
+Found, not checked	Знайдено, не перевірено
+Missing	Відсутній
+No BIOS files to check	Немає файлів BIOS для перевірки
+OK: %s	Годится: %s
+Okay • %d optional BIOS missing	Гаразд • відсутній %d необов'язковий BIOS | Гаразд • відсутні %d необов'язкові BIOS | Гаразд • відсутні %d необов'язкових BIOS
+One of these is enough	Досить будь-якого одного
+Optional	Необов'язково
+Other systems	Інші системи
+Required	Обов'язково
+Something missing	Щось відсутнє
+Wrong file or bad copy	Не той файл або пошкоджена копія
+Your systems	Ваші системи
+# BIOS checklist: option-only notes and region groups.
+Needed for %s games	Потрібно для ігор %s
+Not covered: %s	Не покрито: %s
+PCSX4All uses these BIOS names automatically	PCSX4All автоматично використовує ці назви BIOS
+Used if the emulator's BIOS option is set to System Card 1	Використовується, якщо опція BIOS емулятора — System Card 1
+Used if the emulator's BIOS option is set to System Card 2	Використовується, якщо опція BIOS емулятора — System Card 2
+Used if the emulator's BIOS option is set to System Card 2 US	Використовується, якщо опція BIOS емулятора — System Card 2 US
+Used if the emulator's BIOS option is set to System Card 3 US	Використовується, якщо опція BIOS емулятора — System Card 3 US
+Used if the emulator's BIOS option is set to Games Express	Використовується, якщо опція BIOS емулятора — Games Express
+Used if the emulator's BIOS option is set to c52.bin	Використовується, якщо опція BIOS емулятора — c52.bin
+Used if the emulator's BIOS option is set to g7400.bin	Використовується, якщо опція BIOS емулятора — g7400.bin
+Used if the emulator's BIOS option is set to jopac.bin	Використовується, якщо опція BIOS емулятора — jopac.bin
+Put it next to the games	Покладіть поруч з іграми
+Provided by X7 Game	Надається X7 Game
+USA	США
+Europe	Європа
+Japan	Японія
+# File Manager: drafts, machine-translated; need native review.
+%s is a folder there already	%s: така тека вже є
+%s is there already	%s уже існує
+A computer is using the card. Eject it there first.	Картку використовує комп'ютер. Спершу витягніть її на комп'ютері.
+A folder and a file cannot replace each other	Тека й файл не можуть замінити одне одного
+A folder cannot go into itself	Теку не можна помістити саму в себе
+A folder goes with everything in it.	Теку буде видалено з усім вмістом.
+ACTIONS	ДІЇ
+Actions	Дії
+Already there	Вже є
+Another drive: left alone	Інший диск: не чіпали
+Both are the same file	Це той самий файл
+Both panels show the same folder.	Обидві панелі показують одну теку.
+Cancelled	Скасовано
+Copy to the other panel	Копіювати в іншу панель
+Move to the other panel	Перемістити в іншу панель
+Copying	Копіювання
+Delete the marked items (%d)?	Видалити позначені елементи (%d)?
+Deleting	Видалення
+Details	Відомості
+Disk info	Про диск
+Done, but not everything	Готово, але не все
+Done: other drives were left alone	Готово: інші диски не чіпали
+Error	Помилка
+File Manager	Файловий менеджер
+Files	Файли
+Folders	Теки
+MARK	ПОЗНАЧИТИ
+Mark all	Позначити все
+Mark none	Зняти всі позначки
+Marked: %d	Позначено: %d
+MENU	МЕНЮ
+Menu	Меню
+Merge	Об'єднати
+Modified	Змінено
+Moving	Переміщення
+New folder	Нова тека
+Not a file, folder or link	Не файл, не тека й не посилання
+Not found	Не знайдено
+Not permitted	Не дозволено
+Nothing to do	Нічого робити
+On disk	На диску
+Only the first %d are shown	Показано лише перші %d
+Open the system's folders instead? This needs the PIN.	Відкрити натомість системні теки? Потрібен PIN.
+Other drives were not counted.	Інші диски не враховано.
+Overwrite	Замінити
+Overwrite all	Замінити все
+Owner	Власник
+Quit	Вийти
+Read or write error	Помилка читання або запису
+Read-only	Лише читання
+Set a PIN in Settings to open X7 Game's own files.	Задайте PIN у налаштуваннях, щоб відкрити власні файли X7 Game.
+Skip	Пропустити
+Skip all	Пропустити все
+System files	Системні файли
+The file is empty	Файл порожній
+The folders are nested too deep	Теки вкладені надто глибоко
+The game card is not mounted.	Картку з іграми не змонтовано.
+The name is too long	Назва задовга
+There is no space left	Немає вільного місця
+This file is too big to view	Файл завеликий для перегляду
+This is not a text file	Це не текстовий файл
+This name cannot be used	Цю назву не можна використати
+Total	Усього
+Used	Використано
+View	Переглянути
+This is the console's live system, not stored files. It cannot be changed, copied or measured here.	Це працююча система консолі, а не збережені файли. Тут її не можна змінювати, копіювати чи вимірювати.
+These files start the console. If you change them, it might not start any more. Go on?	Ці файли запускають консоль. Якщо їх змінити, вона може більше не запуститися. Продовжити?
+The security settings cannot be saved, so the PIN is not asked here.	Налаштування безпеки не вдається зберегти, тому PIN-код тут не запитується.
+This folder is read-only	Ця тека доступна лише для читання
+Ask	Запитати
+When connected to a computer	При підключенні до комп'ютера
+Connect the USB cable to a computer.	Підключіть USB-кабель до комп'ютера.
+X7DATA will appear there as a USB drive.	X7DATA з'явиться там як USB-накопичувач.

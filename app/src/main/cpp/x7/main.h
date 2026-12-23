@@ -19,5 +19,20 @@ extern long long vm_now;	/* the test build's virtual clock */
 long long now_ms(void);
 void to_browser(void) __attribute__((noreturn));
 void open_system(int i);
+/* the Game page's list is another folder's now (games_dir_open(),
+ * games_dir_up(), games_reveal()): read it again, start on place sel */
+void list_folder_changed(int sel);
+/* the Game page's list is the open folder's (a page that looked a game up
+ * in its folder, as Storage does, left another one open): read it again,
+ * the selection kept where it still is */
+void list_resync(void);
+/* X7DATA is back from a computer (usbxfer.c): the lists and settings are
+ * read again; dirty: the repair question comes first */
+void share_back(int dirty);
+#ifdef X7_HEADLESS
+/* the test build's line "x7fe: view <why> ...": the folder the Game page
+ * lists and its entries (tests/frontend/subfolders.sh reads them) */
+void view_dump(const char *why);
+#endif
 
 #endif

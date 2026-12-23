@@ -20,6 +20,7 @@
 #include "gfx.h"
 #include "cjkfont.h"
 #include "font_roboto.h"
+#include "perf.h"
 #include "textshape.h"
 
 uint16_t (*gfx_hi)[GFX_STRIDE];		/* the page in the canvas */
@@ -352,6 +353,9 @@ static void cover(int x, int y, uint16_t c, int a)
 		*p = c;
 	else if (a > 0)
 		*p = blend565(*p, c, a);
+	else
+		return;
+	PF(cover_px, 1);
 }
 
 /* a square block of one colour, clipped */
@@ -365,6 +369,7 @@ static void block(int x, int y, int w, int h, uint16_t c)
 
 	if (xa >= xb || ya >= yb)
 		return;
+	PF(fill_px, (xb - xa) * (yb - ya));
 	for (; ya < yb; ya++) {
 		uint16_t *row = (gfx_hi[ya] + (xa));
 
@@ -921,6 +926,7 @@ static void put_glyph(const struct x7_font *f, const struct x7_glyph *g,
 
 	if (g->w == 0 || g->h == 0)
 		return;
+	PF(glyphs, 1);
 	for (j = 0; j < (int)g->h; j++) {
 		int y = gy + j;
 		const uint8_t *row;
@@ -998,6 +1004,7 @@ void gfx_text(int x, int top, int size, uint16_t c, const char *utf8)
 		DRAWN(0);
 		return;
 	}
+	PF(texts, 1);
 	if (!plain(utf8)) {
 		complex_text(f, x, top, c, utf8);
 		DL_TEXT(x, top, gfx_text_drawn_width(), size, utf8);
@@ -1024,6 +1031,111 @@ void gfx_text_center(int cx, int top, int size, uint16_t c, const char *utf8)
 	if (line_in_clip(top, size))	/* else not even measured */
 		gfx_text(cx - gfx_text_width(size, utf8) / 2, top, size, c,
 			 utf8);
+}
+
+/* One glyph drawn a quarter turn (gfx_text_turned()), with its pen at pen
+ * (1/64 px) and on canvas row gy (the box across the line). A canvas
+ * pixel (u, v) is the screen's (x + w - 1 - v, y + u); drawn straight
+ * onto the screen, no copy of the box there and back. */
+static void put_glyph_turned(const struct x7_font *f,
+			     const struct x7_glyph *g, const uint8_t *alpha,
+			     int pen, int top, int x, int y, int w,
+			     int u0, int u1, uint16_t c)
+{
+	int gx = (pen + 32) >> 6;
+	int gy = top + (int)f->ascent + g->yoff;
+	int i, j;
+
+	if (g->w == 0 || g->h == 0)
+		return;
+	PF(glyphs, 1);
+	for (j = 0; j < (int)g->h; j++) {
+		int v = gy + j, sx;
+		const uint8_t *row;
+
+		if (v < 0 || v >= w)
+			continue;
+		sx = x + w - 1 - v;
+		if (sx < clip_x0 || sx >= clip_x1)
+			continue;
+		row = &alpha[g->off + (size_t)j * g->w];
+		for (i = 0; i < (int)g->w; i++) {
+			int a = row[i], u;
+
+			if (!a)
+				continue;
+			u = gx + g->xoff + i;
+			if (u < u0 || u >= u1)
+				continue;
+			PF(turned_px, 1);
+			cover(sx, y + u, c, a);
+		}
+	}
+}
+
+/* The text of a box turned a quarter (the box's right column is the
+ * line's start, the glyphs across the box): straight onto the screen, as
+ * a canvas of the box would be drawn and copied back. The capitals sit in
+ * the middle across the spine. */
+void gfx_text_turned(int x, int y, int w, int h, int pad, int size,
+		     uint16_t c, const char *utf8)
+{
+	const struct x7_font *f = font_for(size);
+	const char *s = utf8;
+	int cx0 = clip_x0, cy0 = clip_y0, cx1 = clip_x1, cy1 = clip_y1;
+	int u0, u1, cap, top, pen, prev = 0, prev_raised = 0;
+
+	if (w <= 0 || h <= 0 || w > 640 || h > 640 || !*utf8)
+		return;
+	PF(turned, 1);
+	/* the box's rows and columns the clip leaves */
+	u0 = cy0 - y > 0 ? cy0 - y : 0;
+	u1 = cy1 - y < h ? cy1 - y : h;
+	if (u0 >= u1 || x >= cx1 || x + w <= cx0)
+		return;
+	cap = size * 72 / 100;
+	top = (w - cap) / 2 - (gfx_text_ascent(size) - cap);
+	if (!(top + 2 * size > 0 && top - size < w))
+		return;
+	if (!plain(utf8)) {
+		struct ts_char ch[TS_MAX];
+		uint16_t order[TS_MAX];
+		int n = shape_line(utf8, ch), i;
+
+		ts_reorder(ch, n, order);
+		pen = pad * 64;
+		for (i = 0; i < n; i++) {
+			const struct ts_char *t = &ch[order[i]];
+			struct x7_glyph buf;
+			const uint8_t *alpha;
+			const struct x7_glyph *g;
+
+			if (!t->cp)
+				continue;
+			g = stacked_glyph(f, (int)t->cp, prev, prev_raised,
+					  &buf, &alpha, &prev_raised);
+			put_glyph_turned(f, g, alpha, pen, top, x, y, w, u0,
+					 u1, c);
+			pen += (int)g->adv;
+			prev = (int)t->cp;
+		}
+		DL_TEXT(x, y, w, h, utf8);
+		return;
+	}
+	pen = pad * 64;
+	while (*s) {
+		struct x7_glyph buf;
+		const uint8_t *alpha;
+		int cp = utf8_next(&s);
+		const struct x7_glyph *g = stacked_glyph(f, cp, prev,
+							 prev_raised, &buf,
+							 &alpha, &prev_raised);
+
+		put_glyph_turned(f, g, alpha, pen, top, x, y, w, u0, u1, c);
+		pen += (int)g->adv;
+		prev = cp;
+	}
+	DL_TEXT(x, y, w, h, utf8);
 }
 
 void gfx_text_right(int right, int top, int size, uint16_t c, const char *utf8)
@@ -1085,6 +1197,7 @@ void gfx_text_fit(char *dst, size_t n, int size, int maxw, const char *utf8)
 		return;
 	}
 	room = n - 4;			/* keep room for "..." and the NUL */
+	PF(fits, 1);
 
 	if (gfx_text_width(size, utf8) <= maxw) {
 		snprintf(dst, n, "%s", utf8);
@@ -1391,21 +1504,29 @@ int gfx_text_para(int x, int y, int size, int lh, int maxw, uint16_t c,
 
 /* ------------------------------------------------------ the 2x blit */
 
-void gfx_double_rows(int ly0, int ly1)
+void gfx_double_rows_x(int ly0, int ly1, int lx0, int lx1)
 {
 	int y;
 
-	DL_FRAME(ly0, ly1);
 	if (ly0 < 0)
 		ly0 = 0;
 	if (ly1 > 240)
 		ly1 = 240;
-	/* the whole canvas width: the 3D reaches into the margins */
+	/* the canvas's columns: the 3D reaches into the margins (gfx.h) */
+	if (lx0 < GFX_LX0)
+		lx0 = GFX_LX0;
+	if (lx1 > GFX_LX1)
+		lx1 = GFX_LX1;
+	if (ly0 >= ly1 || lx0 >= lx1) {
+		PF(double_px, 0);
+		return;
+	}
+	PF(double_px, (ly1 - ly0) * (lx1 - lx0));
 	for (y = ly0; y < ly1; y++) {
-		const uint16_t *src = (gfx_lo[y] + (GFX_LX0));
-		uint32_t *d0 = (uint32_t *)(gfx_hi[2 * y] + (GFX_X0));
-		uint32_t *d1 = (uint32_t *)(gfx_hi[2 * y + 1] + (GFX_X0));
-		int x, n = GFX_LX1 - GFX_LX0;
+		const uint16_t *src = gfx_lo[y] + lx0;
+		uint32_t *d0 = (uint32_t *)(gfx_hi[2 * y] + 2 * lx0);
+		uint32_t *d1 = (uint32_t *)(gfx_hi[2 * y + 1] + 2 * lx0);
+		int x, n = lx1 - lx0;
 
 		for (x = 0; x < n; x++) {
 			uint32_t p = (uint32_t)src[x] | ((uint32_t)src[x] << 16);
@@ -1414,6 +1535,12 @@ void gfx_double_rows(int ly0, int ly1)
 			d1[x] = p;
 		}
 	}
+}
+
+void gfx_double_rows(int ly0, int ly1)
+{
+	DL_FRAME(ly0, ly1);
+	gfx_double_rows_x(ly0, ly1, GFX_LX0, GFX_LX1);
 }
 
 /* ------------------------------------------------------------ the CRT */

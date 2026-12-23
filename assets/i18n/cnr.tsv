@@ -12,8 +12,6 @@
 "%s": the game file, its picture and %d save file or save state (%s) are removed from X7DATA. Child mode's saves stay. This cannot be undone.	"%s": datoteka igre, njena slika i %d datoteka sačuvane igre ili stanje igre (%s) se uklanjaju iz X7DATA. Sačuvane igre dječjeg režima ostaju. Ovo se ne može poništiti. | "%s": datoteka igre, njena slika i %d datoteke sačuvane igre ili stanja igre (%s) se uklanjaju iz X7DATA. Sačuvane igre dječjeg režima ostaju. Ovo se ne može poništiti. | "%s": datoteka igre, njena slika i %d datoteka sačuvane igre ili stanja igre (%s) se uklanjaju iz X7DATA. Sačuvane igre dječjeg režima ostaju. Ovo se ne može poništiti.
 "%s": the game's folder with all its discs, its picture and %d save file or save state (%s) are removed from X7DATA. Child mode's saves stay. This cannot be undone.	"%s": fascikla igre sa svim diskovima, njena slika i %d datoteka sačuvane igre ili stanje igre (%s) se uklanjaju iz X7DATA. Sačuvane igre dječjeg režima ostaju. Ovo se ne može poništiti. | "%s": fascikla igre sa svim diskovima, njena slika i %d datoteke sačuvane igre ili stanja igre (%s) se uklanjaju iz X7DATA. Sačuvane igre dječjeg režima ostaju. Ovo se ne može poništiti. | "%s": fascikla igre sa svim diskovima, njena slika i %d datoteka sačuvane igre ili stanja igre (%s) se uklanjaju iz X7DATA. Sačuvane igre dječjeg režima ostaju. Ovo se ne može poništiti.
 "%s": the game's folder, with all its discs and files, and its picture are removed from X7DATA. Its saves and save states stay, and so do child mode's.	"%s": fascikla igre, sa svim diskovima i datotekama, i njena slika se uklanjaju iz X7DATA. Njena sačuvane igre i stanja igre ostaju, kao i ona iz dječjeg režima.
-"%s": the game's own file, its CD tracks and its picture are removed from X7DATA, with %d save file or save state (%s). The rest of its folder, with its other games, stays. Child mode's saves stay. This cannot be undone.	"%s": datoteka igre, njene CD trake i njena slika se uklanjaju iz X7DATA, s %d datotekom sačuvane igre ili stanjem igre (%s). Ostatak fascikle, s drugim igrama, ostaje. Sačuvane igre dječjeg režima ostaju. Ovo se ne može poništiti. | "%s": datoteka igre, njene CD trake i njena slika se uklanjaju iz X7DATA, s %d datotekama sačuvane igre ili stanjima igre (%s). Ostatak fascikle, s drugim igrama, ostaje. Sačuvane igre dječjeg režima ostaju. Ovo se ne može poništiti. | "%s": datoteka igre, njene CD trake i njena slika se uklanjaju iz X7DATA, s %d datoteka sačuvane igre ili stanja igre (%s). Ostatak fascikle, s drugim igrama, ostaje. Sačuvane igre dječjeg režima ostaju. Ovo se ne može poništiti.
-"%s": the game's own file, its CD tracks and its picture are removed from X7DATA. The rest of its folder, with its other games and their pictures, stays. Its saves and save states stay, and so do child mode's.	"%s": datoteka igre, njene CD trake i njena slika se uklanjaju iz X7DATA. Ostatak fascikle, s drugim igrama i njihovim slikama, ostaje. Njena sačuvane igre i stanja igre ostaju, kao i ona iz dječjeg režima.
 %d files	%d datoteka | %d datoteke | %d datoteka
 %d Games	%d igra | %d igre | %d igara
 %d games	%d igra | %d igre | %d igara
@@ -140,6 +138,7 @@ Change PIN	Promijeni PIN
 Change tab	Promijeni list
 Charge cycles	Ciklusi punjenja
 Charge Hop	Punjenje skokom
+Charge only	Samo punjenje
 Charger	Punjač
 Charging	Punjenje
 Charging · about %s to full	Punjenje · još oko %s do punog
@@ -178,10 +177,12 @@ Controller daemon	Servis kontrolora
 Controls	Kontrole
 Copy each game into the folder for its system on the SD card.	Kopiraj svaku igru u fasciklu njenog sistema na SD kartici.
 Copy these files into %s on the card:	Kopiraj ove datoteke u %s na kartici:
+Copy your files to it, then eject it on the computer when you are done.	Kopiraj svoje datoteke na njega, pa ga izbaci na PC-u kad završiš.
 Cores	Jezgra
 Could not clear everything: %s freed	Nije moguće očistiti sve: oslobođeno %s
 Could not create the bug report	Nije moguće napraviti izvještaj o grešci
 Could not delete %s	Nije moguće izbrisati %s
+Could not delete all of the Neo Geo cache	Nije moguće izbrisati svu predmemoriju Neo Geo
 Could not delete every child mode save: %s freed	Nije moguće izbrisati sve sačuvane igre dječjeg režima: oslobođeno %s
 Could not delete every old save state: %s freed	Nije moguće izbrisati sva stara stanja igre: oslobođeno %s
 Could not delete every save state: %s freed	Nije moguće izbrisati sva stanja igre: oslobođeno %s
@@ -226,6 +227,7 @@ Delete its save states	Izbriši njena stanja igre
 Delete its save states?	Izbrisati njena stanja igre?
 Delete its saves	Izbriši njena sačuvane igre
 Delete its saves?	Izbrisati njena sačuvane igre?
+Delete Neo Geo cache	Izbriši predmemoriju Neo Geo
 Delete old save states	Izbriši stara stanja igre
 Delete old save states?	Izbrisati stara stanja igre?
 Delete the game, its saves and states?	Izbrisati igru, njena sačuvane igre i stanja?
@@ -258,6 +260,7 @@ DONE	GOTOVO
 Done	Gotovo
 Downloads	Preuzimanja
 Drop	Ispusti
+Eject X7DATA on the computer first, or files being copied may be damaged.	Prvo izbaci X7DATA na PC-u, inače se datoteke koje se kopiraju mogu oštetiti.
 Empty	Prazno
 Emulator: %s	Emulator: %s
 Emulator: < %s >	Emulator: < %s >
@@ -314,6 +317,7 @@ Games view	Prikaz igara
 Games, saves, save states, screenshots and the emulators' own settings are not touched.	Igre, sačuvane igre, stanja igre, snimci ekrana i postavke samih emulatora se ne diraju.
 GB	GB
 Genre	Žanr
+Getting the game ready. Its first start takes about %d seconds.	Igra se priprema. Prvo pokretanje traje oko %d sekunde. | Igra se priprema. Prvo pokretanje traje oko %d sekunde. | Igra se priprema. Prvo pokretanje traje oko %d sekundi.
 Given back when a game needs it	Vraća se kada igri zatreba
 Gold	Zlatna
 Graph	Grafikon
@@ -379,6 +383,7 @@ Native Menu	Izvorni meni
 Native port	Izvorni port
 Navigation	Navigacija
 Needs game files	Treba datoteke igre
+Neo Geo cache deleted: %llu MB	Predmemorija Neo Geo izbrisana: %llu MB
 Never	Nikada
 New best!	Novi rekord!
 New day	Novi dan
@@ -433,7 +438,6 @@ OK	OK
 Ok! Fine!	U redu! Dobro!
 On	Uključeno
 On battery	Na bateriji
-Only its game file, its CD tracks and its picture are removed from X7DATA; the folder and its other games stay.	Samo datoteka igre, njene CD trake i njena slika se uklanjaju iz X7DATA; fascikla i druge igre ostaju.
 Only time in games and apps counts	Samo vrijeme u igrama i aplikacijama se računa
 Only what is allowed	Samo dozvoljeno
 OPEN	OTVORI
@@ -462,6 +466,7 @@ Play a random game from your library	Pokreni nasumičnu igru iz tvoje biblioteke
 Play time	Vrijeme igranja
 Play time is over for today	Vrijeme za igranje je gotovo za danas
 Players	Igrači
+Please wait...	Sačekaj...
 Plugged in	Priključen
 PM	PM
 Pop	Puk
@@ -497,10 +502,12 @@ Remove?	Ukloniti?
 Rename	Preimenuj
 REPAIR	POPRAVI
 reset	resetovanje
+Reset Game	Vrati igru
 Reset all settings	Vrati sve postavke
 Reset all settings?	Vratiti sve postavke?
 Reset cartridge colors	Vrati boje kertridža
 Reset cartridge colors?	Vratiti boje kertridža?
+Restart this game?	Pokrenuti igru ponovo?
 Reset RetroArch settings	Vrati RetroArch postavke
 Reset RetroArch settings?	Vratiti RetroArch postavke?
 Reset, but not everything could be saved	Vraćeno, ali neke postavke nisu mogle biti sačuvane
@@ -563,6 +570,7 @@ Settings	Postavke
 Settings reset	Postavke vraćene
 Setup guide	Vodič za podešavanje
 Share of battery use	Udio u potrošnji baterije
+Shelf	Polica
 Shell	Ljuska
 SHIFT	SHIFT
 Shift	Shift
@@ -603,6 +611,8 @@ Step 1 of 2	Korak 1 od 2
 Step 2 of 2	Korak 2 od 2
 Still no games on the card	Još uvijek nema igara na kartici
 Stop	Zaustavi
+STOP	STOP
+Stop Transfer files?	Zaustaviti prenos datoteka?
 Storage	Pohrana
 Switch	Preklop
 Switch off after standby	Isključi se nakon mirovanja
@@ -617,8 +627,10 @@ TF card	TF kartica
 That name cannot be used	To ime se ne može koristiti
 The app crashed (signal %d). Log: /share/system/logs/last-game.log	Aplikacija se srušila (signal %d). Dnevnik: /share/system/logs/last-game.log
 The app stopped with error %d. Log: /share/system/logs/last-game.log	Aplikacija se zaustavila s greškom %d. Dnevnik: /share/system/logs/last-game.log
+The big games' graphics and sound files: made again at their next start	Datoteke grafike i zvuka velikih igara: ponovo se prave pri sljedećem pokretanju
 The card could not be read.	Kartica nije mogla biti pročitana.
 The colors picked for single games are forgotten: those games show what the Cartridge colors setting gives them.	Boje izabrane za pojedine igre se zaboravljaju: te igre prikazuju ono što im daje postavka Boje kertridža.
+The computer still has X7DATA. Eject it there first.	PC još ima X7DATA. Prvo ga izbaci tamo.
 The data partition (X7DATA) is not ready.	Particija s podacima (X7DATA) nije spremna.
 The emulator crashed (signal %d). Log: /share/system/logs/last-game.log	Emulator se srušio (signal %d). Dnevnik: /share/system/logs/last-game.log
 The emulator stopped with error %d. Log: /share/system/logs/last-game.log	Emulator se zaustavio s greškom %d. Dnevnik: /share/system/logs/last-game.log
@@ -636,6 +648,7 @@ The setting itself, the emulators and the games stay.	Sama postavka, emulatori i
 The storage page could not be drawn.	Stranica pohrane nije mogla biti prikazana.
 The two PINs did not match	Dva PIN-a se ne slažu
 There are no games in your library yet.	Još nema igara u tvojoj biblioteci.
+There is no Neo Geo cache to delete	Nema predmemorije Neo Geo za brisanje
 Third party licenses	Licence trećih strana
 This app may not open that folder	Ova aplikacija možda ne može otvoriti tu fasciklu
 This arcade game needs another emulator; see last-game.log.	Ova arkadna igra treba drugi emulator; pogledaj last-game.log.
@@ -654,6 +667,10 @@ To leave child mode, press SELECT on the Games page and enter your PIN.	Za izlaz
 TOGGLE	UKLJUČI/ISKLJUČI
 Too many games to list in %s	Previše igara za prikaz u %s
 Too short (at least %d)	Prekratko (najmanje %d)
+Transfer files	Prenos datoteka
+Transfer files could not be stopped	Prenos datoteka nije mogao biti zaustavljen
+Transfer files could not start	Prenos datoteka nije mogao biti pokrenut
+Transfer files will be turned off if you open a game or an app.	Prenos datoteka će se isključiti ako otvoriš igru ili aplikaciju.
 Transparent black	Prozirna crna
 Transparent blue	Prozirna plava
 Transparent green	Prozirna zelena
@@ -676,7 +693,9 @@ unknown	nepoznato
 Unplugged	Isključen
 Up time	Vrijeme rada
 USB debug shell	USB ljuska za otklanjanje grešaka
+USB debugging	USB otklanjanje grešaka
 Use standby	Koristi mirovanje
+Use USB to	Koristi USB za
 Video	Video
 VIEW	PREGLED
 View power management	Pogledaj upravljanje napajanjem
@@ -691,8 +710,11 @@ X7 Game version	Verzija X7 Game
 X7 Game's own files: the settings, the emulators' configurations, logs and caches in X7DATA/system, and the space the card's file system keeps for itself. To free space here, use Clear the cache in the Storage page's options (X).	Vlastite datoteke X7 Game: postavke, konfiguracije emulatora, dnevnici i predmemorije u X7DATA/system, te prostor koji datotečni sistem kartice zadržava za sebe. Za oslobađanje prostora ovdje koristi Očisti predmemoriju u opcijama stranice Pohrana (X).
 X7DATA (SD card)	X7DATA (SD kartica)
 X7DATA (your games and saves) was not closed cleanly last time, for example because the battery ran out or the console hung. It may be damaged, and games may then fail to save.	X7DATA (tvoje igre i sačuvane igre) nije uredno zatvoren posljednji put, na primjer jer je baterija nestala ili se konzola zaglavila. Možda je oštećen i igre tada možda neće moći da se sačuvaju.
+X7DATA could not be mounted again	X7DATA nije mogao ponovo biti montiran
 X7DATA free	Slobodno na X7DATA
 X7DATA is almost full: games may not save.	X7DATA je skoro puna: igre možda neće moći da se sačuvaju.
+X7DATA is in use: Transfer files could not start	X7DATA je u upotrebi: prenos datoteka nije mogao biti pokrenut
+X7DATA is on the computer as a USB drive.	X7DATA je na PC-u kao USB disk.
 X7DATA is read-only: games will not save. Check the card on a PC.	X7DATA je samo za čitanje: igre neće moći da se sačuvaju. Provjeri karticu na PC-u.
 X7DATA still has problems: check the card on a PC.	X7DATA i dalje ima problema: provjeri karticu na PC-u.
 X7DATA total	Ukupno na X7DATA
@@ -747,11 +769,141 @@ Your games	Tvoje igre
 App Info	Informacije o aplikaciji
 Game Switcher	Prekidač igara
 Resume after power off	Nastavi nakon isključivanja
-Hold FN on Home; hold FN 3 s in a game to save and switch	Drži FN na Početnoj; drži FN 3 s u igri za čuvanje i prebacivanje
 POWER in a game saves your place; the next start goes back to it	POWER u igri čuva vaš položaj; sledeći start se vraća na njega
 RESUME	NASTAVI
 This game is no longer on the card	Ova igra više nije na kartici
 %d days ago	prije %d dan | prije %d dana | prije %d dana
 %d minutes ago	prije %d minut | prije %d minuta | prije %d minuta
 %d hours ago	prije %d sat | prije %d sata | prije %d sati
-No saved positions yet. In a game, hold FN for 3 seconds.	Još nema sačuvanih pozicija. U igri drži FN 3 s.
+Hold FN for	Drži FN za
+Hold FN on Home; hold FN in a game to save and switch	Drži FN na Početnoj; drži FN u igri za čuvanje i prebacivanje
+No saved positions yet. Hold FN in a game to save one.	Još nema sačuvanih pozicija. U igri drži FN da sačuvaš jednu.
+Could not go back into the game	Nije moguće vratiti se u igru
+Remove %s from the Game Switcher?	Ukloniti %s iz prekidača igara?
+Its saved position goes. The game, its saves and its save states stay.	Sačuvana pozicija se briše. Igra, njene sačuvane igre i stanja igre ostaju.
+0.5 s	0,5 s
+1 s	1 s
+1.5 s	1,5 s
+2 s	2 s
+2.5 s	2,5 s
+3 s	3 s
+3.5 s	3,5 s
+4 s	4 s
+4.5 s	4,5 s
+5 s	5 s
+Sound output	Izlaz zvuka
+Mono	Mono
+Stereo	Stereo
+%s (all games)	%s (sve igre)
+# BIOS Checklist: new keys (draft, needs native review).
+A wrong file	Pogrešna datoteka
+All good	Sve je u redu
+BIOS Checklist	Spisak provere BIOS-a
+BIOS files	Datoteke BIOS-a
+BIOS files, checked by MD5	Datoteke BIOS-a, proverene po MD5
+blueMSX copies these files itself	blueMSX sam kopira ove datoteke
+Checking X7DATA…	Provjera X7DATA…
+Checking...	Provera...
+Found, not checked	Nađeno, nije provereno
+Missing	Nedostaje
+No BIOS files to check	Nema datoteka BIOS-a za proveru
+OK: %s	Ispravno: %s
+Okay • %d optional BIOS missing	U redu • nedostaje %d neobavezni BIOS | U redu • nedostaju %d neobavezna BIOS-a | U redu • nedostaje %d neobaveznih BIOS-a
+One of these is enough	Dovoljna je bilo koja od ovih
+Optional	Neobavezno
+Other systems	Drugi sistemi
+Required	Obavezno
+Something missing	Nešto nedostaje
+Wrong file or bad copy	Pogrešna datoteka ili oštećena kopija
+Your systems	Vaši sistemi
+# BIOS checklist: option-only notes and region groups.
+Needed for %s games	Potrebno za igre %s
+Not covered: %s	Nije pokriveno: %s
+PCSX4All uses these BIOS names automatically	PCSX4All automatski koristi ova imena BIOS-a
+Used if the emulator's BIOS option is set to System Card 1	Koristi se samo ako je opcija BIOS emulatora System Card 1
+Used if the emulator's BIOS option is set to System Card 2	Koristi se samo ako je opcija BIOS emulatora System Card 2
+Used if the emulator's BIOS option is set to System Card 2 US	Koristi se samo ako je opcija BIOS emulatora System Card 2 US
+Used if the emulator's BIOS option is set to System Card 3 US	Koristi se samo ako je opcija BIOS emulatora System Card 3 US
+Used if the emulator's BIOS option is set to Games Express	Koristi se samo ako je opcija BIOS emulatora Games Express
+Used if the emulator's BIOS option is set to c52.bin	Koristi se samo ako je opcija BIOS emulatora c52.bin
+Used if the emulator's BIOS option is set to g7400.bin	Koristi se samo ako je opcija BIOS emulatora g7400.bin
+Used if the emulator's BIOS option is set to jopac.bin	Koristi se samo ako je opcija BIOS emulatora jopac.bin
+Put it next to the games	Stavite pored igara
+Provided by X7 Game	Isporučuje X7 Game
+USA	SAD
+Europe	Evropa
+Japan	Japan
+# File Manager: drafts, machine-translated; need native review.
+%s is a folder there already	%s već postoji kao fascikla
+%s is there already	%s već postoji
+A computer is using the card. Eject it there first.	Računar koristi karticu. Prvo je izbaci na računaru.
+A folder and a file cannot replace each other	Fascikla i datoteka ne mogu zamijeniti jedna drugu
+A folder cannot go into itself	Fascikla ne može ući u samu sebe
+A folder goes with everything in it.	Fascikla se briše sa svim što je u njoj.
+ACTIONS	RADNJE
+Actions	Radnje
+Already there	Već postoji
+Another drive: left alone	Drugi disk: ostavljen netaknut
+Both are the same file	Riječ je o istoj datoteci
+Both panels show the same folder.	Oba panela prikazuju istu fasciklu.
+Cancelled	Otkazano
+Copy to the other panel	Kopiraj u drugi panel
+Move to the other panel	Premjesti u drugi panel
+Copying	Kopiranje
+Delete the marked items (%d)?	Izbrisati označene stavke (%d)?
+Deleting	Brisanje
+Details	Detalji
+Disk info	Podaci o disku
+Done, but not everything	Gotovo, ali ne sve
+Done: other drives were left alone	Gotovo: drugi diskovi su ostali netaknuti
+Error	Greška
+File Manager	Upravljač datotekama
+Files	Datoteke
+Folders	Fascikle
+MARK	OZNAČI
+Mark all	Označi sve
+Mark none	Poništi oznake
+Marked: %d	Označeno: %d
+MENU	MENI
+Menu	Meni
+Merge	Spoji
+Modified	Izmijenjeno
+Moving	Premještanje
+New folder	Nova fascikla
+Not a file, folder or link	Nije datoteka, fascikla ni veza
+Not found	Nije pronađeno
+Not permitted	Nije dozvoljeno
+Nothing to do	Nema šta da se radi
+On disk	Na disku
+Only the first %d are shown	Prikazano je samo prvih %d
+Open the system's folders instead? This needs the PIN.	Otvoriti umjesto toga sistemske fascikle? Potreban je PIN.
+Other drives were not counted.	Drugi diskovi nisu prebrojani.
+Overwrite	Prepiši
+Overwrite all	Prepiši sve
+Owner	Vlasnik
+Quit	Izađi
+Read or write error	Greška pri čitanju ili pisanju
+Read-only	Samo za čitanje
+Set a PIN in Settings to open X7 Game's own files.	Postavi PIN u Postavkama da bi otvorio vlastite datoteke X7 Game-a.
+Skip	Preskoči
+Skip all	Preskoči sve
+System files	Sistemske datoteke
+The file is empty	Datoteka je prazna
+The folders are nested too deep	Fascikle su previše duboko ugniježđene
+The game card is not mounted.	Kartica sa igrama nije montirana.
+The name is too long	Naziv je predug
+There is no space left	Nema više prostora
+This file is too big to view	Ova datoteka je prevelika za prikaz
+This is not a text file	Ovo nije tekstualna datoteka
+This name cannot be used	Ovaj naziv se ne može koristiti
+Total	Ukupno
+Used	Iskorišćeno
+View	Prikaži
+This is the console's live system, not stored files. It cannot be changed, copied or measured here.	Ovo je sistem konzole koji je u radu, a ne sačuvane datoteke. Ovdje se ne može mijenjati, kopirati ni mjeriti.
+These files start the console. If you change them, it might not start any more. Go on?	Ove datoteke pokreću konzolu. Ako ih promijeniš, možda se više neće pokrenuti. Nastaviti?
+The security settings cannot be saved, so the PIN is not asked here.	Bezbjednosna podešavanja ne mogu da se sačuvaju, pa se PIN ovdje ne traži.
+This folder is read-only	Ova fascikla je samo za čitanje
+Ask	Pitaj
+When connected to a computer	Kada se poveze sa racunarom
+Connect the USB cable to a computer.	Povezi USB kabl sa racunarom.
+X7DATA will appear there as a USB drive.	X7DATA ce se tamo pojaviti kao USB disk.

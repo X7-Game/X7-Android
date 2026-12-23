@@ -33,6 +33,7 @@
 
 #include "emu_android.h"
 #include "games.h"
+#include "i18n.h"
 #include "jnu.h"
 #include "plat.h"
 
@@ -717,11 +718,11 @@ int emu_android_launch(const char *token, const char *file, char *why,
 	int i, any = 0;
 
 	if (!r) {
-		snprintf(why, n, "Unknown emulator");
+		snprintf(why, n, "%s", T("Unknown emulator"));
 		return -1;
 	}
 	if (!e) {
-		snprintf(why, n, "Could not start the emulator.");
+		snprintf(why, n, "%s", T("Could not start the emulator."));
 		return -1;
 	}
 	memset(&c, 0, sizeof(c));
@@ -737,8 +738,10 @@ int emu_android_launch(const char *token, const char *file, char *why,
 		if (!start_one(e, r, r->comp[i], &c))
 			return 0;
 	}
-	snprintf(why, n, any ? "Could not start the emulator." :
-		 "%s is not installed", r->name);
+	if (any)
+		snprintf(why, n, "%s", T("Could not start the emulator."));
+	else
+		snprintf(why, n, T("%s is not installed"), r->name);
 	return -1;
 }
 

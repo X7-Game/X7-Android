@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "gfx.h"
+#include "perf.h"
 #include "r3d.h"
 #include "tint.h"
 
@@ -444,11 +445,23 @@ static void item_xf(struct r3d_item *it, struct r3d_xf *all)
 	int i, k;
 
 	xf_identity(all);
+	if (it->pre) {
+		for (i = 0; i < 3; i++) {
+			for (k = 0; k < 3; k++)
+				all->m[i][k] = it->pre->m[i][k];
+			all->o[i] = it->pre->o[i];
+		}
+	}
+	if (it->pivot) {
+		bcx = it->pivot[0];
+		bcy = it->pivot[1];
+		bcz = it->pivot[2];
+	}
 	if (it->pose) {
 		rot_matrix(pose_xf.m, it->pose->rot);
 		for (k = 0; k < 3; k++)
 			pose_xf.o[k] = it->pose->pos[k];
-		xf_comp(&pose_xf, all, all);
+		xf_comp(all, &pose_xf, all);	/* the placement first */
 	}
 	if (it->tilt[0] != 0 || it->tilt[1] != 0 || it->tilt[2] != 0) {
 		c0[0] = bcx;
@@ -524,7 +537,7 @@ static void transform(struct r3d_item *it)
  * and the built-in sunset have different sizes), and the crop of a
  * mesh depends on the aspect of the picture it shows */
 static float crop_aspect = -1;
-static int crop_tw, crop_th;
+static int crop_tw, crop_th, crop_stretch = -1;
 static float cu0, cu1, cv0, cv1;
 
 void r3d_crop_rect(float area, int tw, int th, float uv[4])
@@ -553,16 +566,25 @@ void r3d_crop_rect(float area, int tw, int th, float uv[4])
 	}
 }
 
-static void crop_update(const struct x7_mesh *m, int tw, int th)
+/* The UV window a picture is sampled through. Stretching is opt-in (the
+ * switcher's framed screenshots): everything else, labels included, keeps
+ * r3d_crop_rect's centred, never-stretched rule. */
+static void crop_update(const struct x7_mesh *m, int tw, int th, int stretch)
 {
 	float uv[4];
 
-	if (crop_aspect == m->aspect && crop_tw == tw && crop_th == th)
+	if (crop_aspect == m->aspect && crop_tw == tw && crop_th == th &&
+	    crop_stretch == stretch)
 		return;
 	crop_aspect = m->aspect;
 	crop_tw = tw;
 	crop_th = th;
-	r3d_crop_rect(m->aspect, tw, th, uv);
+	crop_stretch = stretch;
+	if (stretch) {
+		uv[0] = uv[2] = 0;
+		uv[1] = uv[3] = 1;
+	} else
+		r3d_crop_rect(m->aspect, tw, th, uv);
 	cu0 = uv[0];
 	cu1 = uv[1];
 	cv0 = uv[2];
@@ -594,7 +616,34 @@ static uint16_t pack565(int r, int g, int b)
 	return (uint16_t)((r5 << 11) | (g6 << 5) | b5);
 }
 
-void r3d_bbox(struct r3d_item *it)
+/* the k-th sub item of p as an item of its own: p's place, camera and tilt
+ * (about p's own mesh: pv, 3 floats, is where it keeps the pivot), its
+ * own mesh, picture and placement */
+static void sub_item(const struct r3d_item *p, int k, struct r3d_item *s,
+		     float pv[3])
+{
+	const struct x7_mesh *m = p->mesh;
+
+	*s = *p;
+	s->nsub = 0;
+	s->mesh = p->sub[k].mesh;
+	s->tex = p->sub[k].tex;
+	s->tw = p->sub[k].tw;
+	s->th = p->sub[k].th;
+	s->pre = &p->sub[k].pre;
+	if (p->pivot) {
+		pv[0] = p->pivot[0];
+		pv[1] = p->pivot[1];
+		pv[2] = p->pivot[2];
+	} else {
+		pv[0] = (m->bmin[0] + m->bmax[0]) * 0.5f;
+		pv[1] = m->bmin[1];
+		pv[2] = (m->bmin[2] + m->bmax[2]) * 0.5f;
+	}
+	s->pivot = pv;
+}
+
+static void bbox_one(struct r3d_item *it)
 {
 	const struct x7_mesh *m = it->mesh;
 	const struct r3d_cam *cam = it->cam;
@@ -656,6 +705,34 @@ void r3d_bbox(struct r3d_item *it)
 		it->bbox[2] = GFX_LX1;
 	if (it->bbox[3] > 240)
 		it->bbox[3] = 240;
+}
+
+void r3d_bbox(struct r3d_item *it)
+{
+	int k;
+
+	bbox_one(it);
+	for (k = 0; k < it->nsub && k < R3D_MAX_SUB; k++) {
+		struct r3d_item s;
+		float pv[3];
+
+		sub_item(it, k, &s, pv);
+		bbox_one(&s);
+		if (s.bbox[2] <= s.bbox[0] || s.bbox[3] <= s.bbox[1])
+			continue;
+		if (it->bbox[2] <= it->bbox[0] || it->bbox[3] <= it->bbox[1]) {
+			memcpy(it->bbox, s.bbox, sizeof(it->bbox));
+			continue;
+		}
+		if (s.bbox[0] < it->bbox[0])
+			it->bbox[0] = s.bbox[0];
+		if (s.bbox[1] < it->bbox[1])
+			it->bbox[1] = s.bbox[1];
+		if (s.bbox[2] > it->bbox[2])
+			it->bbox[2] = s.bbox[2];
+		if (s.bbox[3] > it->bbox[3])
+			it->bbox[3] = s.bbox[3];
+	}
 }
 
 /* ------------------------------------------------------------- glass */
@@ -1517,7 +1594,23 @@ void r3d_glow_halo_reuse(int strength)
 	halo_apply(strength);
 }
 
+static void draw_one(struct r3d_item *it, int sy0, int sy1);
+
 void r3d_draw(struct r3d_item *it, int sy0, int sy1)
+{
+	int k;
+
+	draw_one(it, sy0, sy1);
+	for (k = 0; k < it->nsub && k < R3D_MAX_SUB; k++) {
+		struct r3d_item s;
+		float pv[3];
+
+		sub_item(it, k, &s, pv);
+		draw_one(&s, sy0, sy1);
+	}
+}
+
+static void draw_one(struct r3d_item *it, int sy0, int sy1)
 {
 	const struct x7_mesh *m = it->mesh;
 	/* render.py's lights, normalised once */
@@ -1535,11 +1628,13 @@ void r3d_draw(struct r3d_item *it, int sy0, int sy1)
 		sy1 = 240;
 	if (!m || m->nverts == 0 || m->nverts > MAXV || sy1 <= sy0)
 		return;
+	PF(r3d_calls, 1);
+	PF(r3d_verts, m->nverts);
 	transform(it);
 	norm3(ln);
 	norm3(fn);
 	if (textured)
-		crop_update(m, it->tw, it->th);
+		crop_update(m, it->tw, it->th, it->stretch_picture);
 	tex = label_for(it->tex, m->aspect);
 	tcache_n = 0;
 
@@ -1730,9 +1825,13 @@ void r3d_draw(struct r3d_item *it, int sy0, int sy1)
 		row = (int)floorf(ymax - 0.5f) + 1;
 		if (row > sy1)
 			row = sy1;
+		if (y >= row)
+			continue;
+		PF(r3d_tris, 1);
 
 		for (; y < row; y++) {
 			float py = y + 0.5f;
+			PF(r3d_spans, 1);
 			float tl = (py - ymin) / (ymax - ymin);
 			float xl = sx[i0] + (sx[i2] - sx[i0]) * tl;
 			float ql = iq0 + (iq2 - iq0) * tl;
@@ -1801,34 +1900,71 @@ void r3d_draw(struct r3d_item *it, int sy0, int sy1)
 				u = ua + (ub - ua) * t0;
 				v = va + (vb - va) * t0;
 			}
-			for (; xs <= xe; xs++) {
-				uint16_t *dst = (gfx_lo[y] + (xs));
-				float *zdst = (gfx_zb[y] + (xs));
-				uint16_t pix = col;
+			PF(r3d_px, xe - xs + 1);
+			if (!(tr->flags & 1)) {
+				/* flat colour: the depth test and two stores */
+				for (; xs <= xe; xs++, q += dq) {
+					uint16_t *dst = gfx_lo[y] + xs;
+					float *zdst = gfx_zb[y] + xs;
 
-				if (q > *zdst) {
-					if (tr->flags & 1) {
-						if (textured) {
-							float uu = u / q;
-							float vv = v / q;
-							int txp, typ;
+					if (q > *zdst) {
+						PF(r3d_hit, 1);
+						*zdst = q;
+						*dst = col;
+					}
+				}
+			} else if (!textured) {
+				/* the image fallback, shaded per pixel */
+				for (; xs <= xe; xs++, q += dq) {
+					uint16_t *dst = gfx_lo[y] + xs;
+					float *zdst = gfx_zb[y] + xs;
 
-							uu = cu0 + uu * (cu1 - cu0);
-							vv = cv0 + vv * (cv1 - cv0);
-							txp = (int)(uu * it->tw);
-							typ = (int)((1.0f - vv) * it->th);
-							if (txp < 0)
-								txp = 0;
-							if (txp >= it->tw)
-								txp = it->tw - 1;
-							if (typ < 0)
-								typ = 0;
-							if (typ >= it->th)
-								typ = it->th - 1;
-							pix = tex[typ * it->tw + txp];
-						} else {
-							pix = m->fallback;
-						}
+					if (q > *zdst) {
+						uint16_t pix = m->fallback;
+
+						PF(r3d_hit, 1);
+						unpack565(pix, &r, &g, &b);
+						if (it->grey)
+							r = g = b = grey_level(r, g, b);
+						r = (int)(r * k + 0.5f);
+						g = (int)(g * k + 0.5f);
+						b = (int)(b * k + 0.5f);
+						if (r > 255)
+							r = 255;
+						if (g > 255)
+							g = 255;
+						if (b > 255)
+							b = 255;
+						*zdst = q;
+						*dst = pack565(r, g, b);
+					}
+				}
+			} else {
+				for (; xs <= xe; xs++) {
+					uint16_t *dst = gfx_lo[y] + xs;
+					float *zdst = gfx_zb[y] + xs;
+
+					if (q > *zdst) {
+						float uu = u / q;
+						float vv = v / q;
+						uint16_t pix;
+						int txp, typ;
+
+						PF(r3d_hit, 1);
+						PF(r3d_tex, 1);
+						uu = cu0 + uu * (cu1 - cu0);
+						vv = cv0 + vv * (cv1 - cv0);
+						txp = (int)(uu * it->tw);
+						typ = (int)((1.0f - vv) * it->th);
+						if (txp < 0)
+							txp = 0;
+						if (txp >= it->tw)
+							txp = it->tw - 1;
+						if (typ < 0)
+							typ = 0;
+						if (typ >= it->th)
+							typ = it->th - 1;
+						pix = tex[typ * it->tw + txp];
 						/* shade the sample by k */
 						unpack565(pix, &r, &g, &b);
 						if (it->grey)
@@ -1842,14 +1978,13 @@ void r3d_draw(struct r3d_item *it, int sy0, int sy1)
 							g = 255;
 						if (b > 255)
 							b = 255;
-						pix = pack565(r, g, b);
+						*zdst = q;
+						*dst = pack565(r, g, b);
 					}
-					*zdst = q;
-					*dst = pix;
+					q += dq;
+					u += du;
+					v += dv;
 				}
-				q += dq;
-				u += du;
-				v += dv;
 			}
 		}
 	}

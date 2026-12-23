@@ -99,6 +99,8 @@ static const struct para licenses[] = {
 	{ P_BULLET, "Caprice32: GPL-2.0-or-later; the Amstrad CPC ROMs it "
 		    "builds in are (C) Amstrad, which allows their "
 		    "distribution with emulators" },
+	{ P_BULLET, "Picante8 (a fork of Retro8 by Jack): GPL-3.0; Lua MIT; "
+		    "Eris MIT" },
 	{ P_BULLET, "FB Alpha 2012 CPS-1, CPS-2, Neo Geo: FB Alpha licence "
 		    "(n-c), MAME licence (n-c); zlib and minizip Zlib; Neo "
 		    "Geo also LZMA SDK public domain, un7z BSD-3-Clause" },
@@ -109,6 +111,12 @@ static const struct para licenses[] = {
 		    "dynarec MIT, minizip Zlib: the PlayStation emulator." },
 	{ P_BULLET, "libchdr by Romain Tisserand, BSD-3-Clause: CHD disc "
 		    "images for PCSX4All." },
+	{ P_BULLET, "PCSX-ReMIPSed, X7 Game's fork of PCSX ReARMed (notaz "
+		    "and the libretro team, from PCSX / PCSX-df / PCSX-R) with "
+		    "PCSX4All's MIPS recompiler: GPL-2.0; the recompiler MIT and "
+		    "GPL-2.0-or-later; libchdr BSD-3-Clause; LZMA SDK public "
+		    "domain; zstd BSD-3-Clause or GPL-2.0; miniz MIT; "
+		    "libretro-common MIT: the PlayStation core for RetroArch." },
 	{ P_BULLET, "SDL 1.2, LGPL-2.1-or-later; SDL 2, SDL_image, "
 		    "SDL2_image and SDL_ttf, Zlib: for the ports." },
 	{ P_BULLET, "FreeType, FTL or GPL-2.0-or-later: portions of this "

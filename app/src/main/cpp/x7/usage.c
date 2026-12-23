@@ -887,8 +887,15 @@ static void scene_build(void)
 
 void usage_crumb_info(const char *s)
 {
-	/* the breadcrumb's own size and top (nav.c), at its end */
+	int x0, y0, x1, y1, was;
+
+	/* the breadcrumb's own size and top (nav.c), at its end: with it at
+	 * the canvas's top on a taller screen (gfx.h) */
+	gfx_get_clip(&x0, &y0, &x1, &y1);
+	was = gfx_anchor(GFX_TOP);
 	rtl_text_end(630, 48, 15, C_INK2, s);
+	gfx_anchor(was);
+	gfx_set_clip(x0, y0, x1, y1);
 }
 
 /* ------------------------------------------------------- the front */
@@ -1332,6 +1339,7 @@ void usage_open(int first)
 int usage_draw_scene(void)
 {
 	struct r3d_item it;
+	int y;
 
 	if (!cl)
 		return -1;
@@ -1357,6 +1365,12 @@ int usage_draw_scene(void)
 	} else {
 		shelf_draw(&msh, ease_fosi(drawer_t), &it, 1);
 	}
+	/* on a taller screen (gfx.h) the front goes on to the screen's foot,
+	 * the hints on it as on the console (its last 8 rows again and again:
+	 * the dither's pattern has 4 frame rows) */
+	for (y = 480; y < 480 + gfx_oy; y++)
+		memcpy(gfx_hi[y] + GFX_X0, gfx_hi[472 + (y & 7)] + GFX_X0,
+		       (size_t)gfx_cw * sizeof(uint16_t));
 	gfx_set_clip(0, 0, 640, 480);
 	return 0;
 }

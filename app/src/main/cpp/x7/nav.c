@@ -122,6 +122,20 @@ static struct page *top_page(void)
 	return depth > 0 ? &stack[depth - 1] : NULL;
 }
 
+int nav_dialog_open(void)
+{
+	const struct page *p = top_page();
+
+	return p && (p->def->flags & (PF_DIALOG | PF_PROMPT));
+}
+
+int nav_keyboard_open(void)
+{
+	const struct page *p = top_page();
+
+	return p && (p->def->flags & PF_KEYBOARD);
+}
+
 static void page_build(struct page *p)
 {
 	if (p->def->build)
@@ -285,14 +299,23 @@ static void draw_list_hints(const struct page *p)
 	draw_hints(letters + !dpad, labels + !dpad, 1 + dpad + a);
 }
 
+static int crumb_up;		/* this frame has its breadcrumb */
+
+void nav_breadcrumb(void)
+{
+	draw_breadcrumb();
+	crumb_up = 1;
+}
+
 /* a page's own content and its breadcrumb, no hints */
 static void draw_body(struct page *p)
 {
+	crumb_up = 0;
 	if (p->def->draw)
 		p->def->draw(p);
 	else
 		wl_draw(&p->wl);
-	if (depth > 1)
+	if (depth > 1 && !crumb_up)
 		draw_breadcrumb();
 }
 
@@ -437,6 +460,8 @@ static void switch_tab(int to, int dir)
 		return;
 	if (from == TAB_GAMES)
 		games_state = state;
+	if (to == TAB_GAMES)
+		list_resync();	/* another page may have opened a folder */
 	if (slide_begin(0)) {
 		/* no memory for the pictures (or Reduce motion Max): change
 		 * page without the move */

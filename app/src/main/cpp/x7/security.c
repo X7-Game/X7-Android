@@ -222,6 +222,9 @@ struct sec_list {
 /* the file's fields */
 static int version;
 static int pin_len;
+static int pin_len_seen;	/* the file's pin_len line was a valid length (a
+				   PIN's digits can be 4..6; without the line the
+				   length is a guess: SEC_PIN_MIN) */
 static unsigned int pin_iters;
 static unsigned char pin_salt[SALT_LEN];
 static unsigned char pin_hash[HASH_LEN];
@@ -259,8 +262,14 @@ static int boot_unmounted;	/* this start's /boot marker said mount-failed
 static int writable;
 
 /* the lock file's own state that is not written back every time */
-static int fail_boot;		/* failed tries in this run */
 static long long wait_until;	/* wall seconds; the cool-down ends then */
+static int fail_own;		/* a save is about to write the failure count
+				   this process holds as it is: the count
+				   went up or was cleared on purpose, so the
+				   card's is not merged in (merge_fail) */
+static int fail_unsaved;	/* the last wrong try could not be written:
+				   memory is ahead of the card, and the card's
+				   count only ever raises it */
 
 /* play time: one round is "play the allowance, then the parent unlocks
  * with the PIN ("New day")". played_ms is whole seconds on the card. The
@@ -587,6 +596,46 @@ static int under_folder(const char *s, const char *folder)
 	return !strncmp(s, folder, n) && s[n] == '/';
 }
 
+/* the game key "sys/a/b/c" has the parents "sys/a/b" and "sys/a" (not the
+ * system: that has its own lists). A sub-folder of games is a category,
+ * and a folder that was one game before it held several is a category
+ * now: an entry for the folder has to cover what is in it, or a game of
+ * the folder would be free of the block the parent set on the folder.
+ * Returns 1 when l has a parent of key (at most SEC_PARENTS lookups: a key
+ * has no more than G_MAX_DEPTH parts, the cap is for a damaged one). */
+#define SEC_PARENTS	8
+static int list_has_parent(const struct sec_list *l, const char *folder,
+			   const char *key)
+{
+	char buf[ITEM_MAX];
+	size_t flen = strlen(folder), n = strlen(key);
+	int looks = 0;
+
+	if (n >= sizeof(buf))
+		return 0;
+	memcpy(buf, key, n + 1);
+	while (n > flen + 1 && looks < SEC_PARENTS) {
+		while (n > flen + 1 && buf[n - 1] != '/')
+			n--;
+		if (n <= flen + 1)
+			break;
+		buf[--n] = '\0';	/* the parent */
+		if (n <= flen + 1)
+			break;
+		looks++;
+		if (list_find(l, buf) >= 0)
+			return 1;
+	}
+	return 0;
+}
+
+/* is the key in l itself, or is a folder it is in? */
+static int list_covers(const struct sec_list *l, const char *folder,
+		       const char *key)
+{
+	return list_find(l, key) >= 0 || list_has_parent(l, folder, key);
+}
+
 /* ----------------------------------------------------------- the clock */
 
 /* The wall clock, for the PIN's cool-down only: the play time never reads
@@ -881,6 +930,7 @@ static void set_defaults(void)
 {
 	version = 1;
 	pin_len = SEC_PIN_MIN;
+	pin_len_seen = 0;
 	pin_iters = SEC_KDF_ITERS;
 	memset(pin_salt, 0, sizeof(pin_salt));
 	memset(pin_hash, 0, sizeof(pin_hash));
@@ -894,7 +944,7 @@ static void set_defaults(void)
 	iters_damaged = 0;
 	pin_damaged = 0;
 	unreadable = 0;
-	fail_boot = 0;
+	fail_unsaved = 0;
 	wait_until = 0;
 	played_saved = 0;
 	resume_folder[0] = resume_entry[0] = resume_state[0] = 0;
@@ -928,8 +978,10 @@ static void take_line(char *line)
 			version = (int)x;
 	} else if (!strcmp(k, "pin_len")) {
 		if (!parse_int(v, &x) && x >= SEC_PIN_MIN &&
-		    x <= SEC_PIN_MAX)
+		    x <= SEC_PIN_MAX) {
 			pin_len = (int)x;
+			pin_len_seen = 1;
+		}
 	} else if (!strcmp(k, "pin_iters")) {
 		if (!parse_int(v, &x)) {
 			if (x >= 1 && x <= ITERS_MAX)
@@ -980,6 +1032,90 @@ static void take_line(char *line)
 	}
 }
 
+/* The failure count and the cool-down as the card has them now: 1 when the
+ * file was read whole, else 0 and nothing is set. Another process (the File
+ * Manager, while the frontend sits under it) writes these lines too, and
+ * its tries are only on the card. */
+static int disk_fail(int *total, long long *until)
+{
+	char *buf = malloc(FILE_MAX + 1);
+	int len, ok;
+
+	if (!buf)
+		return 0;
+	ok = read_whole(SEC_PATH, buf, FILE_MAX, &len);
+	if (ok != 1) {
+		free(buf);
+		return 0;
+	}
+	*total = 0;
+	*until = 0;
+	for (char *p = buf, *e; p && *p; p = e) {
+		long x;
+		char *end;
+		long long ll;
+
+		e = strchr(p, '\n');
+		if (e)
+			*e++ = 0;
+		p[strcspn(p, "\r")] = 0;
+		if (!strncmp(p, "fail=", 5)) {
+			if (!parse_int(p + 5, &x) && x >= 0 && x < 1000000L)
+				*total = (int)x;
+		} else if (!strncmp(p, "fail_until=", 11)) {
+			errno = 0;
+			ll = strtoll(p + 11, &end, 10);
+			if (!errno && end != p + 11 && !*end && ll >= 0)
+				*until = ll;
+		}
+	}
+	free(buf);
+	return 1;
+}
+
+/* Take the card's failure count and cool-down in before they are used or
+ * written over: a try made by another process is not lost to the next
+ * save, and a right PIN entered there clears this one's count too. The
+ * card is the record (every wrong try and every clearing is written at
+ * once), so its numbers replace the ones in memory - unless the last wrong
+ * try could not be written: then memory is ahead, and the card can only
+ * raise it. */
+static void merge_fail(void)
+{
+	int t;
+	long long u;
+
+	if (!disk_fail(&t, &u))
+		return;
+	/* a stored end further out than any wait could be (a clock set
+	 * wrongly, a hand edit) was pulled in once already (cap_wait): it
+	 * must not be pulled in again from a later "now", which would never
+	 * let it run out */
+	if (u > now_wall() + COOL_MAX && fail_until)
+		u = fail_until;
+	if (fail_unsaved) {
+		if (t > fail_total)
+			fail_total = t;
+		if (u > fail_until)
+			fail_until = u;
+	} else {
+		fail_total = t;
+		fail_until = u;
+	}
+	if (fail_until && now_wall() >= WALL_MIN)
+		wait_until = fail_until;
+	else if (!fail_total)
+		wait_until = 0;
+	cap_wait();
+}
+
+void sec_refresh_fail(void)
+{
+	if (writable && have_pin)
+		merge_fail();
+}
+
+
 /* the whole file's text, for writing */
 static int save_config(void)
 {
@@ -995,6 +1131,11 @@ static int save_config(void)
 	 * session (sec_verify_pin makes the writes go again) */
 	if (!writable)
 		return -1;
+	/* the failure lines are the card's unless this save is the one that
+	 * changes them: a setter of something else must not write this
+	 * process's old count over the File Manager's tries */
+	if (!fail_own && have_pin)
+		merge_fail();
 	f = open_memstream(&text, &len);
 	if (!f)
 		return -1;
@@ -1037,6 +1178,8 @@ static int save_config(void)
 	if (!fclose(f) && len <= FILE_MAX && !write_whole(SEC_PATH, text))
 		rc = 0;
 	free(text);
+	if (!rc)
+		fail_unsaved = 0;
 	return rc;
 }
 
@@ -1078,11 +1221,11 @@ enum {
 
 struct sec_snap {
 	unsigned mask;
-	int version, pin_len;
+	int version, pin_len, pin_len_seen;
 	unsigned int pin_iters;
 	unsigned char pin_salt[SALT_LEN], pin_hash[HASH_LEN];
 	int have_salt, have_hash, have_pin;
-	int fail_total, fail_boot;
+	int fail_total;
 	long long fail_until, wait_until;
 	int child, mode, boot_lock, limit_min;
 	int iters_damaged, pin_damaged, unreadable;
@@ -1115,6 +1258,7 @@ static int snap_take(struct sec_snap *s, unsigned mask)
 	s->mask = mask;
 	s->version = version;
 	s->pin_len = pin_len;
+	s->pin_len_seen = pin_len_seen;
 	s->pin_iters = pin_iters;
 	memcpy(s->pin_salt, pin_salt, sizeof(pin_salt));
 	memcpy(s->pin_hash, pin_hash, sizeof(pin_hash));
@@ -1122,7 +1266,6 @@ static int snap_take(struct sec_snap *s, unsigned mask)
 	s->have_hash = have_hash;
 	s->have_pin = have_pin;
 	s->fail_total = fail_total;
-	s->fail_boot = fail_boot;
 	s->fail_until = fail_until;
 	s->wait_until = wait_until;
 	s->child = child;
@@ -1163,6 +1306,7 @@ static void snap_restore(struct sec_snap *s)
 
 	version = s->version;
 	pin_len = s->pin_len;
+	pin_len_seen = s->pin_len_seen;
 	pin_iters = s->pin_iters;
 	memcpy(pin_salt, s->pin_salt, sizeof(pin_salt));
 	memcpy(pin_hash, s->pin_hash, sizeof(pin_hash));
@@ -1170,7 +1314,6 @@ static void snap_restore(struct sec_snap *s)
 	have_hash = s->have_hash;
 	have_pin = s->have_pin;
 	fail_total = s->fail_total;
-	fail_boot = s->fail_boot;
 	fail_until = s->fail_until;
 	wait_until = s->wait_until;
 	child = s->child;
@@ -1441,6 +1584,18 @@ int sec_pin_len(void)
 	return have_pin ? pin_len : SEC_PIN_MIN;
 }
 
+int sec_pin_len_known(void)
+{
+	return have_pin && pin_len_seen;
+}
+
+int sec_tries_saved(void)
+{
+	/* fail_unsaved: a wrong try whose save failed (a FAT card remounted
+	 * read-only, a full partition) after a start that could write */
+	return writable && !fail_unsaved;
+}
+
 int sec_child_on(void)
 {
 	return child;
@@ -1513,17 +1668,21 @@ int sec_set_pin_lock(const char *digits, int lock)
 	else if (!have_pin)
 		boot_lock = 1;
 	pin_len = (int)strlen(digits);
+	pin_len_seen = 1;
 	pin_iters = SEC_KDF_ITERS;
 	make_salt(pin_salt);
 	sec_pbkdf2_sha256(digits, strlen(digits), pin_salt, SALT_LEN,
 			  pin_iters, pin_hash, HASH_LEN);
 	have_pin = 1;
 	fail_total = 0;
-	fail_boot = 0;
 	fail_until = 0;
 	wait_until = 0;
-	if (snap_commit(&s) != SEC_OK)
+	fail_own = 1;		/* a new PIN starts the count over */
+	if (snap_commit(&s) != SEC_OK) {
+		fail_own = 0;
 		return SEC_IO;
+	}
+	fail_own = 0;
 	/* a first PIN closes the USB debug shell (usb_shell_off above).
 	 * A changed PIN must not silently undo a deliberate shell-on */
 	if (first)
@@ -1534,6 +1693,7 @@ int sec_set_pin_lock(const char *digits, int lock)
 int sec_remove_pin(void)
 {
 	struct sec_snap s;
+	int i;
 
 	if (!writable)
 		return SEC_IO;
@@ -1543,6 +1703,7 @@ int sec_remove_pin(void)
 	memset(pin_hash, 0, sizeof(pin_hash));
 	memset(pin_salt, 0, sizeof(pin_salt));
 	pin_len = SEC_PIN_MIN;
+	pin_len_seen = 0;
 	pin_iters = SEC_KDF_ITERS;
 	/* the PIN goes, and child mode with it: leaving child mode asks for
 	 * the PIN, which is about to be gone (a new PIN keeps child mode;
@@ -1551,10 +1712,12 @@ int sec_remove_pin(void)
 	child = 0;
 	boot_lock = 0;
 	fail_total = 0;
-	fail_boot = 0;
 	fail_until = 0;
 	wait_until = 0;
-	return snap_commit(&s);
+	fail_own = 1;
+	i = snap_commit(&s);
+	fail_own = 0;
+	return i;
 }
 
 int sec_wait_s(void)
@@ -1572,25 +1735,27 @@ int sec_tries_left(void)
 		return 0;
 	/* after a cool-down one try is taken; a wrong one starts the next
 	 * cool-down at once */
-	return fail_boot < TRIES ? TRIES - fail_boot : 1;
+	return fail_total < TRIES ? TRIES - fail_total : 1;
 }
 
 /* the cool-down grows with the tries made: 30 s, 60 s, 2 min, 4 min,
- * 10 min and then 10 min. The trigger is this run's count (fail_boot:
- * TRIES wrong tries in this run and the wait starts), but the level comes
- * from the count on the card (fail_total), so a restart does not restore
- * the short cool-down: five wrong tries across two runs is still the
- * long level. */
+ * 10 min and then 10 min. Both the trigger (TRIES wrong tries start the
+ * wait) and the level come from the count on the card (fail_total, wrong
+ * tries since the last right PIN), whichever process made them: the
+ * frontend, the File Manager started again and again, a restart. */
 static void failed_try(void)
 {
 	long long cool;
 
+	/* the card first: a try made by another process counts here */
+	merge_fail();
 	fail_total++;
-	fail_boot++;
-	if (fail_boot < TRIES) {
-		/* every wrong try is on the card at once: four tries and a
-		 * restart must not start the count over for the level */
-		save_config();
+	if (fail_total < TRIES) {
+		/* every wrong try is on the card at once */
+		fail_own = 1;
+		if (save_config())
+			fail_unsaved = 1;
+		fail_own = 0;
 		return;
 	}
 	cool = COOL_MIN;
@@ -1602,7 +1767,10 @@ static void failed_try(void)
 	/* kept across a restart only while the clock is set: without it the
 	 * number would mean nothing after the next start */
 	fail_until = now_wall() >= WALL_MIN ? wait_until : 0;
-	save_config();
+	fail_own = 1;
+	if (save_config())
+		fail_unsaved = 1;
+	fail_own = 0;
 }
 
 int sec_verify_pin(const char *digits)
@@ -1620,6 +1788,7 @@ int sec_verify_pin(const char *digits)
 	}
 	if (!have_pin)
 		return SEC_OK;		/* no PIN: nothing to check against */
+	merge_fail();		/* a wait another process started counts */
 	if (sec_wait_s())
 		return SEC_WAIT;
 	sec_pbkdf2_sha256(digits, strlen(digits), pin_salt, SALT_LEN,
@@ -1635,10 +1804,12 @@ int sec_verify_pin(const char *digits)
 	/* only write when something is there to reset: a correct PIN after a
 	 * clean run must not rewrite the card, and failed_try() has already
 	 * kept the failed tries */
-	if (fail_boot || fail_total || fail_until || wait_until) {
-		fail_boot = fail_total = 0;
+	if (fail_total || fail_until || wait_until) {
+		fail_total = 0;
 		fail_until = wait_until = 0;
+		fail_own = 1;
 		save_config();
+		fail_own = 0;
 	}
 	return SEC_OK;
 }
@@ -1670,8 +1841,10 @@ int sec_app_never_child(const char *id)
 	if (!id)
 		return 0;
 	/* a plain id test, not a list: the owner's decision is that these
-	 * two are never for a child, whatever the lists say */
-	return !strcmp(id, "retroarch") || !strcmp(id, "pcsx4all");
+	 * are never for a child, whatever the lists say (the File Manager
+	 * runs as root and sees the whole system) */
+	return !strcmp(id, "retroarch") || !strcmp(id, "pcsx4all") ||
+	       !strcmp(id, "files");
 }
 
 /* an app, by the id it is started with (the <id> of
@@ -1736,14 +1909,17 @@ int sec_game_visible(const char *folder, const char *entry)
 		return 0;
 	if (game_key(key, sizeof(key), folder, entry))
 		return 0;
+	/* an entry for a folder covers the games in it (list_has_parent): a
+	 * hidden or blocked folder takes its games with it, and in allow
+	 * mode a hidden entry beats an allowed one at any depth */
 	if (mode == SEC_MODE_ALLOW) {
-		if (list_find(&l_allow_hide_game, key) >= 0)
+		if (list_covers(&l_allow_hide_game, folder, key))
 			return 0;
 		if (list_find(&l_allow_sys, folder) >= 0)
 			return 1;
-		return list_find(&l_allow_game, key) >= 0;
+		return list_covers(&l_allow_game, folder, key);
 	}
-	return list_find(&l_block_game, key) < 0;
+	return !list_covers(&l_block_game, folder, key);
 }
 
 /* --------------------------------------------------------- child mode */
@@ -1876,12 +2052,12 @@ int sec_game_rule(const char *folder, const char *entry)
 	if (game_key(key, sizeof(key), folder, entry))
 		return 1;
 	if (mode == SEC_MODE_ALLOW) {
-		if (list_find(&l_allow_hide_game, key) >= 0)
+		if (list_covers(&l_allow_hide_game, folder, key))
 			return 0;
 		return list_find(&l_allow_sys, folder) >= 0 ||
-		       list_find(&l_allow_game, key) >= 0;
+		       list_covers(&l_allow_game, folder, key);
 	}
-	return list_find(&l_block_game, key) < 0;
+	return !list_covers(&l_block_game, folder, key);
 }
 
 int sec_game_set(const char *folder, const char *entry, int on)
@@ -1903,8 +2079,10 @@ int sec_game_set(const char *folder, const char *entry, int on)
 		if (on) {
 			list_del(&l_allow_hide_game, key);
 			list_add(&l_allow_game, key);
-		} else if (list_find(&l_allow_sys, folder) >= 0) {
-			/* its system is allowed: hide just this one */
+		} else if (list_find(&l_allow_sys, folder) >= 0 ||
+			   list_has_parent(&l_allow_game, folder, key)) {
+			/* its system, or the folder it is in, is allowed: hide
+			 * just this one */
 			list_add(&l_allow_hide_game, key);
 			list_del(&l_allow_game, key);
 		} else {

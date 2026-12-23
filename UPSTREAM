@@ -1,11 +1,19 @@
 X7 Game frontend, vendored from https://github.com/MarsInsanity/X7Game
-commit cbd09befeb305ff57f003dc01e192c95c42b14a5 (2026-12-16)
+commit 166f3e247573ccea1b2ba6ca70adc1d7a4504d85 (2026-12-22)
 
   br2-external/package/x7-frontend/src  ->  app/src/main/cpp/x7
   assets/{i18n,sfx,icons,models}        ->  assets/
   tools/{frontend,i18n,models,arcade}   ->  tools/
 
-To take in later upstream work: diff upstream from this commit to the new
-one over those paths and apply it here; the Android changes are marked
-X7_ANDROID, the canvas (wide screens) GFX_X0/GFX_X1/gfx_cw, and touch
-touch_add(). Then update the commit above.
+Already in here from a later one, as it keeps files from being lost:
+commit 1dbdd0a6f56fff6ce9527d5e85a2a0b81e542ef6 (2026-12-22, v0.5.0-rc3):
+fileops.c, fileops.h and x7files.c, and its 0457b70 in games.c. The rest of
+it comes with the next merge. Ours on top, for both builds: a move deletes
+only what it copied, and no new file is written over (FO_E_CHANGED,
+tests/files_test.sh).
+
+To take in later upstream work: a three-way merge over those paths (this
+commit as the base, the new one, this repository), best in a scratch
+repository; the Android changes are marked X7_ANDROID, the canvas (wide
+screens) GFX_X0/GFX_X1/gfx_cw, and touch touch_add(). docs/PORTING.md lists
+what is left out. Then update the commit above.
