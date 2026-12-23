@@ -907,3 +907,165 @@ Ask	確認する
 When connected to a computer	パソコンに接続したとき
 Connect the USB cable to a computer.	USBケーブルをパソコンに接続してください。
 X7DATA will appear there as a USB drive.	X7DATA は USB ドライブとして表示されます。
+# X7 Android: its own texts
+"%s": the game file and its picture are removed from the storage. Its saves and save states stay, and so do child mode's.	"%s"：ゲームファイルとその画像がストレージから削除されます。セーブとステートセーブは残ります。子供モードのセーブも残ります。
+"%s": the game file, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.	"%s"：ゲームファイル、画像、%d 個のセーブまたはステートセーブ（%s）がストレージから削除されます。子供モードのセーブは残ります。元に戻せません。
+"%s": the game's folder with all its discs, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.	"%s"：すべてのディスクを含むゲームフォルダー、画像、%d 個のセーブまたはステートセーブ（%s）がストレージから削除されます。子供モードのセーブは残ります。元に戻せません。
+"%s": the game's folder, with all its discs and files, and its picture are removed from the storage. Its saves and save states stay, and so do child mode's.	"%s"：すべてのディスクとファイルを含むゲームフォルダーとその画像がストレージから削除されます。セーブとステートセーブは残ります。子供モードのセーブも残ります。
+%d apps	%d 個のアプリ
+%d chosen	%d 件選択中
+%d cores	%d コア
+%d found, %d missing, %d skipped	取得 %d 件、なし %d 件、スキップ %d 件
+%d Hz	%d Hz
+%d of the games can get a better picture later: run it again	%d 個のゲームは、後でもっと良い画像が見つかるかもしれません：もう一度実行してください
+%s is not installed	%s はインストールされていません
+%s wants full control of this handheld.	%s がこのデバイスをすべて操作しようとしています。
+%s · %d%% of the storage	%s · ストレージの %d%%
+15 s	15 秒
+A game is already running	ゲームはすでに実行中です
+Accessibility	ユーザー補助
+All	すべて
+All files access	すべてのファイルへのアクセス
+Allow the permissions X7 Game needs. Select one to open Android's settings.	必要な権限を許可してください。選ぶと Android の設定が開きます。
+Allow the required permissions first	先に必要な権限を許可してください
+Android %s (API %d)	Android %s (API %d)
+Android app	Android アプリ
+Android does not let this folder be changed, copied or measured.	Android では、このフォルダーの変更・コピー・サイズ計測はできません。
+Android settings	Android の設定
+Android version	Android バージョン
+Android's developer options	Android の開発者向けオプション
+API level %d	API レベル %d
+Audio	オーディオ
+Automatic	自動
+BIOS files are the start-up programs of the consoles themselves. Some emulators need them to run games of those systems, so removing them can stop those games from starting. They are in the bios folder.	BIOS ファイルはゲーム機本体の起動プログラムです。一部のエミュレーターはそのシステムのゲームを動かすのに必要とするため、削除するとそれらのゲームが起動しなくなることがあります。bios フォルダーにあります。
+Built in: to see the emulators and apps installed	組み込み：インストール済みのエミュレーターとアプリを見るため
+Change in Android's settings	Android の設定で変更
+Changed during the move: it stays where it is	移動中に変更されました:元の場所に残ります
+Checking the storage...	ストレージを確認中...
+Checking the storage... %d%%	ストレージを確認中... %d%%
+Child mode hides it. Nothing is deleted from the storage.	子供モードで非表示になります。ストレージからは何も削除されません。
+Child mode is turned off too, and X7 Game no longer locks at start-up.	子供モードもオフになり、X7 Game の起動時のロックもなくなります。
+Chipset	チップセット
+Choose the systems first	先にシステムを選んでください
+Clear X7 Game's storage in Android's settings (Apps > X7 Game) to remove them.	削除するには、Android の設定（アプリ > X7 Game）で X7 Game のストレージを消去してください。
+Collecting games...	ゲームを集めています...
+Copy each game into the folder for its system on the storage.	各ゲームをストレージ上のそのシステムのフォルダーにコピーしてください。
+Copy these files into %s on the storage:	次をストレージの %s にコピー：
+Could not open Android's settings	Android の設定を開けませんでした
+Could not save the name: the storage refused the write.	名前を保存できませんでした：ストレージが書き込みを拒否しました。
+Could not start	開始できませんでした
+Could not start the app	アプリを起動できませんでした
+Details in Android's settings	詳細は Android の設定にあります
+Downloading %s index...	%s のリストをダウンロード中...
+Emulators	エミュレーター
+Every file in saves-child goes: %d file, %s (child mode's saves, save states and screenshots). The folder stays; the folders in it go once empty. Saves made outside child mode stay. This cannot be undone.	saves-child のファイルをすべて削除します：%d 個、%s（子供モードのセーブ、ステートセーブ、スクリーンショット）。フォルダーは残り、中のフォルダーは空になると消えます。子供モード以外で作ったセーブは残ります。元に戻せません。
+For a controller labelled the other way	ボタンの表示が逆のコントローラー用
+Found	見つかりました
+Full control of the handheld	デバイスのすべての操作
+Game pictures and box art	ゲームの画像とパッケージ画像
+Games storage	ゲームの保存場所
+Hold the Home button	ホームボタンを長押し
+Home screen	ホーム画面
+Images	画像
+Installed apps	インストール済みのアプリ
+Internal storage	内部ストレージ
+it does not accept this build's key	このビルドのキーは受け付けられません
+it does not accept this version	このバージョンは受け付けられません
+it is closed at the moment	現在は閉まっています
+Keep the pictures games already have	ゲームにすでにある画像を残す
+Last run	前回の実行
+LaunchBox: its list needs %d MB of free storage	LaunchBox：リストには %d MB の空き容量が必要です
+Manufacturer	メーカー
+Maps	地図
+Material You	Material You
+Media volume	メディアの音量
+Missing pictures only	足りない画像のみ
+Modify system settings	システム設定の変更
+News	ニュース
+No answer from %s	%s から応答がありません
+No books on the storage	ストレージに本がありません
+No button pressed: the screen turns off soon.	ボタンが押されていません：まもなく画面がオフになります。
+No child mode saves on the storage	ストレージに子供モードのセーブはありません
+No games on the storage	ストレージにゲームがありません
+No music on the storage	ストレージに音楽がありません
+No other files on the storage	ストレージにその他のファイルはありません
+No permissions requested	要求された権限はありません
+No photos or screenshots on the storage	ストレージに写真やスクリーンショットがありません
+No roms folder on this storage. Choose Settings > System > Games storage.	このストレージに roms フォルダーがありません。設定 > システム > ゲームの保存場所 を選んでください。
+No saved positions yet.	保存済みのポジションはまだありません。
+No saves on the storage	ストレージにセーブがありません
+No videos on the storage	ストレージに動画がありません
+Not a port for Android	Android 用の移植版ではありません
+Not allowed	許可されていません
+Not on the storage	ストレージにありません
+Not supported on this device	このデバイスでは対応していません
+Nothing to scrape	取得するものはありません
+Only for some games	一部のゲームのみ
+only its members can use it at the moment	現在は会員だけが利用できます
+Optional: brightness and screen timeout in Display	任意：「ディスプレイ」の明るさと画面オフまでの時間
+Optional: more pictures a day	任意：1 日に取得できる画像が増えます
+Optional: open X7 Game with the home button	任意：ホームボタンで X7 Game を開く
+Password	パスワード
+POWER turns the screen off; hold POWER for Android's power menu	POWER で画面オフ、長押しで Android の電源メニュー
+Productivity	仕事効率化
+Refresh rate	リフレッシュレート
+Required: games, artwork and saves on the storage	必須：ストレージのゲーム、画像、セーブ
+RetroArch can download this file	RetroArch がこのファイルをダウンロードできます
+RetroArch looks in RetroArch/system on the internal storage, or in the folder chosen in its own settings.	RetroArch は、内部ストレージの RetroArch/system、または RetroArch の設定で選んだフォルダーを探します。
+Saves inside the folder go with it.	フォルダー内のセーブも一緒に削除されます。
+Scraper	スクレイパー
+Scraping game media	ゲームの画像を取得中
+ScreenScraper account	ScreenScraper アカウント
+ScreenScraper is off in this build: the other sources still work.	このビルドでは ScreenScraper はオフです：ほかの取得元は使えます。
+ScreenScraper password	ScreenScraper のパスワード
+ScreenScraper user	ScreenScraper のユーザー名
+ScreenScraper: %s	ScreenScraper：%s
+SD card (%s)	SD カード (%s)
+Security patch	セキュリティパッチ
+Select a permission to open Android's settings.	権限を選ぶと Android の設定が開きます。
+Shared storage	共有ストレージ
+Silent while the media volume is 0	メディアの音量が 0 の間は無音です
+Social	ソーシャル
+Source %d	取得元 %d
+Sources, in order	取得元（使う順）
+Start scraping	画像の取得を開始
+Start X7 Game	X7 Game を開始
+Starting...	開始しています...
+Still no games on the storage	ストレージにはまだゲームがありません
+Stopped, as the pictures can't be saved: %s	画像を保存できないため停止しました：%s
+Stopping...	停止しています...
+Storage access	ストレージへのアクセス
+Storage free	ストレージ 空き
+Storage total	ストレージ 合計
+Storage used	ストレージ 使用
+Swap A and B	A と B を入れ替える
+System app	システムアプリ
+The app did not start	アプリが起動しませんでした
+The app is not installed	アプリがインストールされていません
+The emulator did not start. Open it once from its icon, then try again.	エミュレーターが起動しませんでした。アイコンから一度開いてから、もう一度お試しください。
+The folder "%s" and everything in it are removed from the storage.	フォルダー「%s」とその中身すべてがストレージから削除されます。
+The game file and its picture are removed from the storage.	ゲームファイルとその画像がストレージから削除されます。
+The rest of the storage	ストレージの残り
+The storage could not be read.	ストレージを読み取れませんでした。
+The storage is almost full: games may not save.	ストレージがほぼ満杯です：ゲームが保存できない可能性があります。
+The storage is read-only: games will not save.	ストレージが読み取り専用です：ゲームは保存されません。
+the user name or the password is wrong	ユーザー名またはパスワードが違います
+This game cannot be deleted here. Delete it in the File Manager.	このゲームはここでは削除できません。ファイルマネージャーで削除してください。
+This game is no longer on the storage	このゲームはストレージにありません
+This list covers RetroArch. Other emulators keep their own BIOS files.	このリストは RetroArch 用です。ほかのエミュレーターの BIOS ファイルは別にあります。
+This puts these back to what they were when X7 Game was installed:	次を X7 Game をインストールした時の状態に戻します：
+To find the games on the storage	ストレージのゲームを見つけるため
+today's quota is used up	今日の上限に達しました
+Turns the screen off	画面をオフにします
+Type the password	パスワードを入力
+Type the user name	ユーザー名を入力
+Unknown emulator	不明なエミュレーター
+Use X7 Game as the home screen	X7 Game をホーム画面として使う
+User	ユーザー
+What X7 Game needs from Android	X7 Game が必要とする Android の権限
+Where the roms folder is read from	roms フォルダーを読み込む場所
+Wi-Fi, Bluetooth, apps and the rest	Wi-Fi、Bluetooth、アプリなど
+X7 Game is the home screen	X7 Game がホーム画面です
+X7 Game setup	X7 Game の準備
+X7 Game's own files: the settings, logs and caches in X7Game/system, and the space the storage's file system keeps for itself. To free space here, use Clear the cache in the Storage page's options (X).	X7 Game 自身のファイル：X7Game/system にある設定、ログ、キャッシュ、およびストレージのファイルシステムが自身のために確保している領域です。ここで空き容量を増やすには、ストレージページのオプション（X）の「キャッシュを消去」を使ってください。
+your games' storage	ゲームの保存場所

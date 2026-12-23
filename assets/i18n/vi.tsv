@@ -907,3 +907,165 @@ Ask	Hỏi
 When connected to a computer	Khi kết nối với máy tính
 Connect the USB cable to a computer.	Kết nối cáp USB với máy tính.
 X7DATA will appear there as a USB drive.	X7DATA sẽ xuất hiện ở đó dưới dạng ổ USB.
+# X7 Android: its own texts
+"%s": the game file and its picture are removed from the storage. Its saves and save states stay, and so do child mode's.	"%s": tệp trò chơi và ảnh của trò chơi sẽ bị xóa khỏi bộ nhớ. Các bản lưu và trạng thái lưu vẫn giữ nguyên, kể cả của chế độ trẻ em.
+"%s": the game file, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.	"%s": tệp trò chơi, ảnh và %d tệp lưu hoặc trạng thái lưu (%s) sẽ bị xóa khỏi bộ nhớ. Bản lưu chế độ trẻ em vẫn giữ nguyên. Không thể hoàn tác.
+"%s": the game's folder with all its discs, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.	"%s": thư mục trò chơi cùng tất cả đĩa, ảnh và %d tệp lưu hoặc trạng thái lưu (%s) sẽ bị xóa khỏi bộ nhớ. Bản lưu chế độ trẻ em vẫn giữ nguyên. Không thể hoàn tác.
+"%s": the game's folder, with all its discs and files, and its picture are removed from the storage. Its saves and save states stay, and so do child mode's.	"%s": thư mục trò chơi cùng tất cả đĩa, tệp và ảnh sẽ bị xóa khỏi bộ nhớ. Các bản lưu và trạng thái lưu vẫn giữ nguyên, kể cả của chế độ trẻ em.
+%d apps	%d ứng dụng
+%d chosen	Đã chọn %d
+%d cores	%d lõi
+%d found, %d missing, %d skipped	Tìm thấy %d, thiếu %d, bỏ qua %d
+%d Hz	%d Hz
+%d of the games can get a better picture later: run it again	%d trò chơi có thể có ảnh đẹp hơn sau này: hãy chạy lại
+%s is not installed	Chưa cài đặt %s
+%s wants full control of this handheld.	%s muốn toàn quyền điều khiển thiết bị này.
+%s · %d%% of the storage	%s · %d%% bộ nhớ
+15 s	15 giây
+A game is already running	Một trò chơi đang chạy
+Accessibility	Hỗ trợ tiếp cận
+All	Tất cả
+All files access	Quyền truy cập vào tất cả các tệp
+Allow the permissions X7 Game needs. Select one to open Android's settings.	Hãy cấp các quyền cần thiết. Chọn một quyền để mở cài đặt Android.
+Allow the required permissions first	Trước tiên hãy cấp các quyền bắt buộc
+Android %s (API %d)	Android %s (API %d)
+Android app	Ứng dụng Android
+Android does not let this folder be changed, copied or measured.	Android không cho phép thay đổi, sao chép hay đo kích thước thư mục này.
+Android settings	Cài đặt Android
+Android version	Phiên bản Android
+Android's developer options	Tùy chọn nhà phát triển của Android
+API level %d	Cấp độ API %d
+Audio	Âm thanh
+Automatic	Tự động
+BIOS files are the start-up programs of the consoles themselves. Some emulators need them to run games of those systems, so removing them can stop those games from starting. They are in the bios folder.	Tệp BIOS là chương trình khởi động của chính máy chơi game. Một số trình giả lập cần chúng để chạy trò chơi của các hệ máy đó, nên xóa chúng có thể khiến các trò chơi đó không khởi động được. Chúng nằm trong thư mục bios.
+Built in: to see the emulators and apps installed	Có sẵn: để xem các trình giả lập và ứng dụng đã cài đặt
+Change in Android's settings	Thay đổi trong cài đặt Android
+Changed during the move: it stays where it is	Đã thay đổi trong khi di chuyển: giữ nguyên tại chỗ
+Checking the storage...	Đang kiểm tra bộ nhớ...
+Checking the storage... %d%%	Đang kiểm tra bộ nhớ... %d%%
+Child mode hides it. Nothing is deleted from the storage.	Chế độ trẻ em sẽ ẩn mục này. Không có gì bị xóa khỏi bộ nhớ.
+Child mode is turned off too, and X7 Game no longer locks at start-up.	Chế độ trẻ em cũng được tắt, và X7 Game sẽ không còn khóa khi khởi động.
+Chipset	Chipset
+Choose the systems first	Trước tiên hãy chọn hệ máy
+Clear X7 Game's storage in Android's settings (Apps > X7 Game) to remove them.	Để xóa chúng, hãy xóa bộ nhớ của X7 Game trong cài đặt Android (Ứng dụng > X7 Game).
+Collecting games...	Đang thu thập trò chơi...
+Copy each game into the folder for its system on the storage.	Chép từng trò chơi vào thư mục của hệ máy tương ứng trong bộ nhớ.
+Copy these files into %s on the storage:	Chép các tệp này vào %s trong bộ nhớ:
+Could not open Android's settings	Không thể mở cài đặt Android
+Could not save the name: the storage refused the write.	Không thể lưu tên: bộ nhớ từ chối ghi.
+Could not start	Không thể bắt đầu
+Could not start the app	Không thể khởi động ứng dụng
+Details in Android's settings	Chi tiết trong cài đặt Android
+Downloading %s index...	Đang tải danh sách %s...
+Emulators	Trình giả lập
+Every file in saves-child goes: %d file, %s (child mode's saves, save states and screenshots). The folder stays; the folders in it go once empty. Saves made outside child mode stay. This cannot be undone.	Mọi tệp trong saves-child sẽ bị xóa: %d tệp, %s (bản lưu, trạng thái lưu và ảnh chụp màn hình của chế độ trẻ em). Thư mục vẫn giữ nguyên; các thư mục con sẽ bị xóa khi trống. Bản lưu ngoài chế độ trẻ em vẫn giữ nguyên. Không thể hoàn tác.
+For a controller labelled the other way	Cho tay cầm có nhãn nút ngược lại
+Found	Đã tìm thấy
+Full control of the handheld	Toàn quyền điều khiển thiết bị
+Game pictures and box art	Ảnh trò chơi và ảnh bìa
+Games storage	Nơi lưu trò chơi
+Hold the Home button	Giữ nút Màn hình chính
+Home screen	Màn hình chính
+Images	Hình ảnh
+Installed apps	Ứng dụng đã cài đặt
+Internal storage	Bộ nhớ trong
+it does not accept this build's key	nguồn này không chấp nhận khóa của bản dựng này
+it does not accept this version	nguồn này không chấp nhận phiên bản này
+it is closed at the moment	hiện đang đóng cửa
+Keep the pictures games already have	Giữ ảnh mà trò chơi đã có
+Last run	Lần chạy gần nhất
+LaunchBox: its list needs %d MB of free storage	LaunchBox: danh sách cần %d MB bộ nhớ trống
+Manufacturer	Nhà sản xuất
+Maps	Bản đồ
+Material You	Material You
+Media volume	Âm lượng nội dung nghe nhìn
+Missing pictures only	Chỉ ảnh còn thiếu
+Modify system settings	Sửa đổi cài đặt hệ thống
+News	Tin tức
+No answer from %s	%s không phản hồi
+No books on the storage	Không có sách trong bộ nhớ
+No button pressed: the screen turns off soon.	Không có nút nào được nhấn: màn hình sắp tắt.
+No child mode saves on the storage	Không có bản lưu chế độ trẻ em trong bộ nhớ
+No games on the storage	Không có trò chơi trong bộ nhớ
+No music on the storage	Không có nhạc trong bộ nhớ
+No other files on the storage	Không có tệp khác trong bộ nhớ
+No permissions requested	Không yêu cầu quyền nào
+No photos or screenshots on the storage	Không có ảnh hoặc ảnh chụp màn hình trong bộ nhớ
+No roms folder on this storage. Choose Settings > System > Games storage.	Không có thư mục roms trong bộ nhớ này. Chọn Cài đặt > Hệ thống > Nơi lưu trò chơi.
+No saved positions yet.	Chưa có vị trí đã lưu.
+No saves on the storage	Không có bản lưu trong bộ nhớ
+No videos on the storage	Không có video trong bộ nhớ
+Not a port for Android	Không phải bản chuyển cho Android
+Not allowed	Không được phép
+Not on the storage	Không có trong bộ nhớ
+Not supported on this device	Không được hỗ trợ trên thiết bị này
+Nothing to scrape	Không có gì để quét
+Only for some games	Chỉ cho một số trò chơi
+only its members can use it at the moment	hiện chỉ thành viên mới dùng được
+Optional: brightness and screen timeout in Display	Tùy chọn: độ sáng và thời gian tắt màn hình trong Màn hình
+Optional: more pictures a day	Tùy chọn: nhiều ảnh hơn mỗi ngày
+Optional: open X7 Game with the home button	Tùy chọn: mở X7 Game bằng nút Màn hình chính
+Password	Mật khẩu
+POWER turns the screen off; hold POWER for Android's power menu	Nhấn POWER để tắt màn hình; giữ POWER để mở menu nguồn của Android
+Productivity	Năng suất
+Refresh rate	Tần số quét
+Required: games, artwork and saves on the storage	Bắt buộc: trò chơi, ảnh và bản lưu trong bộ nhớ
+RetroArch can download this file	RetroArch có thể tải tệp này xuống
+RetroArch looks in RetroArch/system on the internal storage, or in the folder chosen in its own settings.	RetroArch tìm trong RetroArch/system ở bộ nhớ trong, hoặc trong thư mục đã chọn ở cài đặt của nó.
+Saves inside the folder go with it.	Các bản lưu trong thư mục cũng bị xóa theo.
+Scraper	Trình quét
+Scraping game media	Đang quét ảnh trò chơi
+ScreenScraper account	Tài khoản ScreenScraper
+ScreenScraper is off in this build: the other sources still work.	ScreenScraper bị tắt trong bản dựng này: các nguồn khác vẫn hoạt động.
+ScreenScraper password	Mật khẩu ScreenScraper
+ScreenScraper user	Tên người dùng ScreenScraper
+ScreenScraper: %s	ScreenScraper: %s
+SD card (%s)	Thẻ SD (%s)
+Security patch	Bản vá bảo mật
+Select a permission to open Android's settings.	Chọn một quyền để mở cài đặt Android.
+Shared storage	Bộ nhớ dùng chung
+Silent while the media volume is 0	Im lặng khi âm lượng nội dung nghe nhìn bằng 0
+Social	Mạng xã hội
+Source %d	Nguồn %d
+Sources, in order	Các nguồn, theo thứ tự
+Start scraping	Bắt đầu quét
+Start X7 Game	Khởi động X7 Game
+Starting...	Đang bắt đầu...
+Still no games on the storage	Vẫn không có trò chơi trong bộ nhớ
+Stopped, as the pictures can't be saved: %s	Đã dừng vì không thể lưu ảnh: %s
+Stopping...	Đang dừng...
+Storage access	Quyền truy cập bộ nhớ
+Storage free	Bộ nhớ còn trống
+Storage total	Tổng dung lượng bộ nhớ
+Storage used	Bộ nhớ đã dùng
+Swap A and B	Đổi chỗ A và B
+System app	Ứng dụng hệ thống
+The app did not start	Ứng dụng đã không khởi động
+The app is not installed	Ứng dụng chưa được cài đặt
+The emulator did not start. Open it once from its icon, then try again.	Trình giả lập đã không khởi động. Hãy mở nó một lần từ biểu tượng, rồi thử lại.
+The folder "%s" and everything in it are removed from the storage.	Thư mục "%s" và mọi thứ bên trong sẽ bị xóa khỏi bộ nhớ.
+The game file and its picture are removed from the storage.	Tệp trò chơi và ảnh của trò chơi sẽ bị xóa khỏi bộ nhớ.
+The rest of the storage	Phần còn lại của bộ nhớ
+The storage could not be read.	Không thể đọc bộ nhớ.
+The storage is almost full: games may not save.	Bộ nhớ gần đầy: trò chơi có thể không lưu được.
+The storage is read-only: games will not save.	Bộ nhớ ở chế độ chỉ đọc: trò chơi sẽ không lưu được.
+the user name or the password is wrong	sai tên người dùng hoặc mật khẩu
+This game cannot be deleted here. Delete it in the File Manager.	Không thể xóa trò chơi này ở đây. Hãy xóa trong Quản lý tệp.
+This game is no longer on the storage	Trò chơi này không còn trong bộ nhớ nữa
+This list covers RetroArch. Other emulators keep their own BIOS files.	Danh sách này dành cho RetroArch. Các trình giả lập khác có tệp BIOS riêng.
+This puts these back to what they were when X7 Game was installed:	Thao tác này sẽ đưa các mục sau về như lúc mới cài đặt X7 Game:
+To find the games on the storage	Để tìm trò chơi trong bộ nhớ
+today's quota is used up	đã dùng hết hạn mức hôm nay
+Turns the screen off	Tắt màn hình
+Type the password	Nhập mật khẩu
+Type the user name	Nhập tên người dùng
+Unknown emulator	Trình giả lập không xác định
+Use X7 Game as the home screen	Dùng X7 Game làm màn hình chính
+User	Người dùng
+What X7 Game needs from Android	Những gì X7 Game cần từ Android
+Where the roms folder is read from	Nơi đọc thư mục roms
+Wi-Fi, Bluetooth, apps and the rest	Wi-Fi, Bluetooth, ứng dụng và các mục khác
+X7 Game is the home screen	X7 Game là màn hình chính
+X7 Game setup	Thiết lập X7 Game
+X7 Game's own files: the settings, logs and caches in X7Game/system, and the space the storage's file system keeps for itself. To free space here, use Clear the cache in the Storage page's options (X).	Các tệp riêng của X7 Game: cài đặt, nhật ký và bộ nhớ đệm trong X7Game/system, cùng dung lượng mà hệ thống tệp của bộ nhớ giữ lại cho chính nó. Để giải phóng dung lượng ở đây, dùng Xóa bộ nhớ đệm trong tùy chọn (X) của trang Bộ nhớ.
+your games' storage	nơi lưu trò chơi

@@ -5,6 +5,7 @@
 # key	one | other
 %d Games	1 Game | %d Games
 %d games	1 game | %d games
+%d apps	1 app | %d apps
 You are now %d steps away from being a developer	You are now 1 step away from being a developer | You are now %d steps away from being a developer
 %d files	1 file | %d files
 %d saves	1 save | %d saves
@@ -24,5 +25,8 @@ PIN, %d digits	PIN, 1 digit | PIN, %d digits
 %d days ago	1 day ago | %d days ago
 %d minutes ago	1 minute ago | %d minutes ago
 %d hours ago	1 hour ago | %d hours ago
+Every file in saves-child goes: %d file, %s (child mode's saves, save states and screenshots). The folder stays; the folders in it go once empty. Saves made outside child mode stay. This cannot be undone.	Every file in saves-child goes: %d file, %s (child mode's saves, save states and screenshots). The folder stays; the folders in it go once empty. Saves made outside child mode stay. This cannot be undone. | Every file in saves-child goes: %d files, %s (child mode's saves, save states and screenshots). The folder stays; the folders in it go once empty. Saves made outside child mode stay. This cannot be undone.
+"%s": the game's folder with all its discs, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.	"%s": the game's folder with all its discs, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone. | "%s": the game's folder with all its discs, its picture and %d save files or save states (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.
+"%s": the game file, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.	"%s": the game file, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone. | "%s": the game file, its picture and %d save files or save states (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.
 Getting the game ready. Its first start takes about %d seconds.	Getting the game ready. Its first start takes about 1 second. | Getting the game ready. Its first start takes about %d seconds.
 Okay • %d optional BIOS missing	Okay • 1 optional BIOS missing | Okay • %d optional BIOS missing

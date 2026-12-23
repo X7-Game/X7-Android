@@ -907,3 +907,165 @@ Ask	Tanya
 When connected to a computer	Saat terhubung ke komputer
 Connect the USB cable to a computer.	Sambungkan kabel USB ke komputer.
 X7DATA will appear there as a USB drive.	X7DATA akan muncul di sana sebagai drive USB.
+# X7 Android: its own texts
+"%s": the game file and its picture are removed from the storage. Its saves and save states stay, and so do child mode's.	"%s": file game dan gambarnya dihapus dari penyimpanan. Save dan save state tetap ada, begitu juga mode anak.
+"%s": the game file, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.	"%s": file game, gambarnya, dan %d file save atau save state (%s) dihapus dari penyimpanan. Save mode anak tetap ada. Tindakan ini tidak bisa dibatalkan.
+"%s": the game's folder with all its discs, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.	"%s": folder game dengan semua disc-nya, gambarnya, dan %d file save atau save state (%s) dihapus dari penyimpanan. Save mode anak tetap ada. Tindakan ini tidak bisa dibatalkan.
+"%s": the game's folder, with all its discs and files, and its picture are removed from the storage. Its saves and save states stay, and so do child mode's.	"%s": folder game dengan semua disc dan file di dalamnya, beserta gambarnya, dihapus dari penyimpanan. Save dan save state tetap ada, begitu juga mode anak.
+%d apps	%d aplikasi
+%d chosen	%d dipilih
+%d cores	%d core
+%d found, %d missing, %d skipped	%d ditemukan, %d tidak ada, %d dilewati
+%d Hz	%d Hz
+%d of the games can get a better picture later: run it again	%d game mungkin bisa mendapat gambar yang lebih baik nanti: jalankan lagi
+%s is not installed	%s tidak terpasang
+%s wants full control of this handheld.	%s ingin kontrol penuh atas perangkat ini.
+%s · %d%% of the storage	%s · %d%% dari penyimpanan
+15 s	15 detik
+A game is already running	Sebuah game sudah berjalan
+Accessibility	Aksesibilitas
+All	Semua
+All files access	Akses semua file
+Allow the permissions X7 Game needs. Select one to open Android's settings.	Berikan izin yang diperlukan. Pilih satu untuk membuka setelan Android.
+Allow the required permissions first	Berikan dulu izin yang wajib
+Android %s (API %d)	Android %s (API %d)
+Android app	Aplikasi Android
+Android does not let this folder be changed, copied or measured.	Android tidak mengizinkan folder ini diubah, disalin, atau diukur.
+Android settings	Setelan Android
+Android version	Versi Android
+Android's developer options	Opsi pengembang Android
+API level %d	Level API %d
+Audio	Audio
+Automatic	Otomatis
+BIOS files are the start-up programs of the consoles themselves. Some emulators need them to run games of those systems, so removing them can stop those games from starting. They are in the bios folder.	File BIOS adalah program awal konsol itu sendiri. Beberapa emulator memerlukannya untuk menjalankan game sistem tersebut, jadi menghapusnya bisa membuat game itu tidak bisa dimulai. Filenya ada di folder bios.
+Built in: to see the emulators and apps installed	Bawaan: untuk melihat emulator dan aplikasi yang terpasang
+Change in Android's settings	Ubah di setelan Android
+Changed during the move: it stays where it is	Berubah saat dipindahkan: tetap di tempatnya
+Checking the storage...	Memeriksa penyimpanan...
+Checking the storage... %d%%	Memeriksa penyimpanan... %d%%
+Child mode hides it. Nothing is deleted from the storage.	Mode anak menyembunyikannya. Tidak ada yang dihapus dari penyimpanan.
+Child mode is turned off too, and X7 Game no longer locks at start-up.	Mode anak juga dimatikan, dan X7 Game tidak terkunci lagi saat dibuka.
+Chipset	Chipset
+Choose the systems first	Pilih sistemnya dulu
+Clear X7 Game's storage in Android's settings (Apps > X7 Game) to remove them.	Untuk menghapusnya, hapus penyimpanan X7 Game di setelan Android (Aplikasi > X7 Game).
+Collecting games...	Mengumpulkan game...
+Copy each game into the folder for its system on the storage.	Salin tiap game ke folder sistemnya di penyimpanan.
+Copy these files into %s on the storage:	Salin file berikut ke %s di penyimpanan:
+Could not open Android's settings	Setelan Android tidak bisa dibuka
+Could not save the name: the storage refused the write.	Nama tidak bisa disimpan: penyimpanan menolak penulisan.
+Could not start	Tidak bisa dimulai
+Could not start the app	Aplikasi tidak bisa dijalankan
+Details in Android's settings	Detail di setelan Android
+Downloading %s index...	Mengunduh daftar %s...
+Emulators	Emulator
+Every file in saves-child goes: %d file, %s (child mode's saves, save states and screenshots). The folder stays; the folders in it go once empty. Saves made outside child mode stay. This cannot be undone.	Semua file di saves-child dihapus: %d file, %s (save, save state, dan tangkapan layar mode anak). Foldernya tetap ada; folder di dalamnya dihapus setelah kosong. Save di luar mode anak tetap ada. Tindakan ini tidak bisa dibatalkan.
+For a controller labelled the other way	Untuk pengontrol dengan label tombol terbalik
+Found	Ditemukan
+Full control of the handheld	Kontrol penuh atas perangkat
+Game pictures and box art	Gambar game dan sampul
+Games storage	Penyimpanan game
+Hold the Home button	Tahan tombol Layar utama
+Home screen	Layar utama
+Images	Gambar
+Installed apps	Aplikasi terpasang
+Internal storage	Penyimpanan internal
+it does not accept this build's key	kunci build ini tidak diterima
+it does not accept this version	versi ini tidak diterima
+it is closed at the moment	saat ini sedang tutup
+Keep the pictures games already have	Pertahankan gambar yang sudah dimiliki game
+Last run	Terakhir dijalankan
+LaunchBox: its list needs %d MB of free storage	LaunchBox: daftarnya memerlukan %d MB penyimpanan bebas
+Manufacturer	Produsen
+Maps	Peta
+Material You	Material You
+Media volume	Volume media
+Missing pictures only	Hanya gambar yang belum ada
+Modify system settings	Ubah setelan sistem
+News	Berita
+No answer from %s	Tidak ada jawaban dari %s
+No books on the storage	Tidak ada buku di penyimpanan
+No button pressed: the screen turns off soon.	Tidak ada tombol yang ditekan: layar segera mati.
+No child mode saves on the storage	Tidak ada save mode anak di penyimpanan
+No games on the storage	Tidak ada game di penyimpanan
+No music on the storage	Tidak ada musik di penyimpanan
+No other files on the storage	Tidak ada file lain di penyimpanan
+No permissions requested	Tidak ada izin yang diminta
+No photos or screenshots on the storage	Tidak ada foto atau tangkapan layar di penyimpanan
+No roms folder on this storage. Choose Settings > System > Games storage.	Tidak ada folder roms di penyimpanan ini. Pilih Setelan > Sistem > Penyimpanan game.
+No saved positions yet.	Belum ada posisi tersimpan.
+No saves on the storage	Tidak ada save di penyimpanan
+No videos on the storage	Tidak ada video di penyimpanan
+Not a port for Android	Bukan port untuk Android
+Not allowed	Tidak diizinkan
+Not on the storage	Tidak ada di penyimpanan
+Not supported on this device	Tidak didukung di perangkat ini
+Nothing to scrape	Tidak ada yang perlu dicari
+Only for some games	Hanya untuk beberapa game
+only its members can use it at the moment	saat ini hanya bisa dipakai anggotanya
+Optional: brightness and screen timeout in Display	Opsional: kecerahan dan waktu tunggu layar di Layar
+Optional: more pictures a day	Opsional: lebih banyak gambar per hari
+Optional: open X7 Game with the home button	Opsional: buka X7 Game dengan tombol Layar utama
+Password	Sandi
+POWER turns the screen off; hold POWER for Android's power menu	POWER mematikan layar; tahan POWER untuk menu daya Android
+Productivity	Produktivitas
+Refresh rate	Kecepatan refresh
+Required: games, artwork and saves on the storage	Wajib: game, gambar, dan save di penyimpanan
+RetroArch can download this file	RetroArch bisa mengunduh file ini
+RetroArch looks in RetroArch/system on the internal storage, or in the folder chosen in its own settings.	RetroArch mencari di RetroArch/system di penyimpanan internal, atau di folder yang dipilih di setelannya sendiri.
+Saves inside the folder go with it.	Save di dalam folder ikut dihapus.
+Scraper	Scraper
+Scraping game media	Mengambil gambar game
+ScreenScraper account	Akun ScreenScraper
+ScreenScraper is off in this build: the other sources still work.	ScreenScraper nonaktif di build ini: sumber lain tetap berfungsi.
+ScreenScraper password	Sandi ScreenScraper
+ScreenScraper user	Pengguna ScreenScraper
+ScreenScraper: %s	ScreenScraper: %s
+SD card (%s)	Kartu SD (%s)
+Security patch	Patch keamanan
+Select a permission to open Android's settings.	Pilih izin untuk membuka setelan Android.
+Shared storage	Dipakai bersama
+Silent while the media volume is 0	Senyap selama volume media 0
+Social	Sosial
+Source %d	Sumber %d
+Sources, in order	Sumber, sesuai urutan
+Start scraping	Jalankan scraper
+Start X7 Game	Mulai X7 Game
+Starting...	Memulai...
+Still no games on the storage	Masih belum ada game di penyimpanan
+Stopped, as the pictures can't be saved: %s	Dihentikan karena gambar tidak bisa disimpan: %s
+Stopping...	Menghentikan...
+Storage access	Akses penyimpanan
+Storage free	Penyimpanan bebas
+Storage total	Penyimpanan total
+Storage used	Penyimpanan terpakai
+Swap A and B	Tukar A dan B
+System app	Aplikasi sistem
+The app did not start	Aplikasi tidak mulai berjalan
+The app is not installed	Aplikasi tidak terpasang
+The emulator did not start. Open it once from its icon, then try again.	Emulator tidak mulai berjalan. Buka sekali dari ikonnya, lalu coba lagi.
+The folder "%s" and everything in it are removed from the storage.	Folder "%s" dan isinya dihapus dari penyimpanan.
+The game file and its picture are removed from the storage.	File game dan gambarnya dihapus dari penyimpanan.
+The rest of the storage	Sisa penyimpanan
+The storage could not be read.	Penyimpanan tidak bisa dibaca.
+The storage is almost full: games may not save.	Penyimpanan hampir penuh: game mungkin tidak bisa menyimpan.
+The storage is read-only: games will not save.	Penyimpanan hanya-baca: game tidak akan bisa menyimpan.
+the user name or the password is wrong	nama pengguna atau sandi salah
+This game cannot be deleted here. Delete it in the File Manager.	Game ini tidak bisa dihapus di sini. Hapus lewat Pengelola file.
+This game is no longer on the storage	Game ini sudah tidak ada di penyimpanan
+This list covers RetroArch. Other emulators keep their own BIOS files.	Daftar ini untuk RetroArch. Emulator lain punya file BIOS sendiri.
+This puts these back to what they were when X7 Game was installed:	Ini mengembalikan semuanya ke kondisi saat X7 Game dipasang:
+To find the games on the storage	Untuk menemukan game di penyimpanan
+today's quota is used up	kuota hari ini sudah habis
+Turns the screen off	Mematikan layar
+Type the password	Ketik sandi
+Type the user name	Ketik nama pengguna
+Unknown emulator	Emulator tidak dikenal
+Use X7 Game as the home screen	Gunakan X7 Game sebagai layar utama
+User	Pengguna
+What X7 Game needs from Android	Yang diperlukan X7 Game dari Android
+Where the roms folder is read from	Tempat folder roms dibaca
+Wi-Fi, Bluetooth, apps and the rest	Wi-Fi, Bluetooth, aplikasi, dan lainnya
+X7 Game is the home screen	X7 Game adalah layar utama
+X7 Game setup	Penyiapan X7 Game
+X7 Game's own files: the settings, logs and caches in X7Game/system, and the space the storage's file system keeps for itself. To free space here, use Clear the cache in the Storage page's options (X).	File milik X7 Game: setelan, log, dan cache di X7Game/system, serta ruang yang disimpan sistem file penyimpanan untuk dirinya sendiri. Untuk membebaskan ruang di sini, pakai Bersihkan cache di opsi halaman Penyimpanan (X).
+your games' storage	penyimpanan Anda

@@ -907,3 +907,165 @@ Ask	Preguntar
 When connected to a computer	Al conectar a un ordenador
 Connect the USB cable to a computer.	Conecta el cable USB a un ordenador.
 X7DATA will appear there as a USB drive.	X7DATA aparecerá allí como una unidad USB.
+# X7 Android: its own texts
+"%s": the game file and its picture are removed from the storage. Its saves and save states stay, and so do child mode's.	"%s": el archivo del juego y su imagen se eliminan del almacenamiento. Las partidas y los estados guardados se quedan, también los del modo infantil.
+"%s": the game file, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.	"%s": el archivo del juego, su imagen y %d partida o estado guardado (%s) se eliminan del almacenamiento. Las partidas del modo infantil se quedan. No se puede deshacer. | "%s": el archivo del juego, su imagen y %d partidas y estados guardados (%s) se eliminan del almacenamiento. Las partidas del modo infantil se quedan. No se puede deshacer.
+"%s": the game's folder with all its discs, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.	"%s": la carpeta del juego con todos sus discos, su imagen y %d partida o estado guardado (%s) se eliminan del almacenamiento. Las partidas del modo infantil se quedan. No se puede deshacer. | "%s": la carpeta del juego con todos sus discos, su imagen y %d partidas y estados guardados (%s) se eliminan del almacenamiento. Las partidas del modo infantil se quedan. No se puede deshacer.
+"%s": the game's folder, with all its discs and files, and its picture are removed from the storage. Its saves and save states stay, and so do child mode's.	"%s": la carpeta del juego, con todos sus discos y archivos, y su imagen se eliminan del almacenamiento. Las partidas y los estados guardados se quedan, también los del modo infantil.
+%d apps	1 aplicación | %d aplicaciones
+%d chosen	Elegidos: %d
+%d cores	%d núcleos
+%d found, %d missing, %d skipped	Encontrados: %d, faltan: %d, omitidos: %d
+%d Hz	%d Hz
+%d of the games can get a better picture later: run it again	%d de los juegos pueden tener una imagen mejor más tarde: inicia el scraper de nuevo
+%s is not installed	%s no está instalado
+%s wants full control of this handheld.	%s quiere el control total de este dispositivo.
+%s · %d%% of the storage	%s · %d %% del almacenamiento
+15 s	15 s
+A game is already running	Ya hay un juego en ejecución
+Accessibility	Accesibilidad
+All	Todas
+All files access	Acceso a todos los archivos
+Allow the permissions X7 Game needs. Select one to open Android's settings.	Concede los permisos necesarios. Selecciona uno para abrir los ajustes de Android.
+Allow the required permissions first	Concede primero los permisos necesarios
+Android %s (API %d)	Android %s (API %d)
+Android app	App de Android
+Android does not let this folder be changed, copied or measured.	Android no permite cambiar, copiar ni medir esta carpeta.
+Android settings	Ajustes de Android
+Android version	Versión de Android
+Android's developer options	Opciones de desarrollador de Android
+API level %d	Nivel de API %d
+Audio	Audio
+Automatic	Automático
+BIOS files are the start-up programs of the consoles themselves. Some emulators need them to run games of those systems, so removing them can stop those games from starting. They are in the bios folder.	Los archivos BIOS son los programas de arranque de las propias consolas. Algunos emuladores los necesitan para ejecutar los juegos de esos sistemas, así que quitarlos puede impedir que esos juegos arranquen. Están en la carpeta bios.
+Built in: to see the emulators and apps installed	Integrado: para ver los emuladores y las aplicaciones instaladas
+Change in Android's settings	Cambiar en los ajustes de Android
+Changed during the move: it stays where it is	Cambió mientras se movía: se queda donde está
+Checking the storage...	Revisando el almacenamiento...
+Checking the storage... %d%%	Revisando el almacenamiento... %d %%
+Child mode hides it. Nothing is deleted from the storage.	El modo infantil lo oculta. No se borra nada del almacenamiento.
+Child mode is turned off too, and X7 Game no longer locks at start-up.	El modo infantil también se desactiva y X7 Game deja de bloquearse al iniciar.
+Chipset	Chipset
+Choose the systems first	Elige primero los sistemas
+Clear X7 Game's storage in Android's settings (Apps > X7 Game) to remove them.	Para quitarlos, borra el almacenamiento de X7 Game en los ajustes de Android (Aplicaciones > X7 Game).
+Collecting games...	Reuniendo los juegos...
+Copy each game into the folder for its system on the storage.	Copia cada juego en la carpeta de su sistema en el almacenamiento.
+Copy these files into %s on the storage:	Copia estos archivos en %s del almacenamiento:
+Could not open Android's settings	No se pudieron abrir los ajustes de Android
+Could not save the name: the storage refused the write.	No se pudo guardar el nombre: el almacenamiento rechazó la escritura.
+Could not start	No se pudo iniciar
+Could not start the app	No se pudo iniciar la aplicación
+Details in Android's settings	Detalles en los ajustes de Android
+Downloading %s index...	Descargando el índice de %s...
+Emulators	Emuladores
+Every file in saves-child goes: %d file, %s (child mode's saves, save states and screenshots). The folder stays; the folders in it go once empty. Saves made outside child mode stay. This cannot be undone.	Se elimina todo lo que hay en saves-child: %d archivo, %s (partidas, estados guardados y capturas del modo infantil). La carpeta se conserva; las carpetas que contiene se eliminan cuando quedan vacías. Las partidas fuera del modo infantil se conservan. No se puede deshacer. | Se elimina todo lo que hay en saves-child: %d archivos, %s (partidas, estados guardados y capturas del modo infantil). La carpeta se conserva; las carpetas que contiene se eliminan cuando quedan vacías. Las partidas fuera del modo infantil se conservan. No se puede deshacer.
+For a controller labelled the other way	Para un mando con los botones al revés
+Found	Encontrados
+Full control of the handheld	Control total del dispositivo
+Game pictures and box art	Imágenes y carátulas de los juegos
+Games storage	Almacenamiento de juegos
+Hold the Home button	Mantén pulsado el botón de inicio
+Home screen	Pantalla de inicio
+Images	Imágenes
+Installed apps	Aplicaciones instaladas
+Internal storage	Almacenamiento interno
+it does not accept this build's key	no acepta la clave de esta compilación
+it does not accept this version	no acepta esta versión
+it is closed at the moment	está cerrado por ahora
+Keep the pictures games already have	Conservar las imágenes que ya tienen los juegos
+Last run	Última ejecución
+LaunchBox: its list needs %d MB of free storage	LaunchBox: su lista necesita %d MB de espacio libre
+Manufacturer	Fabricante
+Maps	Mapas
+Material You	Material You
+Media volume	Volumen multimedia
+Missing pictures only	Solo las imágenes que faltan
+Modify system settings	Modificar los ajustes del sistema
+News	Noticias
+No answer from %s	Sin respuesta de %s
+No books on the storage	No hay libros en el almacenamiento
+No button pressed: the screen turns off soon.	No se ha pulsado ningún botón: la pantalla se apagará pronto.
+No child mode saves on the storage	No hay partidas del modo infantil en el almacenamiento
+No games on the storage	No hay juegos en el almacenamiento
+No music on the storage	No hay música en el almacenamiento
+No other files on the storage	No hay otros archivos en el almacenamiento
+No permissions requested	No se han solicitado permisos
+No photos or screenshots on the storage	No hay fotos ni capturas en el almacenamiento
+No roms folder on this storage. Choose Settings > System > Games storage.	No hay ninguna carpeta roms en este almacenamiento. Elige Ajustes > Sistema > Almacenamiento de juegos.
+No saved positions yet.	Aún no hay posiciones guardadas.
+No saves on the storage	No hay partidas en el almacenamiento
+No videos on the storage	No hay vídeos en el almacenamiento
+Not a port for Android	No es un port para Android
+Not allowed	No permitido
+Not on the storage	No está en el almacenamiento
+Not supported on this device	No compatible con este dispositivo
+Nothing to scrape	Nada que buscar
+Only for some games	Solo para algunos juegos
+only its members can use it at the moment	por ahora solo pueden usarlo sus miembros
+Optional: brightness and screen timeout in Display	Opcional: brillo y tiempo de apagado en Pantalla
+Optional: more pictures a day	Opcional: más imágenes al día
+Optional: open X7 Game with the home button	Opcional: abrir X7 Game con el botón de inicio
+Password	Contraseña
+POWER turns the screen off; hold POWER for Android's power menu	POWER apaga la pantalla; mantén POWER para el menú de apagado de Android
+Productivity	Productividad
+Refresh rate	Frecuencia de actualización
+Required: games, artwork and saves on the storage	Necesario: juegos, imágenes y partidas en el almacenamiento
+RetroArch can download this file	RetroArch puede descargar este archivo
+RetroArch looks in RetroArch/system on the internal storage, or in the folder chosen in its own settings.	RetroArch busca en RetroArch/system en el almacenamiento interno, o en la carpeta elegida en sus propios ajustes.
+Saves inside the folder go with it.	Las partidas guardadas dentro de la carpeta se eliminan con ella.
+Scraper	Scraper
+Scraping game media	Buscando imágenes de los juegos
+ScreenScraper account	Cuenta de ScreenScraper
+ScreenScraper is off in this build: the other sources still work.	ScreenScraper está desactivado en esta compilación: las demás fuentes funcionan.
+ScreenScraper password	Contraseña de ScreenScraper
+ScreenScraper user	Usuario de ScreenScraper
+ScreenScraper: %s	ScreenScraper: %s
+SD card (%s)	Tarjeta SD (%s)
+Security patch	Parche de seguridad
+Select a permission to open Android's settings.	Selecciona un permiso para abrir los ajustes de Android.
+Shared storage	Compartido
+Silent while the media volume is 0	En silencio mientras el volumen multimedia sea 0
+Social	Social
+Source %d	Fuente %d
+Sources, in order	Fuentes, en orden
+Start scraping	Iniciar el scraper
+Start X7 Game	Iniciar X7 Game
+Starting...	Iniciando...
+Still no games on the storage	Todavía no hay juegos en el almacenamiento
+Stopped, as the pictures can't be saved: %s	Detenido, porque no se pueden guardar las imágenes: %s
+Stopping...	Deteniendo...
+Storage access	Acceso al almacenamiento
+Storage free	Almacenamiento libre
+Storage total	Almacenamiento total
+Storage used	Almacenamiento usado
+Swap A and B	Intercambiar A y B
+System app	Aplicación del sistema
+The app did not start	La aplicación no se inició
+The app is not installed	La aplicación no está instalada
+The emulator did not start. Open it once from its icon, then try again.	El emulador no se inició. Ábrelo una vez desde su icono e inténtalo de nuevo.
+The folder "%s" and everything in it are removed from the storage.	La carpeta "%s" y todo lo que contiene se eliminan del almacenamiento.
+The game file and its picture are removed from the storage.	El archivo del juego y su imagen se eliminan del almacenamiento.
+The rest of the storage	El resto del almacenamiento
+The storage could not be read.	No se pudo leer el almacenamiento.
+The storage is almost full: games may not save.	El almacenamiento está casi lleno: es posible que los juegos no se guarden.
+The storage is read-only: games will not save.	El almacenamiento está en solo lectura: los juegos no se guardarán.
+the user name or the password is wrong	usuario o contraseña incorrectos
+This game cannot be deleted here. Delete it in the File Manager.	Este juego no se puede eliminar aquí. Bórralo en el Administrador de archivos.
+This game is no longer on the storage	Este juego ya no está en el almacenamiento
+This list covers RetroArch. Other emulators keep their own BIOS files.	Esta lista es para RetroArch. Los demás emuladores tienen sus propios archivos BIOS.
+This puts these back to what they were when X7 Game was installed:	Esto restaura lo que eran cuando se instaló X7 Game:
+To find the games on the storage	Para encontrar los juegos en el almacenamiento
+today's quota is used up	se ha agotado la cuota de hoy
+Turns the screen off	Apaga la pantalla
+Type the password	Escribe la contraseña
+Type the user name	Escribe el nombre de usuario
+Unknown emulator	Emulador desconocido
+Use X7 Game as the home screen	Usar X7 Game como pantalla de inicio
+User	Usuario
+What X7 Game needs from Android	Lo que X7 Game necesita de Android
+Where the roms folder is read from	De dónde se lee la carpeta roms
+Wi-Fi, Bluetooth, apps and the rest	Wi-Fi, Bluetooth, aplicaciones y lo demás
+X7 Game is the home screen	X7 Game es la pantalla de inicio
+X7 Game setup	Configuración de X7 Game
+X7 Game's own files: the settings, logs and caches in X7Game/system, and the space the storage's file system keeps for itself. To free space here, use Clear the cache in the Storage page's options (X).	Los archivos propios de X7 Game: los ajustes, los registros y las cachés en X7Game/system, y el espacio que el sistema de archivos del almacenamiento se reserva. Para liberar espacio aquí, usa Vaciar la caché en las opciones de la página Almacenamiento (X).
+your games' storage	Tu almacenamiento

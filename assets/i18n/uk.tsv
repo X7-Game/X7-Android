@@ -907,3 +907,165 @@ Ask	Запитати
 When connected to a computer	При підключенні до комп'ютера
 Connect the USB cable to a computer.	Підключіть USB-кабель до комп'ютера.
 X7DATA will appear there as a USB drive.	X7DATA з'явиться там як USB-накопичувач.
+# X7 Android: its own texts
+"%s": the game file and its picture are removed from the storage. Its saves and save states stay, and so do child mode's.	"%s": зі сховища буде видалено файл гри та її зображення. Збереження та збережені стани лишаться, як і збереження дитячого режиму.
+"%s": the game file, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.	"%s": зі сховища буде видалено файл гри, її зображення та %d файл збереження або збережений стан (%s). Збереження дитячого режиму лишаться. Це не можна скасувати. | "%s": зі сховища буде видалено файл гри, її зображення та %d файли збереження або збережені стани (%s). Збереження дитячого режиму лишаться. Це не можна скасувати. | "%s": зі сховища буде видалено файл гри, її зображення та %d файлів збереження або збережених станів (%s). Збереження дитячого режиму лишаться. Це не можна скасувати.
+"%s": the game's folder with all its discs, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.	"%s": зі сховища буде видалено теку гри з усіма дисками, її зображення та %d файл збереження або збережений стан (%s). Збереження дитячого режиму лишаться. Це не можна скасувати. | "%s": зі сховища буде видалено теку гри з усіма дисками, її зображення та %d файли збереження або збережені стани (%s). Збереження дитячого режиму лишаться. Це не можна скасувати. | "%s": зі сховища буде видалено теку гри з усіма дисками, її зображення та %d файлів збереження або збережених станів (%s). Збереження дитячого режиму лишаться. Це не можна скасувати.
+"%s": the game's folder, with all its discs and files, and its picture are removed from the storage. Its saves and save states stay, and so do child mode's.	"%s": зі сховища буде видалено теку гри з усіма дисками та файлами, а також її зображення. Збереження та збережені стани лишаться, як і збереження дитячого режиму.
+%d apps	%d застосунок | %d застосунки | %d застосунків
+%d chosen	Вибрано: %d
+%d cores	Ядра: %d
+%d found, %d missing, %d skipped	Знайдено: %d, не знайдено: %d, пропущено: %d
+%d Hz	%d Гц
+%d of the games can get a better picture later: run it again	Пізніше можуть знайтися кращі зображення (ігор: %d): запустіть ще раз
+%s is not installed	Не встановлено: %s
+%s wants full control of this handheld.	%s запитує повний контроль над цим пристроєм.
+%s · %d%% of the storage	%s · %d%% сховища
+15 s	15 с
+A game is already running	Гра вже запущена
+Accessibility	Доступність
+All	Усі
+All files access	Доступ до всіх файлів
+Allow the permissions X7 Game needs. Select one to open Android's settings.	Надайте потрібні дозволи. Виберіть один, щоб відкрити налаштування Android.
+Allow the required permissions first	Спершу надайте обов'язкові дозволи
+Android %s (API %d)	Android %s (API %d)
+Android app	Застосунок Android
+Android does not let this folder be changed, copied or measured.	Android не дозволяє змінювати, копіювати чи вимірювати цю теку.
+Android settings	Налаштування Android
+Android version	Версія Android
+Android's developer options	Налаштування Android для розробників
+API level %d	Рівень API %d
+Audio	Аудіо
+Automatic	Автоматично
+BIOS files are the start-up programs of the consoles themselves. Some emulators need them to run games of those systems, so removing them can stop those games from starting. They are in the bios folder.	Файли BIOS - це стартові програми самих консолей. Деяким емуляторам вони потрібні, щоб запускати ігри цих систем, тому їхнє видалення може завадити запуску таких ігор. Вони в теці bios.
+Built in: to see the emulators and apps installed	Вбудовано: щоб бачити встановлені емулятори та застосунки
+Change in Android's settings	Змінити в налаштуваннях Android
+Changed during the move: it stays where it is	Змінено під час переміщення: залишається на місці
+Checking the storage...	Перевірка сховища...
+Checking the storage... %d%%	Перевірка сховища... %d%%
+Child mode hides it. Nothing is deleted from the storage.	Дитячий режим це приховує. Зі сховища нічого не видаляється.
+Child mode is turned off too, and X7 Game no longer locks at start-up.	Дитячий режим теж вимкнеться, і X7 Game більше не блокуватиметься при запуску.
+Chipset	Чипсет
+Choose the systems first	Спершу виберіть системи
+Clear X7 Game's storage in Android's settings (Apps > X7 Game) to remove them.	Щоб їх видалити, очистьте сховище X7 Game в налаштуваннях Android (Додатки > X7 Game).
+Collecting games...	Збирання ігор...
+Copy each game into the folder for its system on the storage.	Скопіюйте кожну гру в теку її системи у сховищі.
+Copy these files into %s on the storage:	Скопіюйте ці файли у сховище, в теку %s:
+Could not open Android's settings	Не вдалося відкрити налаштування Android
+Could not save the name: the storage refused the write.	Не вдалося зберегти назву: сховище відмовило в записі.
+Could not start	Не вдалося запустити
+Could not start the app	Не вдалося запустити застосунок
+Details in Android's settings	Подробиці в налаштуваннях Android
+Downloading %s index...	Завантаження списку %s...
+Emulators	Емулятори
+Every file in saves-child goes: %d file, %s (child mode's saves, save states and screenshots). The folder stays; the folders in it go once empty. Saves made outside child mode stay. This cannot be undone.	Видаляються всі файли в saves-child: %d файл, %s (дитячі збереження, збережені стани та знімки екрана). Тека лишиться; теки в ній зникнуть, коли спорожніють. Збереження поза дитячим режимом лишаться. Це не можна скасувати. | Видаляються всі файли в saves-child: %d файли, %s (дитячі збереження, збережені стани та знімки екрана). Тека лишиться; теки в ній зникнуть, коли спорожніють. Збереження поза дитячим режимом лишаться. Це не можна скасувати. | Видаляються всі файли в saves-child: %d файлів, %s (дитячі збереження, збережені стани та знімки екрана). Тека лишиться; теки в ній зникнуть, коли спорожніють. Збереження поза дитячим режимом лишаться. Це не можна скасувати.
+For a controller labelled the other way	Для контролера зі зворотним позначенням кнопок
+Found	Знайдено
+Full control of the handheld	Повний контроль над пристроєм
+Game pictures and box art	Зображення ігор та обкладинки
+Games storage	Сховище ігор
+Hold the Home button	Утримуйте кнопку головного екрана
+Home screen	Головний екран
+Images	Зображення
+Installed apps	Встановлені застосунки
+Internal storage	Внутрішнє сховище
+it does not accept this build's key	він не приймає ключ цієї збірки
+it does not accept this version	він не приймає цю версію
+it is closed at the moment	зараз він закритий
+Keep the pictures games already have	Залишати зображення, які ігри вже мають
+Last run	Останній запуск
+LaunchBox: its list needs %d MB of free storage	LaunchBox: для його списку потрібно %d МБ вільного місця
+Manufacturer	Виробник
+Maps	Карти
+Material You	Material You
+Media volume	Гучність медіа
+Missing pictures only	Лише відсутні зображення
+Modify system settings	Зміна системних налаштувань
+News	Новини
+No answer from %s	%s не відповідає
+No books on the storage	У сховищі немає книг
+No button pressed: the screen turns off soon.	Кнопки не натискалися: екран скоро вимкнеться.
+No child mode saves on the storage	У сховищі немає дитячих збережень
+No games on the storage	У сховищі немає ігор
+No music on the storage	У сховищі немає музики
+No other files on the storage	У сховищі немає інших файлів
+No permissions requested	Дозволів не запитано
+No photos or screenshots on the storage	У сховищі немає фото та знімків екрана
+No roms folder on this storage. Choose Settings > System > Games storage.	У цьому сховищі немає теки roms. Виберіть Налаштування > Система > Сховище ігор.
+No saved positions yet.	Ще немає збережених позицій.
+No saves on the storage	У сховищі немає збережень
+No videos on the storage	У сховищі немає відео
+Not a port for Android	Порт не для Android
+Not allowed	Не дозволено
+Not on the storage	Немає у сховищі
+Not supported on this device	Не підтримується на цьому пристрої
+Nothing to scrape	Шукати нічого
+Only for some games	Лише для деяких ігор
+only its members can use it at the moment	зараз він доступний лише учасникам
+Optional: brightness and screen timeout in Display	Необов'язково: яскравість і вимкнення екрана в розділі "Екран"
+Optional: more pictures a day	Необов'язково: більше зображень на день
+Optional: open X7 Game with the home button	Необов'язково: відкривати X7 Game кнопкою головного екрана
+Password	Пароль
+POWER turns the screen off; hold POWER for Android's power menu	POWER вимикає екран; утримуйте, щоб відкрити меню живлення Android
+Productivity	Робота
+Refresh rate	Частота оновлення
+Required: games, artwork and saves on the storage	Обов'язково: ігри, зображення та збереження у сховищі
+RetroArch can download this file	RetroArch може завантажити цей файл
+RetroArch looks in RetroArch/system on the internal storage, or in the folder chosen in its own settings.	RetroArch шукає в теці RetroArch/system у внутрішньому сховищі або в теці, вибраній у його налаштуваннях.
+Saves inside the folder go with it.	Збереження всередині теки буде видалено разом із нею.
+Scraper	Скрейпер
+Scraping game media	Завантаження зображень ігор
+ScreenScraper account	Акаунт ScreenScraper
+ScreenScraper is off in this build: the other sources still work.	ScreenScraper у цій збірці вимкнено: інші джерела працюють.
+ScreenScraper password	Пароль ScreenScraper
+ScreenScraper user	Ім'я користувача ScreenScraper
+ScreenScraper: %s	ScreenScraper: %s
+SD card (%s)	SD-картка (%s)
+Security patch	Оновлення безпеки
+Select a permission to open Android's settings.	Виберіть дозвіл, щоб відкрити налаштування Android.
+Shared storage	Спільне сховище
+Silent while the media volume is 0	Без звуку, поки гучність медіа 0
+Social	Спілкування
+Source %d	Джерело %d
+Sources, in order	Джерела, по черзі
+Start scraping	Запустити скрейпер
+Start X7 Game	Запустити X7 Game
+Starting...	Запуск...
+Still no games on the storage	У сховищі досі немає ігор
+Stopped, as the pictures can't be saved: %s	Зупинено, бо зображення не зберігаються: %s
+Stopping...	Зупинення...
+Storage access	Доступ до сховища
+Storage free	Вільно у сховищі
+Storage total	Усього у сховищі
+Storage used	Зайнято у сховищі
+Swap A and B	Поміняти місцями A і B
+System app	Системний застосунок
+The app did not start	Застосунок не запустився
+The app is not installed	Застосунок не встановлено
+The emulator did not start. Open it once from its icon, then try again.	Емулятор не запустився. Відкрийте його один раз через його значок і спробуйте знову.
+The folder "%s" and everything in it are removed from the storage.	Теку "%s" і все в ній буде видалено зі сховища.
+The game file and its picture are removed from the storage.	Зі сховища видаляються файл гри та її зображення.
+The rest of the storage	Решта сховища
+The storage could not be read.	Не вдалося прочитати сховище.
+The storage is almost full: games may not save.	Сховище майже заповнене: ігри можуть не зберігатися.
+The storage is read-only: games will not save.	Сховище лише для читання: ігри не зберігатимуться.
+the user name or the password is wrong	неправильне ім'я користувача або пароль
+This game cannot be deleted here. Delete it in the File Manager.	Цю гру не можна видалити тут. Видаліть її у файловому менеджері.
+This game is no longer on the storage	Цієї гри більше немає у сховищі
+This list covers RetroArch. Other emulators keep their own BIOS files.	Цей список - для RetroArch. Інші емулятори мають свої файли BIOS.
+This puts these back to what they were when X7 Game was installed:	Це поверне їх до стану після встановлення X7 Game:
+To find the games on the storage	Щоб знаходити ігри у сховищі
+today's quota is used up	денний ліміт вичерпано
+Turns the screen off	Вимикає екран
+Type the password	Введіть пароль
+Type the user name	Введіть ім'я користувача
+Unknown emulator	Невідомий емулятор
+Use X7 Game as the home screen	Використовувати X7 Game як головний екран
+User	Користувач
+What X7 Game needs from Android	Що потрібно X7 Game від Android
+Where the roms folder is read from	Звідки читається тека roms
+Wi-Fi, Bluetooth, apps and the rest	Wi-Fi, Bluetooth, програми та інше
+X7 Game is the home screen	X7 Game - головний екран
+X7 Game setup	Налаштування X7 Game
+X7 Game's own files: the settings, logs and caches in X7Game/system, and the space the storage's file system keeps for itself. To free space here, use Clear the cache in the Storage page's options (X).	Власні файли X7 Game: налаштування, журнали та кеші в X7Game/system, а також місце, яке файлова система сховища лишає собі. Щоб звільнити тут місце, використайте "Очистити кеш" в опціях сторінки "Сховище" (X).
+your games' storage	сховище ігор

@@ -912,3 +912,165 @@ Ask	اسأل
 When connected to a computer	عند الاتصال بجهاز كمبيوتر
 Connect the USB cable to a computer.	صِل كابل USB بجهاز كمبيوتر.
 X7DATA will appear there as a USB drive.	‏ستظهر X7DATA هناك كمحرك USB.
+# X7 Android: its own texts
+"%s": the game file and its picture are removed from the storage. Its saves and save states stay, and so do child mode's.	‏«%s»: سيزال ملف اللعبة وصورتها من التخزين. تبقى ملفات حفظها وحالات حفظها، وكذلك ملفات وضع الأطفال.
+"%s": the game file, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.	‏«%s»: سيزال ملف اللعبة وصورتها و%d ملف حفظ أو حالة حفظ (%s) من التخزين. تبقى ملفات حفظ وضع الأطفال. لا يمكن التراجع عن ذلك. | ‏«%s»: سيزال ملف اللعبة وصورتها و%d ملف حفظ أو حالة حفظ (%s) من التخزين. تبقى ملفات حفظ وضع الأطفال. لا يمكن التراجع عن ذلك. | ‏«%s»: سيزال ملف اللعبة وصورتها و%d ملف حفظ أو حالة حفظ (%s) من التخزين. تبقى ملفات حفظ وضع الأطفال. لا يمكن التراجع عن ذلك. | ‏«%s»: سيزال ملف اللعبة وصورتها و%d من ملفات الحفظ وحالات الحفظ (%s) من التخزين. تبقى ملفات حفظ وضع الأطفال. لا يمكن التراجع عن ذلك. | ‏«%s»: سيزال ملف اللعبة وصورتها و%d من ملفات الحفظ وحالات الحفظ (%s) من التخزين. تبقى ملفات حفظ وضع الأطفال. لا يمكن التراجع عن ذلك. | ‏«%s»: سيزال ملف اللعبة وصورتها و%d من ملفات الحفظ وحالات الحفظ (%s) من التخزين. تبقى ملفات حفظ وضع الأطفال. لا يمكن التراجع عن ذلك.
+"%s": the game's folder with all its discs, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.	‏«%s»: سيزال مجلد اللعبة بكل أقراصها وصورتها و%d ملف حفظ أو حالة حفظ (%s) من التخزين. تبقى ملفات حفظ وضع الأطفال. لا يمكن التراجع عن ذلك. | ‏«%s»: سيزال مجلد اللعبة بكل أقراصها وصورتها و%d ملف حفظ أو حالة حفظ (%s) من التخزين. تبقى ملفات حفظ وضع الأطفال. لا يمكن التراجع عن ذلك. | ‏«%s»: سيزال مجلد اللعبة بكل أقراصها وصورتها و%d ملف حفظ أو حالة حفظ (%s) من التخزين. تبقى ملفات حفظ وضع الأطفال. لا يمكن التراجع عن ذلك. | ‏«%s»: سيزال مجلد اللعبة بكل أقراصها وصورتها و%d من ملفات الحفظ وحالات الحفظ (%s) من التخزين. تبقى ملفات حفظ وضع الأطفال. لا يمكن التراجع عن ذلك. | ‏«%s»: سيزال مجلد اللعبة بكل أقراصها وصورتها و%d من ملفات الحفظ وحالات الحفظ (%s) من التخزين. تبقى ملفات حفظ وضع الأطفال. لا يمكن التراجع عن ذلك. | ‏«%s»: سيزال مجلد اللعبة بكل أقراصها وصورتها و%d من ملفات الحفظ وحالات الحفظ (%s) من التخزين. تبقى ملفات حفظ وضع الأطفال. لا يمكن التراجع عن ذلك.
+"%s": the game's folder, with all its discs and files, and its picture are removed from the storage. Its saves and save states stay, and so do child mode's.	‏«%s»: سيزال مجلد اللعبة بكل أقراصها وملفاتها، وصورتها، من التخزين. تبقى ملفات حفظها وحالات حفظها، وكذلك ملفات وضع الأطفال.
+%d apps	لا تطبيقات | تطبيق واحد | تطبيقان | %d تطبيقات | %d تطبيقا | %d تطبيق
+%d chosen	المختار: %d
+%d cores	الأنوية: %d
+%d found, %d missing, %d skipped	موجود: %d، ناقص: %d، تم تخطيه: %d
+%d Hz	%d هرتز
+%d of the games can get a better picture later: run it again	قد تتوفر صور أفضل لاحقا (عدد الألعاب: %d): شغّل الأداة مرة أخرى
+%s is not installed	‏%s غير مثبت
+%s wants full control of this handheld.	يريد %s التحكم الكامل في هذا الجهاز.
+%s · %d%% of the storage	‏%s · %d%% من التخزين
+15 s	15 ثانية
+A game is already running	هناك لعبة قيد التشغيل بالفعل
+Accessibility	تسهيل الاستخدام
+All	الكل
+All files access	الوصول إلى جميع الملفات
+Allow the permissions X7 Game needs. Select one to open Android's settings.	امنح الأذونات اللازمة. اختر أحدها لفتح إعدادات Android.
+Allow the required permissions first	امنح الأذونات المطلوبة أولا
+Android %s (API %d)	Android %s (API %d)
+Android app	تطبيق Android
+Android does not let this folder be changed, copied or measured.	لا يسمح Android بتغيير هذا المجلد أو نسخه أو قياس حجمه.
+Android settings	إعدادات Android
+Android version	إصدار Android
+Android's developer options	خيارات المطور في Android
+API level %d	مستوى API %d
+Audio	الصوت
+Automatic	تلقائي
+BIOS files are the start-up programs of the consoles themselves. Some emulators need them to run games of those systems, so removing them can stop those games from starting. They are in the bios folder.	ملفات BIOS هي برامج بدء التشغيل الخاصة بأجهزة الألعاب نفسها. تحتاجها بعض المحاكيات لتشغيل ألعاب تلك الأنظمة، لذا قد تمنع إزالتها تلك الألعاب من العمل. توجد في المجلد bios.
+Built in: to see the emulators and apps installed	مدمج: لرؤية المحاكيات والتطبيقات المثبتة
+Change in Android's settings	التغيير في إعدادات Android
+Changed during the move: it stays where it is	تغيّر أثناء النقل: يبقى في مكانه
+Checking the storage...	جار فحص التخزين...
+Checking the storage... %d%%	جار فحص التخزين... %d%%
+Child mode hides it. Nothing is deleted from the storage.	يخفيه وضع الأطفال. لا يحذف شيء من التخزين.
+Child mode is turned off too, and X7 Game no longer locks at start-up.	سيتم إيقاف وضع الأطفال أيضًا، ولن يُقفل X7 Game عند التشغيل بعد الآن.
+Chipset	مجموعة الشرائح
+Choose the systems first	اختر الأنظمة أولا
+Clear X7 Game's storage in Android's settings (Apps > X7 Game) to remove them.	لإزالتها، امسح مساحة تخزين X7 Game في إعدادات Android (التطبيقات > X7 Game).
+Collecting games...	جار جمع الألعاب...
+Copy each game into the folder for its system on the storage.	انسخ كل لعبة إلى مجلد نظامها في التخزين.
+Copy these files into %s on the storage:	انسخ هذه الملفات إلى %s في التخزين:
+Could not open Android's settings	تعذر فتح إعدادات Android
+Could not save the name: the storage refused the write.	تعذر حفظ الاسم: رفض التخزين الكتابة.
+Could not start	تعذر البدء
+Could not start the app	تعذر تشغيل التطبيق
+Details in Android's settings	التفاصيل في إعدادات Android
+Downloading %s index...	جار تنزيل قائمة %s...
+Emulators	المحاكيات
+Every file in saves-child goes: %d file, %s (child mode's saves, save states and screenshots). The folder stays; the folders in it go once empty. Saves made outside child mode stay. This cannot be undone.	ستحذف كل الملفات في saves-child: %d ملف، %s (ملفات حفظ وضع الأطفال وحالات حفظه ولقطات شاشته). يبقى المجلد، وتحذف المجلدات التي فيه حين تفرغ. تبقى ملفات الحفظ خارج وضع الأطفال. لا يمكن التراجع عن ذلك. | ستحذف كل الملفات في saves-child: %d ملف، %s (ملفات حفظ وضع الأطفال وحالات حفظه ولقطات شاشته). يبقى المجلد، وتحذف المجلدات التي فيه حين تفرغ. تبقى ملفات الحفظ خارج وضع الأطفال. لا يمكن التراجع عن ذلك. | ستحذف كل الملفات في saves-child: %d ملف، %s (ملفات حفظ وضع الأطفال وحالات حفظه ولقطات شاشته). يبقى المجلد، وتحذف المجلدات التي فيه حين تفرغ. تبقى ملفات الحفظ خارج وضع الأطفال. لا يمكن التراجع عن ذلك. | ستحذف كل الملفات في saves-child: %d ملفات، %s (ملفات حفظ وضع الأطفال وحالات حفظه ولقطات شاشته). يبقى المجلد، وتحذف المجلدات التي فيه حين تفرغ. تبقى ملفات الحفظ خارج وضع الأطفال. لا يمكن التراجع عن ذلك. | ستحذف كل الملفات في saves-child: %d ملفًا، %s (ملفات حفظ وضع الأطفال وحالات حفظه ولقطات شاشته). يبقى المجلد، وتحذف المجلدات التي فيه حين تفرغ. تبقى ملفات الحفظ خارج وضع الأطفال. لا يمكن التراجع عن ذلك. | ستحذف كل الملفات في saves-child: %d ملف، %s (ملفات حفظ وضع الأطفال وحالات حفظه ولقطات شاشته). يبقى المجلد، وتحذف المجلدات التي فيه حين تفرغ. تبقى ملفات الحفظ خارج وضع الأطفال. لا يمكن التراجع عن ذلك.
+For a controller labelled the other way	لوحدة تحكم أسماء أزرارها معكوسة
+Found	تم العثور عليها
+Full control of the handheld	التحكم الكامل في الجهاز
+Game pictures and box art	صور الألعاب والأغلفة
+Games storage	مكان تخزين الألعاب
+Hold the Home button	اضغط مطولا على زر الشاشة الرئيسية
+Home screen	الشاشة الرئيسية
+Images	الصور
+Installed apps	التطبيقات المثبتة
+Internal storage	التخزين الداخلي
+it does not accept this build's key	لا يقبل مفتاح هذه النسخة
+it does not accept this version	لا يقبل هذا الإصدار
+it is closed at the moment	مغلق حاليا
+Keep the pictures games already have	الاحتفاظ بالصور الموجودة للألعاب
+Last run	آخر تشغيل
+LaunchBox: its list needs %d MB of free storage	تحتاج قائمة LaunchBox إلى %d MB من التخزين المتاح
+Manufacturer	الشركة المصنعة
+Maps	الخرائط
+Material You	Material You
+Media volume	مستوى صوت الوسائط
+Missing pictures only	الصور الناقصة فقط
+Modify system settings	تعديل إعدادات النظام
+News	الأخبار
+No answer from %s	لا رد من %s
+No books on the storage	لا توجد كتب في التخزين
+No button pressed: the screen turns off soon.	لم يضغط أي زر: ستنطفئ الشاشة قريبا.
+No child mode saves on the storage	لا توجد ملفات حفظ لوضع الأطفال في التخزين
+No games on the storage	لا توجد ألعاب في التخزين
+No music on the storage	لا توجد موسيقى في التخزين
+No other files on the storage	لا توجد ملفات أخرى في التخزين
+No permissions requested	لم تطلب أي أذونات
+No photos or screenshots on the storage	لا توجد صور أو لقطات شاشة في التخزين
+No roms folder on this storage. Choose Settings > System > Games storage.	لا يوجد مجلد roms في هذا التخزين. اختر الإعدادات > النظام > مكان تخزين الألعاب.
+No saved positions yet.	لا توجد مواقع محفوظة بعد.
+No saves on the storage	لا توجد ملفات حفظ في التخزين
+No videos on the storage	لا توجد مقاطع فيديو في التخزين
+Not a port for Android	ليست لعبة منقولة لنظام Android
+Not allowed	غير مسموح
+Not on the storage	ليس في التخزين
+Not supported on this device	غير مدعوم على هذا الجهاز
+Nothing to scrape	لا شيء لجمعه
+Only for some games	لبعض الألعاب فقط
+only its members can use it at the moment	لا يستخدمه حاليا إلا أعضاؤه
+Optional: brightness and screen timeout in Display	اختياري: السطوع ومهلة إطفاء الشاشة في قسم الشاشة
+Optional: more pictures a day	اختياري: صور أكثر في اليوم
+Optional: open X7 Game with the home button	اختياري: فتح X7 Game بزر الشاشة الرئيسية
+Password	كلمة المرور
+POWER turns the screen off; hold POWER for Android's power menu	‏POWER يطفئ الشاشة؛ اضغط عليه مطولًا لفتح قائمة الطاقة في Android
+Productivity	الإنتاجية
+Refresh rate	معدل التحديث
+Required: games, artwork and saves on the storage	مطلوب: الألعاب والصور وملفات الحفظ في التخزين
+RetroArch can download this file	يستطيع RetroArch تنزيل هذا الملف
+RetroArch looks in RetroArch/system on the internal storage, or in the folder chosen in its own settings.	يبحث RetroArch في RetroArch/system في التخزين الداخلي، أو في المجلد المختار في إعداداته.
+Saves inside the folder go with it.	ملفات الحفظ الموجودة داخل المجلد تُحذف معه.
+Scraper	أداة الجمع
+Scraping game media	جار جمع صور الألعاب
+ScreenScraper account	حساب ScreenScraper
+ScreenScraper is off in this build: the other sources still work.	‏ScreenScraper متوقف في هذه النسخة: المصادر الأخرى ما زالت تعمل.
+ScreenScraper password	كلمة مرور ScreenScraper
+ScreenScraper user	مستخدم ScreenScraper
+ScreenScraper: %s	‏ScreenScraper: %s
+SD card (%s)	بطاقة SD (%s)
+Security patch	تصحيح الأمان
+Select a permission to open Android's settings.	اختر إذنا لفتح إعدادات Android.
+Shared storage	التخزين المشترك
+Silent while the media volume is 0	صامت ما دام مستوى صوت الوسائط 0
+Social	التواصل
+Source %d	المصدر %d
+Sources, in order	المصادر بالترتيب
+Start scraping	بدء الجمع
+Start X7 Game	تشغيل X7 Game
+Starting...	جار البدء...
+Still no games on the storage	لا توجد ألعاب في التخزين حتى الآن
+Stopped, as the pictures can't be saved: %s	توقف لأن الصور لا يمكن حفظها: %s
+Stopping...	جار الإيقاف...
+Storage access	الوصول إلى التخزين
+Storage free	المتاح في التخزين
+Storage total	إجمالي التخزين
+Storage used	المستخدم من التخزين
+Swap A and B	تبديل A وB
+System app	تطبيق النظام
+The app did not start	لم يبدأ التطبيق
+The app is not installed	التطبيق غير مثبت
+The emulator did not start. Open it once from its icon, then try again.	لم يبدأ المحاكي. افتحه مرة واحدة من أيقونته، ثم حاول مرة أخرى.
+The folder "%s" and everything in it are removed from the storage.	سيُحذف المجلد «%s» وكل ما فيه من التخزين.
+The game file and its picture are removed from the storage.	سيزال ملف اللعبة وصورتها من التخزين.
+The rest of the storage	بقية التخزين
+The storage could not be read.	تعذرت قراءة التخزين.
+The storage is almost full: games may not save.	أوشك التخزين على الامتلاء: قد لا تحفظ الألعاب.
+The storage is read-only: games will not save.	التخزين للقراءة فقط: لن تحفظ الألعاب.
+the user name or the password is wrong	اسم المستخدم أو كلمة المرور غير صحيحة
+This game cannot be deleted here. Delete it in the File Manager.	لا يمكن حذف هذه اللعبة هنا. احذفها من مدير الملفات.
+This game is no longer on the storage	هذه اللعبة لم تعد في التخزين
+This list covers RetroArch. Other emulators keep their own BIOS files.	هذه القائمة لتطبيق RetroArch. للمحاكيات الأخرى ملفات BIOS خاصة بها.
+This puts these back to what they were when X7 Game was installed:	يعيد هذا ما يلي إلى ما كان عليه عند تثبيت X7 Game:
+To find the games on the storage	للعثور على الألعاب في التخزين
+today's quota is used up	نفدت حصة اليوم
+Turns the screen off	يطفئ الشاشة
+Type the password	اكتب كلمة المرور
+Type the user name	اكتب اسم المستخدم
+Unknown emulator	محاك غير معروف
+Use X7 Game as the home screen	استخدام X7 Game كشاشة رئيسية
+User	المستخدم
+What X7 Game needs from Android	ما يحتاجه X7 Game من Android
+Where the roms folder is read from	المكان الذي يقرأ منه مجلد roms
+Wi-Fi, Bluetooth, apps and the rest	شبكة Wi-Fi وBluetooth والتطبيقات وغيرها
+X7 Game is the home screen	‏X7 Game هو الشاشة الرئيسية
+X7 Game setup	إعداد X7 Game
+X7 Game's own files: the settings, logs and caches in X7Game/system, and the space the storage's file system keeps for itself. To free space here, use Clear the cache in the Storage page's options (X).	ملفات X7 Game الخاصة: الإعدادات والسجلات وذاكرات التخزين المؤقت في X7Game/system، والمساحة التي يحتفظ بها نظام ملفات التخزين لنفسه. لتحرير مساحة هنا، استخدم مسح ذاكرة التخزين المؤقت في خيارات صفحة التخزين (X).
+your games' storage	مكان تخزين ألعابك

@@ -907,3 +907,165 @@ Ask	ถาม
 When connected to a computer	เมื่อเชื่อมต่อกับคอมพิวเตอร์
 Connect the USB cable to a computer.	เชื่อมต่อสาย USB กับคอมพิวเตอร์
 X7DATA will appear there as a USB drive.	X7DATA จะแสดงที่นั่นเป็นไดรฟ์ USB
+# X7 Android: its own texts
+"%s": the game file and its picture are removed from the storage. Its saves and save states stay, and so do child mode's.	"%s": ไฟล์เกมและรูปภาพจะถูกลบออกจากที่เก็บข้อมูล. เซฟและเซฟสเตตยังอยู่ รวมถึงของโหมดเด็ก.
+"%s": the game file, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.	"%s": ไฟล์เกม รูปภาพ และเซฟหรือเซฟสเตต %d รายการ (%s) ถูกลบออกจากที่เก็บข้อมูล. เซฟของโหมดเด็กยังอยู่. การนี้ไม่สามารถย้อนกลับได้.
+"%s": the game's folder with all its discs, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.	"%s": โฟลเดอร์ของเกมพร้อมแผ่นดิสก์ทั้งหมด รูปภาพ และเซฟหรือเซฟสเตต %d รายการ (%s) ถูกลบออกจากที่เก็บข้อมูล. เซฟของโหมดเด็กยังอยู่. การนี้ไม่สามารถย้อนกลับได้.
+"%s": the game's folder, with all its discs and files, and its picture are removed from the storage. Its saves and save states stay, and so do child mode's.	"%s": โฟลเดอร์ของเกมพร้อมแผ่นดิสก์และไฟล์ทั้งหมด และรูปภาพ จะถูกลบออกจากที่เก็บข้อมูล. เซฟและเซฟสเตตยังอยู่ รวมถึงของโหมดเด็ก.
+%d apps	%d แอป
+%d chosen	เลือกไว้ %d
+%d cores	%d คอร์
+%d found, %d missing, %d skipped	พบ %d ไม่มี %d ข้าม %d
+%d Hz	%d Hz
+%d of the games can get a better picture later: run it again	%d เกมอาจได้รูปภาพที่ดีกว่าในภายหลัง: เริ่มอีกครั้ง
+%s is not installed	ยังไม่ได้ติดตั้ง %s
+%s wants full control of this handheld.	%s ขอควบคุมอุปกรณ์นี้ทั้งหมด
+%s · %d%% of the storage	%s · %d%% ของที่เก็บข้อมูล
+15 s	15 วินาที
+A game is already running	มีเกมกำลังทำงานอยู่แล้ว
+Accessibility	การช่วยเหลือพิเศษ
+All	ทั้งหมด
+All files access	การเข้าถึงไฟล์ทั้งหมด
+Allow the permissions X7 Game needs. Select one to open Android's settings.	อนุญาตสิทธิ์ที่ต้องใช้ เลือกหนึ่งรายการเพื่อเปิดการตั้งค่า Android.
+Allow the required permissions first	อนุญาตสิทธิ์ที่จำเป็นก่อน
+Android %s (API %d)	Android %s (API %d)
+Android app	แอป Android
+Android does not let this folder be changed, copied or measured.	Android ไม่อนุญาตให้เปลี่ยนแปลง คัดลอก หรือวัดขนาดโฟลเดอร์นี้.
+Android settings	การตั้งค่า Android
+Android version	เวอร์ชัน Android
+Android's developer options	ตัวเลือกสำหรับนักพัฒนาของ Android
+API level %d	API ระดับ %d
+Audio	เสียง
+Automatic	อัตโนมัติ
+BIOS files are the start-up programs of the consoles themselves. Some emulators need them to run games of those systems, so removing them can stop those games from starting. They are in the bios folder.	ไฟล์ BIOS คือโปรแกรมเริ่มต้นของเครื่องเกมนั้นเอง อีมูเลเตอร์บางตัวต้องใช้ไฟล์นี้เพื่อรันเกมของระบบนั้น การลบอาจทำให้เกมเหล่านั้นเปิดไม่ได้ อยู่ในโฟลเดอร์ bios.
+Built in: to see the emulators and apps installed	มีในตัว: เพื่อดูอีมูเลเตอร์และแอปที่ติดตั้งไว้
+Change in Android's settings	เปลี่ยนในการตั้งค่า Android
+Changed during the move: it stays where it is	มีการเปลี่ยนแปลงระหว่างย้าย: ยังอยู่ที่เดิม
+Checking the storage...	กำลังตรวจสอบที่เก็บข้อมูล...
+Checking the storage... %d%%	กำลังตรวจสอบที่เก็บข้อมูล... %d%%
+Child mode hides it. Nothing is deleted from the storage.	โหมดเด็กจะซ่อนสิ่งนี้ ไม่มีอะไรถูกลบจากที่เก็บข้อมูล.
+Child mode is turned off too, and X7 Game no longer locks at start-up.	โหมดเด็กจะปิดด้วย และ X7 Game จะไม่ล็อกตอนเปิดอีกต่อไป.
+Chipset	ชิปเซ็ต
+Choose the systems first	เลือกระบบก่อน
+Clear X7 Game's storage in Android's settings (Apps > X7 Game) to remove them.	หากต้องการลบ ให้ล้างพื้นที่เก็บข้อมูลของ X7 Game ในการตั้งค่า Android (แอป > X7 Game).
+Collecting games...	กำลังรวบรวมเกม...
+Copy each game into the folder for its system on the storage.	คัดลอกทุกเกมลงในโฟลเดอร์ของระบบในที่เก็บข้อมูล.
+Copy these files into %s on the storage:	คัดลอกไฟล์เหล่านี้ไปยัง %s ในที่เก็บข้อมูล:
+Could not open Android's settings	เปิดการตั้งค่า Android ไม่ได้
+Could not save the name: the storage refused the write.	บันทึกชื่อไม่ได้: ที่เก็บข้อมูลปฏิเสธการเขียน.
+Could not start	เริ่มไม่ได้
+Could not start the app	เปิดแอปไม่ได้
+Details in Android's settings	รายละเอียดในการตั้งค่า Android
+Downloading %s index...	กำลังดาวน์โหลดรายการ %s...
+Emulators	อีมูเลเตอร์
+Every file in saves-child goes: %d file, %s (child mode's saves, save states and screenshots). The folder stays; the folders in it go once empty. Saves made outside child mode stay. This cannot be undone.	ไฟล์ทั้งหมดใน saves-child จะถูกลบ: %d ไฟล์, %s (เซฟ เซฟสเตต และภาพหน้าจอของโหมดเด็ก) โฟลเดอร์ยังอยู่ แต่โฟลเดอร์ย่อยจะถูกลบเมื่อว่าง เซฟที่ทำนอกโหมดเด็กยังอยู่ การนี้ไม่สามารถย้อนกลับได้.
+For a controller labelled the other way	สำหรับจอยที่ป้ายปุ่มสลับกัน
+Found	พบแล้ว
+Full control of the handheld	ควบคุมอุปกรณ์ทั้งหมด
+Game pictures and box art	รูปภาพเกมและภาพกล่อง
+Games storage	ที่เก็บเกม
+Hold the Home button	กดปุ่มหน้าแรกค้าง
+Home screen	หน้าจอหลัก
+Images	รูปภาพ
+Installed apps	แอปที่ติดตั้ง
+Internal storage	ที่เก็บข้อมูลภายใน
+it does not accept this build's key	ไม่ยอมรับคีย์ของบิลด์นี้
+it does not accept this version	ไม่ยอมรับเวอร์ชันนี้
+it is closed at the moment	ปิดอยู่ในขณะนี้
+Keep the pictures games already have	เก็บรูปภาพที่เกมมีอยู่แล้ว
+Last run	การทำงานครั้งล่าสุด
+LaunchBox: its list needs %d MB of free storage	LaunchBox: รายการต้องใช้พื้นที่ว่าง %d MB
+Manufacturer	ผู้ผลิต
+Maps	แผนที่
+Material You	Material You
+Media volume	ระดับเสียงสื่อ
+Missing pictures only	เฉพาะรูปภาพที่ยังไม่มี
+Modify system settings	แก้ไขการตั้งค่าระบบ
+News	ข่าว
+No answer from %s	%s ไม่ตอบกลับ
+No books on the storage	ไม่มีหนังสือในที่เก็บข้อมูล
+No button pressed: the screen turns off soon.	ไม่มีการกดปุ่ม: หน้าจอจะปิดในไม่ช้า.
+No child mode saves on the storage	ไม่มีเซฟโหมดเด็กในที่เก็บข้อมูล
+No games on the storage	ไม่มีเกมในที่เก็บข้อมูล
+No music on the storage	ไม่มีเพลงในที่เก็บข้อมูล
+No other files on the storage	ไม่มีไฟล์อื่นในที่เก็บข้อมูล
+No permissions requested	ไม่มีการขอสิทธิ์
+No photos or screenshots on the storage	ไม่มีรูปภาพหรือภาพหน้าจอในที่เก็บข้อมูล
+No roms folder on this storage. Choose Settings > System > Games storage.	ไม่มีโฟลเดอร์ roms ในที่เก็บข้อมูลนี้ เลือก การตั้งค่า > ระบบ > ที่เก็บเกม.
+No saved positions yet.	ยังไม่มีตำแหน่งที่เซฟไว้
+No saves on the storage	ไม่มีเซฟในที่เก็บข้อมูล
+No videos on the storage	ไม่มีวิดีโอในที่เก็บข้อมูล
+Not a port for Android	ไม่ใช่พอร์ตสำหรับ Android
+Not allowed	ไม่อนุญาต
+Not on the storage	ไม่มีในที่เก็บข้อมูล
+Not supported on this device	อุปกรณ์นี้ไม่รองรับ
+Nothing to scrape	ไม่มีอะไรให้ดึง
+Only for some games	เฉพาะบางเกม
+only its members can use it at the moment	ขณะนี้ใช้ได้เฉพาะสมาชิก
+Optional: brightness and screen timeout in Display	ไม่บังคับ: ความสว่างและเวลาปิดหน้าจอในหัวข้อหน้าจอ
+Optional: more pictures a day	ไม่บังคับ: ได้รูปภาพต่อวันมากขึ้น
+Optional: open X7 Game with the home button	ไม่บังคับ: เปิด X7 Game ด้วยปุ่มหน้าแรก
+Password	รหัสผ่าน
+POWER turns the screen off; hold POWER for Android's power menu	POWER ปิดหน้าจอ กด POWER ค้างเพื่อเปิดเมนูปุ่มเปิดปิดของ Android
+Productivity	การทำงาน
+Refresh rate	อัตรารีเฟรช
+Required: games, artwork and saves on the storage	จำเป็น: เกม รูปภาพ และเซฟในที่เก็บข้อมูล
+RetroArch can download this file	RetroArch ดาวน์โหลดไฟล์นี้ได้
+RetroArch looks in RetroArch/system on the internal storage, or in the folder chosen in its own settings.	RetroArch จะค้นหาใน RetroArch/system ในที่เก็บข้อมูลภายใน หรือในโฟลเดอร์ ที่เลือกไว้ในการตั้งค่าของมัน.
+Saves inside the folder go with it.	เซฟที่อยู่ในโฟลเดอร์ จะถูกลบไปด้วย.
+Scraper	ตัวดึงข้อมูล
+Scraping game media	กำลังดึงรูปภาพเกม
+ScreenScraper account	บัญชี ScreenScraper
+ScreenScraper is off in this build: the other sources still work.	ScreenScraper ปิดอยู่ในบิลด์นี้: แหล่งอื่นยังใช้ได้.
+ScreenScraper password	รหัสผ่าน ScreenScraper
+ScreenScraper user	ผู้ใช้ ScreenScraper
+ScreenScraper: %s	ScreenScraper: %s
+SD card (%s)	การ์ด SD (%s)
+Security patch	แพตช์ความปลอดภัย
+Select a permission to open Android's settings.	เลือกสิทธิ์เพื่อเปิดการตั้งค่า Android.
+Shared storage	ที่เก็บข้อมูลร่วม
+Silent while the media volume is 0	ไม่มีเสียงขณะระดับเสียงสื่อเป็น 0
+Social	โซเชียล
+Source %d	แหล่งที่ %d
+Sources, in order	แหล่งข้อมูล ตามลำดับ
+Start scraping	เริ่มดึงข้อมูล
+Start X7 Game	เริ่ม X7 Game
+Starting...	กำลังเริ่ม...
+Still no games on the storage	ยังไม่มีเกมในที่เก็บข้อมูลอยู่ดี
+Stopped, as the pictures can't be saved: %s	หยุดแล้ว เพราะบันทึกรูปภาพไม่ได้: %s
+Stopping...	กำลังหยุด...
+Storage access	การเข้าถึงที่เก็บข้อมูล
+Storage free	ที่เก็บข้อมูลว่าง
+Storage total	ที่เก็บข้อมูลรวม
+Storage used	ที่เก็บข้อมูลที่ใช้แล้ว
+Swap A and B	สลับ A กับ B
+System app	แอประบบ
+The app did not start	แอปไม่เริ่มทำงาน
+The app is not installed	ยังไม่ได้ติดตั้งแอป
+The emulator did not start. Open it once from its icon, then try again.	เปิดอีมูเลเตอร์ไม่ได้ ลองเปิดจากไอคอนหนึ่งครั้งก่อน.
+The folder "%s" and everything in it are removed from the storage.	โฟลเดอร์ "%s" และทุกอย่างในนั้นจะถูกลบออกจากที่เก็บข้อมูล.
+The game file and its picture are removed from the storage.	ไฟล์เกมและรูปภาพจะถูกลบออกจากที่เก็บข้อมูล.
+The rest of the storage	ที่เก็บข้อมูลส่วนที่เหลือ
+The storage could not be read.	อ่านที่เก็บข้อมูลไม่ได้.
+The storage is almost full: games may not save.	ที่เก็บข้อมูลใกล้เต็ม: เกมอาจเซฟไม่ได้.
+The storage is read-only: games will not save.	ที่เก็บข้อมูลเป็นแบบอ่านอย่างเดียว: เกมจะเซฟไม่ได้.
+the user name or the password is wrong	ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง
+This game cannot be deleted here. Delete it in the File Manager.	ลบเกมนี้ที่นี่ไม่ได้ ให้ลบใน ตัวจัดการไฟล์.
+This game is no longer on the storage	เกมนี้ไม่ได้อยู่ในที่เก็บข้อมูลอีกต่อไป
+This list covers RetroArch. Other emulators keep their own BIOS files.	รายการนี้สำหรับ RetroArch อีมูเลเตอร์อื่นมีไฟล์ BIOS ของตัวเอง.
+This puts these back to what they were when X7 Game was installed:	การนี้จะคืนค่าเหล่านี้กลับไปตอนติดตั้ง X7 Game:
+To find the games on the storage	เพื่อค้นหาเกมในที่เก็บข้อมูล
+today's quota is used up	ใช้โควตาของวันนี้หมดแล้ว
+Turns the screen off	ปิดหน้าจอ
+Type the password	พิมพ์รหัสผ่าน
+Type the user name	พิมพ์ชื่อผู้ใช้
+Unknown emulator	อีมูเลเตอร์ที่ไม่รู้จัก
+Use X7 Game as the home screen	ใช้ X7 Game เป็นหน้าจอหลัก
+User	ผู้ใช้
+What X7 Game needs from Android	สิ่งที่ X7 Game ต้องใช้จาก Android
+Where the roms folder is read from	ตำแหน่งที่อ่านโฟลเดอร์ roms
+Wi-Fi, Bluetooth, apps and the rest	Wi-Fi บลูทูธ แอป และอื่นๆ
+X7 Game is the home screen	X7 Game เป็นหน้าจอหลัก
+X7 Game setup	ตั้งค่า X7 Game
+X7 Game's own files: the settings, logs and caches in X7Game/system, and the space the storage's file system keeps for itself. To free space here, use Clear the cache in the Storage page's options (X).	ไฟล์ของ X7 Game เอง: การตั้งค่า บันทึกเหตุการณ์และแคชใน X7Game/system และพื้นที่ที่ระบบไฟล์ของที่เก็บข้อมูลสงวนไว้ หากต้องการเพิ่มพื้นที่ ให้ใช้ ล้างแคช ในตัวเลือกของหน้าที่เก็บข้อมูล (X).
+your games' storage	ที่เก็บเกมของคุณ

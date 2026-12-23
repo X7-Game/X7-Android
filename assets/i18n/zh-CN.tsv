@@ -907,3 +907,165 @@ Ask	询问
 When connected to a computer	连接到电脑时
 Connect the USB cable to a computer.	将 USB 线连接到电脑。
 X7DATA will appear there as a USB drive.	X7DATA 会显示为 USB 驱动器。
+# X7 Android: its own texts
+"%s": the game file and its picture are removed from the storage. Its saves and save states stay, and so do child mode's.	"%s"：游戏文件及其图片将从存储空间中删除。存档和即时存档会保留，儿童模式的存档也会保留。
+"%s": the game file, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.	"%s"：游戏文件、图片以及 %d 个存档或即时存档（%s）将从存储空间中删除。儿童模式的存档会保留。此操作无法撤销。
+"%s": the game's folder with all its discs, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.	"%s"：游戏文件夹（含所有光盘）、图片以及 %d 个存档或即时存档（%s）将从存储空间中删除。儿童模式的存档会保留。此操作无法撤销。
+"%s": the game's folder, with all its discs and files, and its picture are removed from the storage. Its saves and save states stay, and so do child mode's.	"%s"：游戏文件夹（含所有光盘和文件）及其图片将从存储空间中删除。存档和即时存档会保留，儿童模式的存档也会保留。
+%d apps	%d 个应用
+%d chosen	已选 %d 个
+%d cores	%d 个核心
+%d found, %d missing, %d skipped	找到 %d 个，缺少 %d 个，跳过 %d 个
+%d Hz	%d Hz
+%d of the games can get a better picture later: run it again	有 %d 个游戏以后可能找到更好的图片：请再次运行
+%s is not installed	未安装 %s
+%s wants full control of this handheld.	%s 想要完全控制此设备。
+%s · %d%% of the storage	%s · 占存储空间 %d%%
+15 s	15 秒
+A game is already running	已有游戏正在运行
+Accessibility	无障碍
+All	全部
+All files access	所有文件访问权限
+Allow the permissions X7 Game needs. Select one to open Android's settings.	请授予 X7 Game 所需的权限。选择一项即可打开 Android 设置。
+Allow the required permissions first	请先授予必需的权限
+Android %s (API %d)	Android %s (API %d)
+Android app	Android 应用
+Android does not let this folder be changed, copied or measured.	Android 不允许更改、复制或测量此文件夹。
+Android settings	Android 设置
+Android version	Android 版本
+Android's developer options	Android 的开发者选项
+API level %d	API 级别 %d
+Audio	音频
+Automatic	自动
+BIOS files are the start-up programs of the consoles themselves. Some emulators need them to run games of those systems, so removing them can stop those games from starting. They are in the bios folder.	BIOS 文件是游戏机本身的启动程序。部分模拟器需要它们才能运行相应系统的游戏，删除后这些游戏可能无法启动。它们位于 bios 文件夹。
+Built in: to see the emulators and apps installed	内置：用于查看已安装的模拟器和应用
+Change in Android's settings	在 Android 设置中更改
+Changed during the move: it stays where it is	移动期间发生了更改:保留在原处
+Checking the storage...	正在检查存储空间...
+Checking the storage... %d%%	正在检查存储空间... %d%%
+Child mode hides it. Nothing is deleted from the storage.	儿童模式会隐藏它。存储空间中的内容不会被删除。
+Child mode is turned off too, and X7 Game no longer locks at start-up.	儿童模式也会关闭，X7 Game 启动时不再锁定。
+Chipset	芯片组
+Choose the systems first	请先选择系统
+Clear X7 Game's storage in Android's settings (Apps > X7 Game) to remove them.	要删除它们，请在 Android 设置（应用 > X7 Game）中清除 X7 Game 的存储空间。
+Collecting games...	正在收集游戏...
+Copy each game into the folder for its system on the storage.	将每个游戏复制到存储空间中对应系统的文件夹中。
+Copy these files into %s on the storage:	请将以下文件复制到存储空间中的 %s：
+Could not open Android's settings	无法打开 Android 设置
+Could not save the name: the storage refused the write.	无法保存名称：存储空间拒绝写入。
+Could not start	无法启动
+Could not start the app	无法启动应用
+Details in Android's settings	详情见 Android 设置
+Downloading %s index...	正在下载 %s 列表...
+Emulators	模拟器
+Every file in saves-child goes: %d file, %s (child mode's saves, save states and screenshots). The folder stays; the folders in it go once empty. Saves made outside child mode stay. This cannot be undone.	将删除 saves-child 中的所有文件：%d 个文件，%s（儿童模式的存档、即时存档和截图）。文件夹会保留，其中的文件夹清空后会删除。儿童模式以外的存档会保留。此操作无法撤销。
+For a controller labelled the other way	适用于按键标识相反的手柄
+Found	已找到
+Full control of the handheld	完全控制设备
+Game pictures and box art	游戏图片和封面
+Games storage	游戏存储位置
+Hold the Home button	长按主屏幕键
+Home screen	主屏幕
+Images	图片
+Installed apps	已安装的应用
+Internal storage	内部存储空间
+it does not accept this build's key	它不接受此应用包的密钥
+it does not accept this version	它不接受此版本
+it is closed at the moment	它目前已关闭
+Keep the pictures games already have	保留游戏已有的图片
+Last run	上次运行
+LaunchBox: its list needs %d MB of free storage	LaunchBox：其列表需要 %d MB 可用存储空间
+Manufacturer	制造商
+Maps	地图
+Material You	Material You
+Media volume	媒体音量
+Missing pictures only	仅缺少的图片
+Modify system settings	修改系统设置
+News	新闻
+No answer from %s	%s 没有响应
+No books on the storage	存储空间中没有电子书
+No button pressed: the screen turns off soon.	没有按任何键：屏幕即将关闭。
+No child mode saves on the storage	存储空间中没有儿童模式的存档
+No games on the storage	存储空间中没有游戏
+No music on the storage	存储空间中没有音乐
+No other files on the storage	存储空间中没有其他文件
+No permissions requested	未请求任何权限
+No photos or screenshots on the storage	存储空间中没有照片或截图
+No roms folder on this storage. Choose Settings > System > Games storage.	此存储空间中没有 roms 文件夹。请选择 设置 > 系统 > 游戏存储位置。
+No saved positions yet.	暂无存档位置。
+No saves on the storage	存储空间中没有存档
+No videos on the storage	存储空间中没有视频
+Not a port for Android	不是适用于 Android 的移植游戏
+Not allowed	未允许
+Not on the storage	不在存储空间中
+Not supported on this device	此设备不支持
+Nothing to scrape	没有可抓取的内容
+Only for some games	仅部分游戏需要
+only its members can use it at the moment	目前只有其会员可以使用
+Optional: brightness and screen timeout in Display	可选：“显示”中的亮度和屏幕超时
+Optional: more pictures a day	可选：每天可获取更多图片
+Optional: open X7 Game with the home button	可选：用主屏幕键打开 X7 Game
+Password	密码
+POWER turns the screen off; hold POWER for Android's power menu	按 POWER 关闭屏幕，长按 POWER 打开 Android 电源菜单
+Productivity	效率
+Refresh rate	刷新率
+Required: games, artwork and saves on the storage	必需：存储空间中的游戏、图片和存档
+RetroArch can download this file	RetroArch 可以下载此文件
+RetroArch looks in RetroArch/system on the internal storage, or in the folder chosen in its own settings.	RetroArch 会在内部存储空间的 RetroArch/system 中查找，或在其自身设置中选择的文件夹中查找。
+Saves inside the folder go with it.	文件夹内的存档会一起删除。
+Scraper	抓取工具
+Scraping game media	正在抓取游戏图片
+ScreenScraper account	ScreenScraper 账号
+ScreenScraper is off in this build: the other sources still work.	此应用包中 ScreenScraper 已关闭：其他来源仍可使用。
+ScreenScraper password	ScreenScraper 密码
+ScreenScraper user	ScreenScraper 用户名
+ScreenScraper: %s	ScreenScraper：%s
+SD card (%s)	SD 卡 (%s)
+Security patch	安全补丁
+Select a permission to open Android's settings.	选择一项权限以打开 Android 设置。
+Shared storage	共享存储空间
+Silent while the media volume is 0	媒体音量为 0 时静音
+Social	社交
+Source %d	来源 %d
+Sources, in order	来源（按顺序）
+Start scraping	开始抓取
+Start X7 Game	启动 X7 Game
+Starting...	正在启动...
+Still no games on the storage	存储空间中仍然没有游戏
+Stopped, as the pictures can't be saved: %s	已停止，因为无法保存图片：%s
+Stopping...	正在停止...
+Storage access	存储空间访问权限
+Storage free	可用存储空间
+Storage total	总存储空间
+Storage used	已用存储空间
+Swap A and B	交换 A 和 B
+System app	系统应用
+The app did not start	应用未启动
+The app is not installed	未安装此应用
+The emulator did not start. Open it once from its icon, then try again.	模拟器没有启动。请先从它的图标打开一次，然后重试。
+The folder "%s" and everything in it are removed from the storage.	文件夹"%s"及其中的所有内容都将从存储空间中删除。
+The game file and its picture are removed from the storage.	游戏文件及其图片将从存储空间中删除。
+The rest of the storage	存储空间的其余部分
+The storage could not be read.	无法读取存储空间。
+The storage is almost full: games may not save.	存储空间几乎已满：游戏可能无法保存。
+The storage is read-only: games will not save.	存储空间为只读：游戏将无法保存。
+the user name or the password is wrong	用户名或密码错误
+This game cannot be deleted here. Delete it in the File Manager.	无法在此删除这个游戏。请在文件管理器中删除。
+This game is no longer on the storage	此游戏已不在存储空间中
+This list covers RetroArch. Other emulators keep their own BIOS files.	此列表只针对 RetroArch。其他模拟器有自己的 BIOS 文件。
+This puts these back to what they were when X7 Game was installed:	这会将它们恢复到安装 X7 Game 时的状态：
+To find the games on the storage	用于查找存储空间中的游戏
+today's quota is used up	今天的配额已用完
+Turns the screen off	关闭屏幕
+Type the password	输入密码
+Type the user name	输入用户名
+Unknown emulator	未知模拟器
+Use X7 Game as the home screen	将 X7 Game 用作主屏幕
+User	用户
+What X7 Game needs from Android	X7 Game 需要的 Android 权限
+Where the roms folder is read from	从哪里读取 roms 文件夹
+Wi-Fi, Bluetooth, apps and the rest	Wi-Fi、蓝牙、应用等
+X7 Game is the home screen	X7 Game 是主屏幕
+X7 Game setup	设置 X7 Game
+X7 Game's own files: the settings, logs and caches in X7Game/system, and the space the storage's file system keeps for itself. To free space here, use Clear the cache in the Storage page's options (X).	X7 Game 自身的文件：X7Game/system 中的设置、日志和缓存，以及存储空间的文件系统为自身保留的空间。要在这里释放空间，请在存储页面的选项（X）中使用“清除缓存”。
+your games' storage	你的游戏存储位置

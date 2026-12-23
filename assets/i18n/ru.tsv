@@ -907,3 +907,165 @@ Ask	Спросить
 When connected to a computer	При подключении к компьютеру
 Connect the USB cable to a computer.	Подключите USB-кабель к компьютеру.
 X7DATA will appear there as a USB drive.	X7DATA появится там как USB-накопитель.
+# X7 Android: its own texts
+"%s": the game file and its picture are removed from the storage. Its saves and save states stay, and so do child mode's.	"%s": файл игры и её изображение удаляются из памяти. Сохранения и состояния останутся, как и сохранения детского режима.
+"%s": the game file, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.	"%s": файл игры, изображение и %d файл сохранений (%s) удаляются из памяти. Сохранения детского режима останутся. Это нельзя отменить. | "%s": файл игры, изображение и %d файла сохранений (%s) удаляются из памяти. Сохранения детского режима останутся. Это нельзя отменить. | "%s": файл игры, изображение и %d файлов сохранений (%s) удаляются из памяти. Сохранения детского режима останутся. Это нельзя отменить.
+"%s": the game's folder with all its discs, its picture and %d save file or save state (%s) are removed from the storage. Child mode's saves stay. This cannot be undone.	"%s": папка игры со всеми дисками, изображение и %d файл сохранений (%s) удаляются из памяти. Сохранения детского режима останутся. Это нельзя отменить. | "%s": папка игры со всеми дисками, изображение и %d файла сохранений (%s) удаляются из памяти. Сохранения детского режима останутся. Это нельзя отменить. | "%s": папка игры со всеми дисками, изображение и %d файлов сохранений (%s) удаляются из памяти. Сохранения детского режима останутся. Это нельзя отменить.
+"%s": the game's folder, with all its discs and files, and its picture are removed from the storage. Its saves and save states stay, and so do child mode's.	"%s": папка игры со всеми дисками и файлами и её изображение удаляются из памяти. Сохранения и состояния останутся, как и сохранения детского режима.
+%d apps	%d приложение | %d приложения | %d приложений
+%d chosen	Выбрано: %d
+%d cores	Ядра: %d
+%d found, %d missing, %d skipped	Найдено: %d, не найдено: %d, пропущено: %d
+%d Hz	%d Гц
+%d of the games can get a better picture later: run it again	Позже могут найтись изображения получше (игр: %d): запустите ещё раз
+%s is not installed	Не установлено: %s
+%s wants full control of this handheld.	%s запрашивает полный контроль над этим устройством.
+%s · %d%% of the storage	%s · %d%% памяти
+15 s	15 с
+A game is already running	Игра уже запущена
+Accessibility	Спец. возможности
+All	Все
+All files access	Доступ ко всем файлам
+Allow the permissions X7 Game needs. Select one to open Android's settings.	Дайте нужные разрешения. Выберите одно, чтобы открыть настройки Android.
+Allow the required permissions first	Сначала дайте обязательные разрешения
+Android %s (API %d)	Android %s (API %d)
+Android app	Приложение Android
+Android does not let this folder be changed, copied or measured.	Android не позволяет изменять, копировать или измерять эту папку.
+Android settings	Настройки Android
+Android version	Версия Android
+Android's developer options	Настройки Android для разработчиков
+API level %d	Уровень API %d
+Audio	Аудио
+Automatic	Автоматически
+BIOS files are the start-up programs of the consoles themselves. Some emulators need them to run games of those systems, so removing them can stop those games from starting. They are in the bios folder.	Файлы BIOS — это загрузочные программы самих консолей. Некоторым эмуляторам они нужны для запуска игр этих систем, поэтому после их удаления такие игры могут не запуститься. Они находятся в папке bios.
+Built in: to see the emulators and apps installed	Встроено: чтобы видеть установленные эмуляторы и приложения
+Change in Android's settings	Изменить в настройках Android
+Changed during the move: it stays where it is	Изменено во время перемещения: остаётся на месте
+Checking the storage...	Проверка памяти...
+Checking the storage... %d%%	Проверка памяти... %d%%
+Child mode hides it. Nothing is deleted from the storage.	Детский режим скрывает это. Из памяти ничего не удаляется.
+Child mode is turned off too, and X7 Game no longer locks at start-up.	Детский режим тоже выключится, и X7 Game перестанет блокироваться при запуске.
+Chipset	Чипсет
+Choose the systems first	Сначала выберите системы
+Clear X7 Game's storage in Android's settings (Apps > X7 Game) to remove them.	Чтобы удалить их, очистите хранилище X7 Game в настройках Android (Приложения > X7 Game).
+Collecting games...	Сбор игр...
+Copy each game into the folder for its system on the storage.	Скопируйте каждую игру в папку её системы в памяти.
+Copy these files into %s on the storage:	Скопируйте эти файлы в память, в папку %s:
+Could not open Android's settings	Не удалось открыть настройки Android
+Could not save the name: the storage refused the write.	Не удалось сохранить имя: память отклонила запись.
+Could not start	Не удалось запустить
+Could not start the app	Не удалось запустить приложение
+Details in Android's settings	Подробности в настройках Android
+Downloading %s index...	Загрузка списка %s...
+Emulators	Эмуляторы
+Every file in saves-child goes: %d file, %s (child mode's saves, save states and screenshots). The folder stays; the folders in it go once empty. Saves made outside child mode stay. This cannot be undone.	Удаляются все файлы в saves-child: %d файл, %s (сохранения, состояния и снимки экрана детского режима). Папка останется; папки внутри неё удаляются, когда пустеют. Сохранения вне детского режима останутся. Это нельзя отменить. | Удаляются все файлы в saves-child: %d файла, %s (сохранения, состояния и снимки экрана детского режима). Папка останется; папки внутри неё удаляются, когда пустеют. Сохранения вне детского режима останутся. Это нельзя отменить. | Удаляются все файлы в saves-child: %d файлов, %s (сохранения, состояния и снимки экрана детского режима). Папка останется; папки внутри неё удаляются, когда пустеют. Сохранения вне детского режима останутся. Это нельзя отменить.
+For a controller labelled the other way	Для контроллера с обратной маркировкой кнопок
+Found	Найдено
+Full control of the handheld	Полный контроль над устройством
+Game pictures and box art	Изображения игр и обложки
+Games storage	Память с играми
+Hold the Home button	Удерживайте кнопку главного экрана
+Home screen	Главный экран
+Images	Изображения
+Installed apps	Установленные приложения
+Internal storage	Внутренняя память
+it does not accept this build's key	он не принимает ключ этой сборки
+it does not accept this version	он не принимает эту версию
+it is closed at the moment	сейчас он закрыт
+Keep the pictures games already have	Оставлять изображения, которые у игр уже есть
+Last run	Последний запуск
+LaunchBox: its list needs %d MB of free storage	LaunchBox: для его списка нужно %d МБ свободной памяти
+Manufacturer	Производитель
+Maps	Карты
+Material You	Material You
+Media volume	Громкость мультимедиа
+Missing pictures only	Только недостающие изображения
+Modify system settings	Изменение системных настроек
+News	Новости
+No answer from %s	%s не отвечает
+No books on the storage	В памяти нет книг
+No button pressed: the screen turns off soon.	Кнопки не нажимались: экран скоро погаснет.
+No child mode saves on the storage	В памяти нет сохранений детского режима
+No games on the storage	В памяти нет игр
+No music on the storage	В памяти нет музыки
+No other files on the storage	В памяти нет других файлов
+No permissions requested	Разрешения не запрошены
+No photos or screenshots on the storage	В памяти нет фото и снимков экрана
+No roms folder on this storage. Choose Settings > System > Games storage.	В этой памяти нет папки roms. Выберите Настройки > Система > Память с играми.
+No saved positions yet.	Пока нет сохранённых позиций.
+No saves on the storage	В памяти нет сохранений
+No videos on the storage	В памяти нет видео
+Not a port for Android	Порт не для Android
+Not allowed	Не разрешено
+Not on the storage	Нет в памяти
+Not supported on this device	Не поддерживается на этом устройстве
+Nothing to scrape	Искать нечего
+Only for some games	Только для некоторых игр
+only its members can use it at the moment	сейчас он доступен только участникам
+Optional: brightness and screen timeout in Display	Необязательно: яркость и отключение экрана («Экран»)
+Optional: more pictures a day	Необязательно: больше изображений в день
+Optional: open X7 Game with the home button	Необязательно: открывать X7 Game кнопкой главного экрана
+Password	Пароль
+POWER turns the screen off; hold POWER for Android's power menu	POWER выключает экран; долгое нажатие — меню питания Android
+Productivity	Работа
+Refresh rate	Частота обновления
+Required: games, artwork and saves on the storage	Обязательно: игры, изображения и сохранения в памяти
+RetroArch can download this file	RetroArch может загрузить этот файл
+RetroArch looks in RetroArch/system on the internal storage, or in the folder chosen in its own settings.	RetroArch ищет в папке RetroArch/system во внутренней памяти или в папке, выбранной в его настройках.
+Saves inside the folder go with it.	Сохранения внутри папки удаляются вместе с ней.
+Scraper	Скрейпер
+Scraping game media	Загрузка изображений игр
+ScreenScraper account	Аккаунт ScreenScraper
+ScreenScraper is off in this build: the other sources still work.	ScreenScraper в этой сборке отключён: остальные источники работают.
+ScreenScraper password	Пароль ScreenScraper
+ScreenScraper user	Имя пользователя ScreenScraper
+ScreenScraper: %s	ScreenScraper: %s
+SD card (%s)	SD-карта (%s)
+Security patch	Обновление безопасности
+Select a permission to open Android's settings.	Выберите разрешение, чтобы открыть настройки Android.
+Shared storage	Общая память
+Silent while the media volume is 0	Без звука, пока громкость мультимедиа 0
+Social	Общение
+Source %d	Источник %d
+Sources, in order	Источники, по порядку
+Start scraping	Запустить скрейпер
+Start X7 Game	Запустить X7 Game
+Starting...	Запуск...
+Still no games on the storage	В памяти по-прежнему нет игр
+Stopped, as the pictures can't be saved: %s	Остановлено, потому что изображения не сохраняются: %s
+Stopping...	Остановка...
+Storage access	Доступ к памяти
+Storage free	Свободно в памяти
+Storage total	Всего в памяти
+Storage used	Занято в памяти
+Swap A and B	Поменять местами A и B
+System app	Системное приложение
+The app did not start	Приложение не запустилось
+The app is not installed	Приложение не установлено
+The emulator did not start. Open it once from its icon, then try again.	Эмулятор не запустился. Откройте его один раз через его значок и попробуйте снова.
+The folder "%s" and everything in it are removed from the storage.	Папка "%s" и всё её содержимое удаляются из памяти.
+The game file and its picture are removed from the storage.	Файл игры и её изображение удаляются из памяти.
+The rest of the storage	Остальное в памяти
+The storage could not be read.	Не удалось прочитать память.
+The storage is almost full: games may not save.	Память почти заполнена: игры могут не сохраняться.
+The storage is read-only: games will not save.	Память только для чтения: игры не будут сохраняться.
+the user name or the password is wrong	неверное имя пользователя или пароль
+This game cannot be deleted here. Delete it in the File Manager.	Эту игру нельзя удалить здесь. Удалите её в файловом менеджере.
+This game is no longer on the storage	Этой игры больше нет в памяти
+This list covers RetroArch. Other emulators keep their own BIOS files.	Этот список — для RetroArch. У других эмуляторов свои файлы BIOS.
+This puts these back to what they were when X7 Game was installed:	Это вернёт их к состоянию после установки X7 Game:
+To find the games on the storage	Чтобы находить игры в памяти
+today's quota is used up	дневной лимит исчерпан
+Turns the screen off	Выключает экран
+Type the password	Введите пароль
+Type the user name	Введите имя пользователя
+Unknown emulator	Неизвестный эмулятор
+Use X7 Game as the home screen	Использовать X7 Game как главный экран
+User	Пользователь
+What X7 Game needs from Android	Что нужно X7 Game от Android
+Where the roms folder is read from	Откуда читается папка roms
+Wi-Fi, Bluetooth, apps and the rest	Wi-Fi, Bluetooth, приложения и прочее
+X7 Game is the home screen	X7 Game — главный экран
+X7 Game setup	Настройка X7 Game
+X7 Game's own files: the settings, logs and caches in X7Game/system, and the space the storage's file system keeps for itself. To free space here, use Clear the cache in the Storage page's options (X).	Собственные файлы X7 Game: настройки, журналы и кэши в X7Game/system, а также место, которое файловая система памяти оставляет себе. Чтобы освободить здесь место, используйте «Очистить кэш» в параметрах страницы «Память» (X).
+your games' storage	память с играми
